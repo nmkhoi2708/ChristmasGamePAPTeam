@@ -1,0 +1,26 @@
+export const SCENES = {
+  boot: 'Boot',
+  hub: 'Hub',
+  hud: 'Hud',
+  snowballToss: 'SnowballToss',
+} as const;
+
+/** Best scores live in localStorage for now; swap for a real leaderboard later. */
+export function loadBest(game: string): number {
+  try {
+    return Number(localStorage.getItem(`best:${game}`) ?? 0) || 0;
+  } catch {
+    return 0;
+  }
+}
+export function saveBest(game: string, score: number): boolean {
+  if (score <= loadBest(game)) return false;
+  try {
+    localStorage.setItem(`best:${game}`, String(score));
+  } catch {
+    /* storage blocked: still report it as a new best for this session */
+  }
+  return true;
+}
+
+export const FONT = '"Courier New", monospace';
