@@ -3,7 +3,7 @@ import { C } from '../gfx/palette';
 import { JIMMY_KEY, JIMMY_PORTRAIT } from '../gfx/jimmy';
 import { JIMMY_STORY } from '../story/jimmy';
 import { sfx } from '../audio/sfx';
-import { CHIBI_H, CHIBI_W, LOOKS, drawChibi } from '../gfx/chibi';
+import { CHIBI_W, LOOKS, drawChibi } from '../gfx/chibi';
 import { makeCanvasTexture } from '../gfx/pixels';
 import { FONT, SCENES, loadBest, saveBest } from './keys';
 
@@ -23,13 +23,18 @@ const BAR_Y = 448;
 const BAR_H = 34;
 
 // Lifter geometry (screen px)
-const FLOOR_Y = 336;
-const LIFTER = { x: 288, y: 180, scale: 6 }; // top-left of the lying chibi sprite
-const SHOULDER = { x: 404, y: 250 };
-const BAR_PX = 420; // bar x over the chest
-const BAR_LOW = 196; // touching the chest
-const BAR_HIGH = 104; // arms locked out
-const ARM = 76; // upper arm and forearm length
+// Front view from the foot of the bench: the lifter's face at the far end, the bar across the screen.
+const FLOOR_Y = 250; // where the back wall meets the floor
+const CX = 480; // centre line of the bench
+const LIFTER = { y: 196, scale: 6 }; // top of the lying chibi (head and torso; legs hidden by the bench)
+const SHOULDER_DX = 34; // shoulders at CX +- this
+const SHOULDER_Y = 318;
+const HAND_DX = 128; // grip width from the centre
+const BAR_HALF = 236; // half the bar length
+const BAR_PX = CX;
+const BAR_LOW = 312; // touching the chest
+const BAR_HIGH = 206; // arms locked out
+const ARM = 72; // upper arm and forearm length
 
 /** Difficulty for rep `i` (0-based): faster pointer, narrower zones. */
 function repTuning(i: number) {
@@ -67,7 +72,7 @@ export class BenchPressScene extends Phaser.Scene {
   private lifter!: Phaser.GameObjects.Graphics;
   private zones!: Phaser.GameObjects.Graphics;
   private pointer!: Phaser.GameObjects.Container;
-  private present!: Phaser.GameObjects.Image;
+  private presents: Phaser.GameObjects.Image[] = [];
   private jimmy!: Phaser.GameObjects.Image;
   private bubble!: Phaser.GameObjects.Container;
   private bubbleText!: Phaser.GameObjects.Text;
@@ -96,18 +101,19 @@ export class BenchPressScene extends Phaser.Scene {
     const { width } = this.scale;
     this.drawGym();
 
-    this.add.image(140, FLOOR_Y + 4, 'shadow').setScale(6).setDepth(4);
-    this.jimmy = this.add.image(140, FLOOR_Y + 2, JIMMY_KEY, 0).setOrigin(0.5, 1).setScale(4).setDepth(5);
+    // Jimmy spots from behind the head
+    this.add.image(CX, FLOOR_Y + 8, 'shadow').setScale(7).setDepth(4);
+    this.jimmy = this.add.image(CX, FLOOR_Y + 10, JIMMY_KEY, 0).setOrigin(0.5, 1).setScale(5).setDepth(5);
     this.drawBench();
-    this.add.image(LIFTER.x, LIFTER.y, 'lifter').setOrigin(0).setScale(LIFTER.scale).setDepth(19);
+    this.add.image(CX, LIFTER.y, 'lifter').setOrigin(0.5, 0).setScale(LIFTER.scale).setDepth(19);
     this.lifter = this.add.graphics().setDepth(20);
-    this.present = this.add.image(BAR_PX, this.barY, 'present-plate-0').setScale(3).setDepth(22);
+    this.presents = [-1, 1].map((side) => this.add.image(CX + side * (BAR_HALF - 34), this.barY, 'present-plate-0').setScale(4).setDepth(22));
 
     // speech bubble over Jimmy
     const bubbleBg = this.add.rectangle(0, 0, 250, 40, 0xffffff).setStrokeStyle(3, 0x0b1626);
-    const tail = this.add.triangle(0, 24, -8, 0, 8, 0, 0, 12, 0xffffff);
+    const tail = this.add.triangle(-60, 24, 0, 0, 16, 0, -10, 14, 0xffffff);
     this.bubbleText = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '15px', color: '#0b1626', fontStyle: 'bold', align: 'center', wordWrap: { width: 236 } }).setOrigin(0.5);
-    this.bubble = this.add.container(150, 172, [bubbleBg, tail, this.bubbleText]).setDepth(60).setAlpha(0);
+    this.bubble = this.add.container(CX + 190, 130, [bubbleBg, tail, this.bubbleText]).setDepth(60).setAlpha(0);
 
     // timing bar
     this.add.rectangle(BAR_X - 8, BAR_Y - 8, BAR_W + 16, BAR_H + 16, 0x0b1626).setOrigin(0).setStrokeStyle(3, 0xffffff).setDepth(30);
@@ -157,7 +163,7 @@ export class BenchPressScene extends Phaser.Scene {
     this.center = Phaser.Math.FloatBetween(tune.normal / 2 + 6, BAR_W - tune.normal / 2 - 6);
     this.pointerDir = Phaser.Math.RND.pick([1, -1]);
     this.pointerX = this.pointerDir > 0 ? 0 : BAR_W;
-    this.present.setTexture(`present-plate-${this.rep % 3}`);
+    this.presents.forEach((p) => p.setTexture(`present-plate-${this.rep % 3}`));
     this.updateHud();
     this.drawZones();
     this.pointer.setPosition(BAR_X + this.pointerX, BAR_Y);
@@ -219,9 +225,9 @@ export class BenchPressScene extends Phaser.Scene {
       sfx.bad();
       // stalls half way, shakes, Jimmy grabs it and racks it
       this.tweens.add({ targets: this, barY: BAR_LOW - 30, duration: 500, ease: 'Sine.easeOut' });
-      this.tweens.add({ targets: this.present, angle: { from: -6, to: 6 }, yoyo: true, repeat: 4, duration: 60, delay: 300, onComplete: () => this.present.setAngle(0) });
+      this.tweens.add({ targets: this.presents, angle: { from: -6, to: 6 }, yoyo: true, repeat: 4, duration: 60, delay: 300, onComplete: () => this.presents.forEach((p) => p.setAngle(0)) });
       this.jimmy.setFrame(1);
-      this.tweens.add({ targets: this.jimmy, x: 200, duration: 300, delay: 450, yoyo: true, hold: 500 });
+      this.tweens.add({ targets: this.jimmy, y: this.jimmy.y + 18, scale: 5.3, duration: 300, delay: 450, yoyo: true, hold: 500 });
       this.tweens.add({ targets: this, barY: BAR_HIGH, duration: 500, delay: 800, ease: 'Sine.easeInOut', onComplete: () => { this.jimmy.setFrame(0); next(); } });
       this.cameras.main.shake(180, 0.006);
       return;
@@ -244,7 +250,7 @@ export class BenchPressScene extends Phaser.Scene {
       },
     });
     if (grade === 'normal') {
-      this.tweens.add({ targets: this.present, angle: { from: -3, to: 3 }, yoyo: true, repeat: 3, duration: 90, onComplete: () => this.present.setAngle(0) });
+      this.tweens.add({ targets: this.presents, angle: { from: -3, to: 3 }, yoyo: true, repeat: 3, duration: 90, onComplete: () => this.presents.forEach((p) => p.setAngle(0)) });
     }
   }
 
@@ -261,7 +267,7 @@ export class BenchPressScene extends Phaser.Scene {
 
   private spawnKitkat(kind: 'matcha' | 'choco'): void {
     if (this.phase !== 'aim') return;
-    const x = Phaser.Math.Between(470, 900);
+    const x = Phaser.Math.RND.pick([Phaser.Math.Between(110, 330), Phaser.Math.Between(630, 860)]);
     const k = this.add.image(x, -40, `kitkat-${kind}`).setScale(3).setDepth(40).setAngle(Phaser.Math.Between(-25, 25));
     k.setInteractive({ useHandCursor: true, pixelPerfect: false });
     k.input!.hitArea.setTo(-4, -4, k.width + 8, k.height + 8);
@@ -341,36 +347,40 @@ export class BenchPressScene extends Phaser.Scene {
   private drawGym(): void {
     const { width, height } = this.scale;
     const g = this.add.graphics().setDepth(0);
-    // wall
-    g.fillStyle(0x34466b).fillRect(0, 0, width, FLOOR_Y);
-    g.fillStyle(0x2c3c5e).fillRect(0, FLOOR_Y - 40, width, 40);
-    for (let x = 0; x < width; x += 64) g.fillStyle(0x30415f).fillRect(x, 0, 2, FLOOR_Y - 40);
-    // rubber floor + bottom panel
-    g.fillStyle(0x23262f).fillRect(0, FLOOR_Y, width, 60);
-    for (let x = 0; x < width; x += 48) g.fillStyle(0x1b1d24).fillRect(x, FLOOR_Y, 2, 60);
+    // back wall with panels and a skirting board
+    g.fillStyle(0x3b4f7a).fillRect(0, 0, width, FLOOR_Y);
+    for (let x = 0; x < width; x += 80) g.fillStyle(0x34466b).fillRect(x, 0, 4, FLOOR_Y);
+    g.fillStyle(0x2b1b3d).fillRect(0, FLOOR_Y - 22, width, 22);
+    g.fillStyle(0x4c566a).fillRect(0, FLOOR_Y - 18, width, 14);
+    // floor: rubber tiles with lines converging toward the back wall
+    g.fillStyle(0x2c303d).fillRect(0, FLOOR_Y, width, 392 - FLOOR_Y);
+    g.lineStyle(2, 0x23262f);
+    for (let i = -8; i <= 8; i++) g.lineBetween(CX + i * 60, FLOOR_Y, CX + i * 150, 392);
+    for (const y of [272, 300, 336, 380]) g.lineBetween(0, y, width, y);
     g.fillStyle(0x0b1626).fillRect(0, 392, width, height - 392);
 
     // window with snowfall
-    const win = { x: 620, y: 70, w: 290, h: 170 };
+    const win = { x: 676, y: 64, w: 240, h: 136 };
+    g.fillStyle(0x2b1b3d).fillRect(win.x - 12, win.y - 12, win.w + 24, win.h + 24);
+    g.fillStyle(0xd9dee8).fillRect(win.x - 8, win.y - 8, win.w + 16, win.h + 16);
     g.fillStyle(0x0d1b33).fillRect(win.x, win.y, win.w, win.h);
-    g.fillStyle(0xe8f1fb).fillRect(win.x, win.y + win.h - 26, win.w, 26);
-    for (let i = 0; i < 8; i++) {
-      const tx = win.x + 14 + i * 36, th = 30 + ((i * 17) % 22);
-      g.fillStyle(0x1f6b3a).fillTriangle(tx, win.y + win.h - 22, tx + 12, win.y + win.h - 22 - th, tx + 24, win.y + win.h - 22);
-      g.fillStyle(0xffffff).fillTriangle(tx + 8, win.y + win.h - 22 - th + 10, tx + 12, win.y + win.h - 22 - th, tx + 16, win.y + win.h - 22 - th + 10);
+    g.fillStyle(0xe8f1fb).fillRect(win.x, win.y + win.h - 22, win.w, 22);
+    for (let i = 0; i < 7; i++) {
+      const tx = win.x + 8 + i * 34, th = 26 + ((i * 17) % 20), base = win.y + win.h - 18;
+      g.fillStyle(0x1f6b3a).fillTriangle(tx, base, tx + 12, base - th, tx + 24, base);
+      g.fillStyle(0xffffff).fillTriangle(tx + 8, base - th + 9, tx + 12, base - th, tx + 16, base - th + 9);
     }
-    g.lineStyle(8, 0xd9dee8).strokeRect(win.x, win.y, win.w, win.h);
-    g.fillStyle(0xd9dee8).fillRect(win.x + win.w / 2 - 3, win.y, 6, win.h);
+    g.fillStyle(0xd9dee8).fillRect(win.x + win.w / 2 - 4, win.y, 8, win.h);
     this.add.particles(0, 0, 'snowflake', {
       x: { min: win.x + 6, max: win.x + win.w - 6 }, y: win.y + 4,
-      lifespan: 2600, speedY: { min: 30, max: 55 }, speedX: { min: -8, max: 8 }, scale: { min: 1, max: 2 }, frequency: 90,
+      lifespan: 2200, speedY: { min: 30, max: 55 }, speedX: { min: -8, max: 8 }, scale: { min: 1, max: 2 }, frequency: 90,
     }).setDepth(1);
-    g.fillStyle(0xd9dee8).fillRect(win.x - 10, win.y + win.h + 2, win.w + 20, 8);
 
     // sign
-    g.fillStyle(0x9e2a2a).fillRect(360, 64, 220, 48);
-    g.lineStyle(3, 0xf2c14e).strokeRect(360, 64, 220, 48);
-    this.add.text(470, 88, 'K GYM · VinUni', { fontFamily: FONT, fontSize: '20px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setDepth(2);
+    g.fillStyle(0x2b1b3d).fillRect(40, 76, 228, 56);
+    g.fillStyle(0xc7303a).fillRect(44, 80, 220, 48);
+    g.fillStyle(0xf2c14e).fillRect(44, 80, 220, 4);
+    this.add.text(154, 106, 'K GYM · VinUni', { fontFamily: FONT, fontSize: '20px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setDepth(2);
 
     // tinsel garland with bulbs
     const bulbs = [0xd23b3b, 0xf2c14e, 0x2f8f4e, 0x5aa9e6];
@@ -380,66 +390,82 @@ export class BenchPressScene extends Phaser.Scene {
     }
     for (let i = 0, x = 20; x < width; x += 40, i++) {
       const y = 28 + Math.abs(Math.sin(x / 80)) * 22;
-      const b = this.add.rectangle(x, y, 7, 9, bulbs[i % bulbs.length]).setDepth(2);
+      const b = this.add.rectangle(x, y, 7, 9, bulbs[i % bulbs.length]).setStrokeStyle(2, 0x2b1b3d).setDepth(2);
       this.tweens.add({ targets: b, alpha: 0.35, yoyo: true, repeat: -1, duration: 500 + (i % 3) * 200, delay: i * 90 });
     }
 
-    // small Christmas tree in the corner
-    const tx = 920, ty = FLOOR_Y;
-    g.fillStyle(0x6b4329).fillRect(tx - 5, ty - 14, 10, 14);
-    [[ty - 14, 34, 34], [ty - 38, 28, 30], [ty - 60, 20, 26]].forEach(([y, hw, h]) => g.fillStyle(0x1f6b3a).fillTriangle(tx - hw, y, tx, y - h, tx + hw, y));
-    g.fillStyle(0xf2c14e).fillRect(tx - 4, ty - 92, 8, 8);
-    [[-14, -22, 0xd23b3b], [12, -30, 0x5aa9e6], [-6, -48, 0xf2c14e], [8, -62, 0xd23b3b], [-18, -10, 0xf2c14e]].forEach(([dx, dy, c]) => g.fillStyle(c).fillRect(tx + dx, ty + dy, 5, 5));
-    // presents under the tree
-    g.fillStyle(0xd23b3b).fillRect(870, FLOOR_Y - 16, 22, 16);
-    g.fillStyle(0xf2c14e).fillRect(879, FLOOR_Y - 16, 4, 16);
-    g.fillStyle(0x5aa9e6).fillRect(940, FLOOR_Y - 12, 16, 12);
+    // Christmas tree in the back-right corner
+    const tx = 900, ty = FLOOR_Y + 30;
+    box(g, tx - 6, ty - 16, 12, 16, ['#8a5a3b', '#6b4329', '#4a2e1c']);
+    [[ty - 14, 40, 40], [ty - 42, 32, 34], [ty - 68, 22, 30]].forEach(([y, hw, h]) => {
+      g.fillStyle(0x2b1b3d).fillTriangle(tx - hw - 4, y + 3, tx, y - h - 5, tx + hw + 4, y + 3);
+      g.fillStyle(0x2f8f4e).fillTriangle(tx - hw, y, tx, y - h, tx + hw, y);
+      g.fillStyle(0x1f6b3a).fillTriangle(tx, y - h, tx + hw, y, tx + 4, y);
+    });
+    box(g, tx - 4, ty - 106, 8, 8, ['#ffe08a', '#f2c14e', '#c8902a']);
+    [[-16, -24, 0xd23b3b], [14, -34, 0x5aa9e6], [-6, -54, 0xf2c14e], [8, -72, 0xd23b3b], [-22, -12, 0xf2c14e]].forEach(([dx, dy, c]) => g.fillStyle(c).fillRect(tx + dx, ty + dy, 6, 6));
+    box(g, 846, ty - 16, 24, 18, ['#ff6a5c', '#d23b3b', '#9e2a2a']);
+    box(g, 852, ty - 16, 6, 18, ['#ffe08a', '#f2c14e', '#c8902a']);
+    box(g, 932, ty - 12, 18, 14, ['#8fd0ff', '#5aa9e6', '#3a7fb8']);
 
-    // dumbbell rack
-    g.fillStyle(0x5e6873).fillRect(640, FLOOR_Y - 40, 150, 6).fillRect(646, FLOOR_Y - 34, 6, 34).fillRect(778, FLOOR_Y - 34, 6, 34);
-    for (let i = 0; i < 6; i++) {
-      const x = 656 + i * 22;
-      g.fillStyle(0x222034).fillRect(x, FLOOR_Y - 54, 6, 14).fillRect(x + 12, FLOOR_Y - 54, 6, 14);
-      g.fillStyle(0x7d8894).fillRect(x + 4, FLOOR_Y - 49, 10, 4);
+    // dumbbell rack on the left
+    box(g, 40, FLOOR_Y + 4, 190, 8, ['#9aa6b8', '#6f7b8f', '#4c566a']);
+    box(g, 48, FLOOR_Y + 12, 8, 36, ['#9aa6b8', '#6f7b8f', '#4c566a']);
+    box(g, 214, FLOOR_Y + 12, 8, 36, ['#9aa6b8', '#6f7b8f', '#4c566a']);
+    for (let i = 0; i < 7; i++) {
+      const x = 52 + i * 25;
+      box(g, x, FLOOR_Y - 10, 6, 14, ['#4a4a5c', '#2b2f3a', '#1c1129']);
+      box(g, x + 12, FLOOR_Y - 10, 6, 14, ['#4a4a5c', '#2b2f3a', '#1c1129']);
     }
   }
 
   private drawBench(): void {
     const g = this.add.graphics().setDepth(10);
     const steel = ['#9aa6b8', '#6f7b8f', '#4c566a'] as const;
-    // rack upright behind the head, with a J-hook at lockout height
-    box(g, 268, BAR_HIGH - 12, 12, FLOOR_Y - BAR_HIGH + 12, steel);
-    box(g, 252, FLOOR_Y - 8, 44, 8, steel);
-    box(g, 280, BAR_HIGH + 8, 24, 8, ['#c9d2e0', '#9aa6b8', '#6f7b8f']);
-    box(g, 296, BAR_HIGH - 4, 8, 12, ['#c9d2e0', '#9aa6b8', '#6f7b8f']);
-    // bench legs + pad
-    box(g, 316, 304, 12, FLOOR_Y - 304, steel);
-    box(g, 452, 304, 12, FLOOR_Y - 304, steel);
-    box(g, 300, FLOOR_Y - 8, 44, 8, steel);
-    box(g, 436, FLOOR_Y - 8, 44, 8, steel);
-    box(g, 284, 288, 200, 16, ['#ff6a5c', '#c7303a', '#8a1f33']);
+    // rack uprights either side of the head, J-hooks at lockout height
+    for (const side of [-1, 1]) {
+      const x = CX + side * 196 - 6;
+      box(g, x, BAR_HIGH - 40, 12, 300 - BAR_HIGH + 40, steel);
+      box(g, x - 16, 296, 44, 8, steel);
+      box(g, side < 0 ? x + 12 : x - 14, BAR_HIGH + 6, 14, 8, ['#c9d2e0', '#9aa6b8', '#6f7b8f']);
+    }
+    // bench pad in perspective: narrow at the head end, wide toward the camera
+    const pad = (y0: number, y1: number, w0: number, w1: number, color: number) => {
+      g.fillStyle(color).fillPoints([
+        { x: CX - w0, y: y0 }, { x: CX + w0, y: y0 }, { x: CX + w1, y: y1 }, { x: CX - w1, y: y1 },
+      ], true);
+    };
+    pad(FLOOR_Y + 8, 400, 64, 112, 0x2b1b3d);
+    pad(FLOOR_Y + 12, 400, 60, 108, 0xc7303a);
+    pad(FLOOR_Y + 12, 400, 60, 30, 0xff6a5c); // highlight stripe on the left
+    g.fillStyle(0x8a1f33).fillRect(CX - 108, 384, 216, 16);
   }
 
-  /** The lifter's arm (the body is the lying chibi sprite), reaching for the bar. */
+  /** Arms and bar, front view (the body is the chibi sprite lying on the pad). */
   private drawLifter(): void {
     const g = this.lifter.clear();
     const coat = ['#ff6a5c', '#e23b3b', '#a8253a'] as const;
     const skin = ['#ffe2c4', '#ffcfa3', '#eaa47c'] as const;
     const fur = ['#ffffff', '#ffffff', '#cdd9ee'] as const;
+    const y = Math.round(this.barY);
 
-    // arm: 2-bone IK from shoulder to the bar, elbow bending toward the floor
-    const hand = { x: BAR_PX, y: this.barY };
-    const dx = hand.x - SHOULDER.x, dy = hand.y - SHOULDER.y;
-    const d = Math.min(Math.hypot(dx, dy), ARM * 2 - 0.01);
-    const a = Math.atan2(dy, dx);
-    const bend = Math.acos(d / (2 * ARM));
-    const elbow = { x: SHOULDER.x + Math.cos(a + bend) * ARM, y: SHOULDER.y + Math.sin(a + bend) * ARM };
-    pxLine(g, SHOULDER.x, SHOULDER.y, elbow.x, elbow.y, 20, coat);
-    pxLine(g, elbow.x, elbow.y, hand.x, hand.y + 10, 20, coat);
-    box(g, hand.x - 12, hand.y + 4, 24, 8, fur);
-    box(g, hand.x - 10, hand.y - 12, 20, 16, skin);
-
-    this.present.setPosition(BAR_PX, this.barY);
+    // bar across the screen, behind the hands
+    box(g, CX - BAR_HALF, y - 4, BAR_HALF * 2, 8, ['#e4e9f2', '#b8c2d0', '#7d8894']);
+    for (const side of [-1, 1]) {
+      // 2-bone IK: shoulder -> elbow (out to the side) -> hand on the bar
+      const sx = CX + side * SHOULDER_DX, sy = SHOULDER_Y;
+      const hx = CX + side * HAND_DX, hy = y + 6;
+      const dx = hx - sx, dy = hy - sy;
+      const d = Math.min(Math.hypot(dx, dy), ARM * 2 - 0.01);
+      const a = Math.atan2(dy, dx);
+      const bend = Math.acos(d / (2 * ARM)) * side; // elbows flare out and down
+      const ex = sx + Math.cos(a + bend) * ARM, ey = sy + Math.sin(a + bend) * ARM;
+      pxLine(g, sx, sy, ex, ey, 20, coat);
+      pxLine(g, ex, ey, hx, hy + 8, 18, coat);
+      box(g, hx - 12, hy + 4, 24, 8, fur);
+      box(g, hx - 10, y - 10, 20, 18, skin);
+    }
+    this.presents.forEach((p, i) => p.setPosition(CX + (i ? 1 : -1) * (BAR_HALF - 34), y));
   }
 
   // ---- feedback ------------------------------------------------------------------------
@@ -470,9 +496,9 @@ export class BenchPressScene extends Phaser.Scene {
 
   private snowBurst(): void {
     for (let i = 0; i < 18; i++) {
-      const f = this.add.image(BAR_PX, BAR_HIGH, 'snowflake').setScale(Phaser.Math.Between(2, 4)).setDepth(50).setTint(i % 3 ? 0xffffff : 0xf2c14e);
+      const f = this.add.image(BAR_PX, BAR_HIGH - 20, 'snowflake').setScale(Phaser.Math.Between(2, 4)).setDepth(50).setTint(i % 3 ? 0xffffff : 0xf2c14e);
       const a = (i / 18) * Math.PI * 2;
-      this.tweens.add({ targets: f, x: BAR_PX + Math.cos(a) * 70, y: BAR_HIGH + Math.sin(a) * 50, alpha: 0, duration: 600, onComplete: () => f.destroy() });
+      this.tweens.add({ targets: f, x: BAR_PX + Math.cos(a) * 160, y: BAR_HIGH - 20 + Math.sin(a) * 60, alpha: 0, duration: 600, onComplete: () => f.destroy() });
     }
   }
 
@@ -541,12 +567,8 @@ export class BenchPressScene extends Phaser.Scene {
 /** KitKat bars (matcha + chocolate) and wrapped-present weight plates. */
 function makeTextures(scene: Phaser.Scene): void {
   if (scene.textures.exists('kitkat-matcha')) return;
-  // the player chibi lying on its back: side view rotated so the face points up, head to the left
-  makeCanvasTexture(scene, 'lifter', CHIBI_H, CHIBI_W, (ctx) => {
-    ctx.translate(0, CHIBI_W);
-    ctx.rotate(-Math.PI / 2);
-    drawChibi(ctx, LOOKS.player, 'side', 'noArms');
-  });
+  // the player chibi lying on the bench, seen from the feet: head and torso only (no arms, legs hidden)
+  makeCanvasTexture(scene, 'lifter', CHIBI_W, 26, (ctx) => drawChibi(ctx, LOOKS.player, 'down', 'noArms'));
   const kitkat = (key: string, wrap: string, wrapDark: string, finger: string) => {
     const tex = scene.textures.createCanvas(key, 12, 20)!;
     const c = tex.getContext();
