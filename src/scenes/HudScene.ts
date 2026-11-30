@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
-import type { HubScene, PromptEvent } from './HubScene';
+import type { HubScene, PromptEvent, TalkEvent } from './HubScene';
 import { FONT, SCENES, loadBest } from './keys';
 import { T } from '../gfx/campusTiles';
+import { JIMMY_PORTRAIT } from '../gfx/jimmy';
+import { JIMMY_STORY } from '../story/jimmy';
+import { sfx } from '../audio/sfx';
 
 const MAP_SCALE = 1; // minimap pixels per tile
 
@@ -15,6 +18,16 @@ export class HudScene extends Phaser.Scene {
   private mapLayer!: Phaser.GameObjects.Container;
   private dot!: Phaser.GameObjects.Rectangle;
   private mapOrigin = { x: 0, y: 0 };
+  private talk: {
+    box: Phaser.GameObjects.Container;
+    text: Phaser.GameObjects.Text;
+    choices: Phaser.GameObjects.Container;
+    lines: string[];
+    i: number;
+    shown: number;
+    scene: string;
+    openedAt: number;
+  } | null = null;
 
   constructor() {
     super(SCENES.hud);
@@ -40,9 +53,9 @@ export class HudScene extends Phaser.Scene {
     this.add
       .text(16, 12, 'SNOWFALL GAMES · VinUni', { fontFamily: FONT, fontSize: '22px', color: '#ffffff', fontStyle: 'bold' })
       .setShadow(2, 2, '#0b1626', 0, true, true);
-    const best = loadBest('snowball-toss');
+    const best = loadBest('bench-press');
     this.add
-      .text(16, 40, `Arrows/WASD or tap to walk · Shift to run · M for map\nBest snowball score: ${best}`, {
+      .text(16, 40, `Arrows/WASD or tap to walk · Shift to run · M for map\nBench press PR: ${best}`, {
         fontFamily: FONT, fontSize: '14px', color: '#dbe9f7',
       })
       .setShadow(1, 1, '#0b1626', 0, true, true);
@@ -70,13 +83,19 @@ export class HudScene extends Phaser.Scene {
 
     this.hub.events.on('prompt', this.onPrompt, this);
     this.hub.events.on('toast', this.onToast, this);
+    this.hub.events.on('talk', this.onTalk, this);
+    const kb = this.input.keyboard!;
+    for (const k of ['E', 'SPACE', 'ENTER']) kb.on(`keydown-${k}`, () => this.advanceTalk());
+    kb.on('keydown-ESC', () => this.closeTalk());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.hub.events.off('talk', this.onTalk, this);
       this.hub.events.off('prompt', this.onPrompt, this);
       this.hub.events.off('toast', this.onToast, this);
     });
   }
 
-  update(): void {
+  update(_t: number, dt: number): void {
+    this.typeTalk(dt);
     const p = this.hub.player;
     if (!p || !this.mapLayer.visible) return;
     this.dot.setPosition(this.mapOrigin.x + (p.x / 16) * MAP_SCALE, this.mapOrigin.y + (p.y / 16) * MAP_SCALE);
@@ -127,6 +146,7 @@ export class HudScene extends Phaser.Scene {
     }
     let text: string;
     if (evt.kind === 'info') text = `${evt.title}\n${evt.info}`;
+    else if (evt.kind === 'npc') text = `[E] Talk to ${evt.title}`;
     else text = evt.ready ? `[E] Play ${evt.title}` : `${evt.title}: coming soon`;
     this.promptText.setText(text);
     this.promptBg.setSize(Math.max(320, this.promptText.width + 32), this.promptText.height + 18);
@@ -138,5 +158,99 @@ export class HudScene extends Phaser.Scene {
     this.toast.setText(msg).setAlpha(1);
     this.tweens.killTweensOf(this.toast);
     this.tweens.add({ targets: this.toast, alpha: 0, delay: 1800, duration: 500 });
+  }
+
+  // ---- NPC dialogue ------------------------------------------------------------------
+  private onTalk(evt: TalkEvent): void {
+    sfx.unlock();
+    this.prompt.setVisible(false);
+    const story = JIMMY_STORY; // only one NPC so far
+    const best = loadBest('bench-press');
+    const lines = [...story.intro];
+    if (best > 0) lines.push(story.introWithBest.replace('{best}', String(best)));
+
+    const { width, height } = this.scale;
+    const bw = Math.min(760, width - 40), bh = 150;
+    const x0 = (width - bw) / 2, y0 = height - bh - 16;
+    const bg = this.add.rectangle(0, 0, bw, bh, 0x0b1626, 0.92).setOrigin(0).setStrokeStyle(3, 0xf2c14e);
+    const frame = this.add.rectangle(14, 14, 124, 124, 0x1e3a66).setOrigin(0).setStrokeStyle(2, 0xffffff);
+    const face = this.add.image(16, 16, JIMMY_PORTRAIT).setOrigin(0).setScale(5);
+    const name = this.add.text(152, 12, story.name, { fontFamily: FONT, fontSize: '20px', color: '#f2c14e', fontStyle: 'bold' });
+    const text = this.add.text(152, 42, '', { fontFamily: FONT, fontSize: '18px', color: '#ffffff', wordWrap: { width: bw - 170 } });
+    const more = this.add.text(bw - 14, bh - 10, '▼', { fontFamily: FONT, fontSize: '16px', color: '#f2c14e' }).setOrigin(1);
+    this.tweens.add({ targets: more, alpha: 0.2, yoyo: true, repeat: -1, duration: 350 });
+
+    const btn = (label: string, bx: number, onClick: () => void) => {
+      const r = this.add.rectangle(bx, 0, 170, 34, 0x2f8f4e).setOrigin(0).setStrokeStyle(2, 0xffffff).setInteractive({ useHandCursor: true });
+      const t = this.add.text(bx + 85, 17, label, { fontFamily: FONT, fontSize: '16px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+      r.on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => { e.stopPropagation(); onClick(); });
+      return [r, t];
+    };
+    const choices = this.add.container(152, bh - 48, [
+      ...btn(`[E] ${story.choices.yes}`, 0, () => this.finishTalk(true)),
+      ...btn(`[Esc] ${story.choices.no}`, 186, () => this.closeTalk()),
+    ]);
+    (choices.list[2] as Phaser.GameObjects.Rectangle).setFillStyle(0x9e2a2a);
+    choices.setVisible(false);
+
+    bg.setInteractive().on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => { e.stopPropagation(); this.advanceTalk(true); });
+    const box = this.add.container(x0, y0, [bg, frame, face, name, text, more, choices]).setDepth(50);
+    box.setData('more', more);
+    this.talk = { box, text, choices, lines, i: 0, shown: 0, scene: evt.scene, openedAt: this.time.now };
+  }
+
+  private typeTalk(dt: number): void {
+    const t = this.talk;
+    if (!t) return;
+    const line = t.lines[t.i];
+    if (t.shown >= line.length) return;
+    const before = Math.floor(t.shown);
+    t.shown = Math.min(line.length, t.shown + dt * 0.06);
+    if (Math.floor(t.shown) !== before && Math.floor(t.shown) % 3 === 0) sfx.talk();
+    t.text.setText(line.slice(0, Math.floor(t.shown)));
+    if (t.shown >= line.length) this.onLineDone();
+  }
+
+  private onLineDone(): void {
+    const t = this.talk!;
+    const last = t.i === t.lines.length - 1;
+    t.choices.setVisible(last);
+    (t.box.getData('more') as Phaser.GameObjects.Text).setVisible(!last);
+  }
+
+  private advanceTalk(fromClick = false): void {
+    const t = this.talk;
+    // ignore the same key press that opened the box
+    if (!t || this.time.now - t.openedAt < 200) return;
+    const line = t.lines[t.i];
+    if (t.shown < line.length) {
+      t.shown = line.length;
+      t.text.setText(line);
+      this.onLineDone();
+      return;
+    }
+    if (t.i === t.lines.length - 1) {
+      if (!fromClick) this.finishTalk(true);
+      return;
+    }
+    t.i++;
+    t.shown = 0;
+    t.text.setText('');
+    t.choices.setVisible(false);
+  }
+
+  private closeTalk(): void {
+    if (!this.talk) return;
+    this.finishTalk(false);
+    this.onToast(`${JIMMY_STORY.name}: "${JIMMY_STORY.declined}"`);
+  }
+
+  private finishTalk(play: boolean): void {
+    const t = this.talk;
+    if (!t) return;
+    this.talk = null;
+    t.box.destroy();
+    if (play) sfx.repStart();
+    this.hub.endTalk(play ? t.scene : undefined);
   }
 }

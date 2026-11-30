@@ -70,37 +70,4 @@ export function generateProps(scene: Phaser.Scene): void {
     ctx.fillRect(0, 0, 2, 2);
   });
 
-  makeCanvasTexture(scene, 'snowball', 6, 6, (ctx) => {
-    drawPixels(ctx, ['.wwww.', 'wwwwww', 'wwwwwb', 'wwwwwb', 'wwwwbb', '.bbbb.'], { w: '#ffffff', b: C.snowDeep });
-  });
-
-  // Bullseye target on a post, 16x24
-  makeCanvasTexture(scene, 'target', 16, 24, (ctx) => {
-    drawPixels(ctx, [
-      '.....wwwwww.....',
-      '...wwrrrrrrww...',
-      '..wrrwwwwwwrrw..',
-      '.wrrwwrrrrwwrrw.',
-      '.wrwwrrrrrrwwrw.',
-      'wrrwrrwwwwrrwrrw',
-      'wrwwrrwrrwrrwwrw',
-      'wrwwrrwrrwrrwwrw',
-      'wrrwrrwwwwrrwrrw',
-      '.wrwwrrrrrrwwrw.',
-      '.wrrwwrrrrwwrrw.',
-      '..wrrwwwwwwrrw..',
-      '...wwrrrrrrww...',
-      '.....wwwwww.....',
-      '.......bb.......',
-      '.......bb.......',
-      '.......bb.......',
-      '.......bb.......',
-      '.......bb.......',
-      '.......bb.......',
-      '.......bb.......',
-      '.......bb.......',
-      '.....bbbbbb.....',
-      '....wwwwwwww....',
-    ], { w: C.white, r: C.red, b: C.wood });
-  });
 }

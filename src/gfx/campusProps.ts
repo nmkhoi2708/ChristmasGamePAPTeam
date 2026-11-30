@@ -40,7 +40,6 @@ export function generateCampusProps(scene: Phaser.Scene): void {
   makeCanvasTexture(scene, 'xmas-tree', 72, 104, drawTree);
   makeCanvasTexture(scene, 'snowman', 16, 24, drawSnowman);
   makeCanvasTexture(scene, 'sled-sign', 32, 28, drawSledSign);
-  makeCanvasTexture(scene, 'stadium-sign', 40, 30, drawStadiumSign);
 }
 
 // Triumphal arch at the main gate (gate.webp / photo.jpg): tall centre arch, two side arches
@@ -230,17 +229,6 @@ function drawSledSign(c: Ctx) {
   px(c, IRON, 17, 25, 15, 1);
   px(c, IRON, 30, 22, 2, 3);
   px(c, C.white, 19, 19, 10, 1);
-}
-
-function drawStadiumSign(c: Ctx) {
-  px(c, IRON, 4, 12, 2, 18); px(c, IRON, 34, 12, 2, 18);
-  px(c, '#1f4f9e', 0, 2, 40, 12);
-  px(c, '#ffffff', 0, 1, 40, 2);
-  lights(c, 0, 4, 40);
-  // snowball + target icon
-  for (let y = -3; y <= 3; y++) { const h = Math.round(Math.sqrt(9 - y * y)); px(c, C.red, 14 - h, 9 + y, h * 2, 1); }
-  px(c, '#ffffff', 13, 8, 2, 2);
-  px(c, '#ffffff', 24, 7, 4, 4);
 }
 
 function lights(c: Ctx, x: number, y: number, w: number) {

@@ -2,7 +2,7 @@ export const SCENES = {
   boot: 'Boot',
   hub: 'Hub',
   hud: 'Hud',
-  snowballToss: 'SnowballToss',
+  benchPress: 'BenchPress',
 } as const;
 
 /** Best scores live in localStorage for now; swap for a real leaderboard later. */

@@ -371,9 +371,17 @@ for (const b of buildings) {
     : [str('title', b.name), str('info', b.info)];
   rect(b.key, game ? 'portal' : 'info', x - 0.5, y - 0.25, 2, 1.25, props);
 }
-// Snowball Toss at the stadium entrance
-rect('stadium', 'portal', stX - 1, stY - 1.25, 3, 1.5, [str('scene', 'SnowballToss'), str('title', 'Snowball Toss (VinUni Stadium)'), bool('ready', true), str('info', 'FIFA-standard pitch and running track')]);
-point('stadium-sign', 'landmark', stX + 0.5, stY - 1);
+// NPCs. Jimmy stands just beside the K Building (sports complex) door and runs the bench press.
+const K = buildings.find((b) => b.key === 'SPORT');
+if (K?.door) {
+  const { x: dx, y: dy } = K.door;
+  const spot = [[dx + 2, dy], [dx - 2, dy], [dx + 2, dy + 1], [dx - 2, dy + 1], [dx + 1, dy + 1], [dx, dy + 2]]
+    .find(([x, y]) => isFree(x, y) && (walk(x, y) || getS(x, y) === S.LAWN) && !deco[idx(x, y)]);
+  if (spot) {
+    const [x, y] = spot;
+    point('jimmy', 'npc', x + 0.5, y + 1, [str('scene', 'BenchPress'), str('title', 'Jimmy'), str('npc', 'jimmy')]);
+  } else console.warn('no free tile next to the K Building door for Jimmy');
+}
 
 // Sled Race on the lakeside lawn (bottom right, the winding paths by the lake)
 let sled = null;

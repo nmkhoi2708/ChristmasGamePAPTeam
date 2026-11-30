@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { generateCampusTiles } from '../gfx/campusTiles';
 import { generateCampusProps } from '../gfx/campusProps';
 import { generatePlayer, generateProps } from '../gfx/sprites';
+import { generateJimmy } from '../gfx/jimmy';
 import { SCENES } from './keys';
 
 export class BootScene extends Phaser.Scene {
@@ -19,6 +20,7 @@ export class BootScene extends Phaser.Scene {
     generateCampusProps(this);
     generatePlayer(this);
     generateProps(this);
+    generateJimmy(this);
     this.scene.start(SCENES.hub);
   }
 }

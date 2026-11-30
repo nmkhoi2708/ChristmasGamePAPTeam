@@ -1,0 +1,126 @@
+/**
+ * Tiny synthesized Christmas sound kit (Web Audio, no files).
+ * Sleigh bells, a glockenspiel jingle, gym clanks and wafer snaps.
+ */
+let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
+let noiseBuf: AudioBuffer | null = null;
+
+function ac(): AudioContext | null {
+  try {
+    if (!ctx) {
+      const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0.5;
+      master.connect(ctx.destination);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ctx.state === 'suspended') void ctx.resume();
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
+function env(g: GainNode, t: number, peak: number, attack: number, decay: number) {
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+}
+
+/** A glockenspiel-ish bell: sine + inharmonic partials. */
+function bell(freq: number, when = 0, vol = 0.25, decay = 0.9) {
+  const a = ac();
+  if (!a || !master) return;
+  const t = a.currentTime + when;
+  for (const [mult, v] of [[1, 1], [2.76, 0.35], [5.4, 0.15]] as const) {
+    const o = a.createOscillator();
+    const g = a.createGain();
+    o.type = 'sine';
+    o.frequency.value = freq * mult;
+    env(g, t, vol * v, 0.005, decay / mult ** 0.5);
+    o.connect(g).connect(master);
+    o.start(t);
+    o.stop(t + decay + 0.05);
+  }
+}
+
+function noise(when: number, dur: number, vol: number, type: BiquadFilterType, freq: number, q = 1) {
+  const a = ac();
+  if (!a || !master || !noiseBuf) return;
+  const t = a.currentTime + when;
+  const src = a.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = a.createBiquadFilter();
+  f.type = type;
+  f.frequency.value = freq;
+  f.Q.value = q;
+  const g = a.createGain();
+  env(g, t, vol, 0.003, dur);
+  src.connect(f).connect(g).connect(master);
+  src.start(t, Math.random() * 0.5);
+  src.stop(t + dur + 0.05);
+}
+
+function tone(freq: number, when: number, dur: number, vol: number, type: OscillatorType, slideTo?: number) {
+  const a = ac();
+  if (!a || !master) return;
+  const t = a.currentTime + when;
+  const o = a.createOscillator();
+  const g = a.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  env(g, t, vol, 0.01, dur);
+  o.connect(g).connect(master);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+
+/** One shake of sleigh bells. */
+function sleigh(when = 0, vol = 0.18) {
+  for (let i = 0; i < 4; i++) noise(when + i * 0.035, 0.12, vol, 'bandpass', 6500 + Math.random() * 2500, 6);
+}
+
+const N = { C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880, C6: 1046.5, G4: 392 };
+
+export const sfx = {
+  /** Unlocks audio on the first user gesture. */
+  unlock: () => void ac(),
+  tick: () => bell(2093, 0, 0.04, 0.08),
+  talk: () => bell(N.G5 + Math.random() * 60, 0, 0.05, 0.12),
+  repStart: () => { sleigh(0, 0.1); },
+  clank: () => {
+    noise(0, 0.25, 0.5, 'lowpass', 500);
+    tone(180, 0, 0.18, 0.25, 'triangle', 90);
+    bell(1400, 0.01, 0.08, 0.3);
+  },
+  /** Jingle-bells motif (public-domain tune). */
+  excellent: () => {
+    [N.E5, N.E5, N.E5].forEach((f, i) => bell(f, i * 0.09, 0.22, 0.5));
+    sleigh(0, 0.16);
+  },
+  good: () => { bell(N.C5, 0, 0.2, 0.5); bell(N.G5, 0.08, 0.2, 0.6); sleigh(0.05, 0.1); },
+  normal: () => { bell(N.C5, 0, 0.18, 0.45); },
+  bad: () => {
+    tone(330, 0, 0.35, 0.18, 'square', 160);
+    tone(247, 0.18, 0.45, 0.16, 'square', 110);
+    noise(0.1, 0.3, 0.3, 'lowpass', 300);
+  },
+  matcha: () => { [N.C6, N.G5, N.C6 * 1.5].forEach((f, i) => bell(f, i * 0.05, 0.14, 0.35)); noise(0, 0.05, 0.3, 'highpass', 3000); },
+  choco: () => { noise(0, 0.06, 0.35, 'highpass', 2500); tone(500, 0.02, 0.25, 0.12, 'sawtooth', 200); },
+  combo: (n: number) => bell(N.C6 * 2 ** (Math.min(n, 6) / 12), 0, 0.12, 0.4),
+  /** Full "Jingle Bells" chorus opening for the results screen. */
+  fanfare: () => {
+    const notes: [number, number][] = [
+      [N.E5, 0], [N.E5, 0.18], [N.E5, 0.36], [N.E5, 0.72], [N.E5, 0.9], [N.E5, 1.08],
+      [N.E5, 1.44], [N.G5, 1.62], [N.C5, 1.8], [N.D5, 2.0], [N.E5, 2.2],
+    ];
+    notes.forEach(([f, t]) => bell(f, t, 0.2, 0.7));
+    sleigh(0, 0.12); sleigh(0.72, 0.12); sleigh(1.44, 0.12); sleigh(2.2, 0.16);
+  },
+  sad: () => { [N.E5, N.D5, N.C5, N.G4].forEach((f, i) => bell(f, i * 0.22, 0.18, 0.8)); },
+};

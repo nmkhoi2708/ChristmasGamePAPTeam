@@ -5,6 +5,7 @@ import { buildingTexture } from '../gfx/buildings';
 import { GATE } from '../gfx/campusProps';
 import { SCENES } from './keys';
 import { makeCanvasTexture } from '../gfx/pixels';
+import { JIMMY_KEY } from '../gfx/jimmy';
 
 const ZOOM = 2;
 /** How close (px) you must be to any side of a building to see its description. */
@@ -15,8 +16,9 @@ const PRINT_LIFE = 20000; // ms a footprint stays before fading
 
 interface Portal {
   zone: Phaser.GameObjects.Zone;
-  kind: 'game' | 'info';
+  kind: 'game' | 'info' | 'npc';
   scene?: string;
+  npc?: string;
   title: string;
   info: string;
   ready: boolean;
@@ -26,7 +28,8 @@ interface Portal {
   footprint?: Phaser.Geom.Rectangle;
 }
 
-export type PromptEvent = { kind: 'game' | 'info'; title: string; info: string; ready: boolean } | null;
+export type PromptEvent = { kind: 'game' | 'info' | 'npc'; title: string; info: string; ready: boolean } | null;
+export type TalkEvent = { npc: string; scene: string };
 
 export interface MinimapData {
   width: number;
@@ -51,6 +54,8 @@ export class HubScene extends Phaser.Scene {
   private prints: Phaser.GameObjects.Image[] = [];
   private lastPrint = new Phaser.Math.Vector2();
   private printSide = 1;
+  /** True while a dialogue box is open; the HUD drives the conversation. */
+  talking = false;
 
   constructor() {
     super(SCENES.hub);
@@ -61,6 +66,7 @@ export class HubScene extends Phaser.Scene {
     this.buildings = [];
     this.activePortal = null;
     this.entering = false;
+    this.talking = false;
     this.prints = [];
     if (!this.textures.exists('footprint')) {
       // a boot print: 3 px across, 5 px long (sole + heel), pressed-snow blue
@@ -129,8 +135,23 @@ export class HubScene extends Phaser.Scene {
     }
     const sled = byName('sled-hill');
     if (sled) this.add.image(sled.x!, sled.y!, 'sled-sign').setOrigin(0.5, 1).setDepth(sled.y!);
-    const stadiumSign = byName('stadium-sign');
-    if (stadiumSign) this.add.image(stadiumSign.x! + 40, stadiumSign.y! + 8, 'stadium-sign').setOrigin(0.5, 1).setDepth(stadiumSign.y! + 8);
+    // NPCs: a sprite, a small solid at the feet and a talk zone around them (wins over doors)
+    for (const o of objects.filter((o) => o.type === 'npc')) {
+      const npc = String(prop(o, 'npc'));
+      const sprite = this.add.sprite(o.x!, o.y!, JIMMY_KEY, 0).setOrigin(0.5, 1).setDepth(o.y!);
+      // Idle: a little bounce, and every few seconds he flexes
+      this.tweens.add({ targets: sprite, scaleY: 1.04, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.easeInOut' });
+      this.time.addEvent({
+        delay: 3200, loop: true,
+        callback: () => { sprite.setFrame(1); this.time.delayedCall(900, () => sprite.setFrame(0)); },
+      });
+      solid(o.x! - 5, o.y! - 5, 10, 5);
+      const zone = this.add.zone(o.x!, o.y!, 56, 48);
+      this.portals.push({
+        zone, kind: 'npc', npc, scene: prop(o, 'scene') as string | undefined,
+        title: String(prop(o, 'title')), info: '', ready: true, priority: -1,
+      });
+    }
     objects.filter((o) => o.type === 'snowman').forEach((o) => {
       this.add.image(o.x!, o.y!, 'snowman').setOrigin(0.5, 1).setDepth(o.y!);
       solid(o.x! - 5, o.y! - 5, 10, 5);
@@ -199,21 +220,45 @@ export class HubScene extends Phaser.Scene {
   /** Called by the HUD when the on-screen prompt is tapped. */
   tryEnter(): void {
     const portal = this.activePortal;
-    if (!portal || this.entering || portal.kind === 'info') return;
+    if (!portal || this.entering || this.talking || portal.kind === 'info') return;
+    if (portal.kind === 'npc') {
+      this.talking = true;
+      this.player.setVelocity(0, 0);
+      this.player.anims.stop();
+      const evt: TalkEvent = { npc: portal.npc!, scene: portal.scene! };
+      this.events.emit('talk', evt);
+      return;
+    }
     if (!portal.ready || !portal.scene) {
       this.events.emit('toast', `${portal.title} is still being built. Check back soon!`);
       return;
     }
-    this.entering = true;
     // Come back to the spot just outside the door
-    this.registry.set('hubReturnPoint', { x: portal.zone.x, y: portal.zone.y + portal.zone.height / 2 + 8 });
-    const target = portal.scene;
+    this.startMinigame(portal.scene, { x: portal.zone.x, y: portal.zone.y + portal.zone.height / 2 + 8 });
+  }
+
+  /** Called by the HUD when a conversation ends; `scene` set means the player agreed to play. */
+  endTalk(scene?: string): void {
+    if (!scene) {
+      // small delay so the closing key press doesn't reopen the dialogue
+      this.time.delayedCall(200, () => {
+        this.talking = false;
+        this.activePortal = null; // re-show the "Talk to" prompt
+      });
+      return;
+    }
+    this.startMinigame(scene, { x: this.player.x, y: this.player.y });
+  }
+
+  private startMinigame(target: string, returnPoint: { x: number; y: number }): void {
+    this.entering = true;
+    this.registry.set('hubReturnPoint', returnPoint);
     this.cameras.main.fadeOut(350, 11, 22, 38);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start(target));
   }
 
   update(): void {
-    if (this.entering) {
+    if (this.entering || this.talking) {
       this.player.setVelocity(0, 0);
       return;
     }

@@ -13,14 +13,14 @@ npm run build     # type-check + production build into dist/
 npm run preview   # serve the production build
 ```
 
-Controls: arrow keys / WASD (or hold a tap/click) to walk, `Shift` to run, `M` to toggle the minimap, `E` / Space / Enter at a door to go in, `Esc` to leave a minigame.
+Controls: arrow keys / WASD (or hold a tap/click) to walk, `Shift` to run, `M` to toggle the minimap, `E` / Space / Enter at a door to go in or to talk to an NPC, `Esc` to leave a minigame.
 
 ## What's in it
 
 | Status | Piece |
 | --- | --- |
 | Playable | VinUni campus hub: real layout, path-only walking, every building with its name, Christmas tree, frozen fountain, minimap |
-| Playable | **Snowball Toss** (enter at the VinUni Stadium): 30 s round, 3 lanes of moving targets (far = 3 pts, near = 1 pt), local best score |
+| Playable | **Bench Press with Jimmy** (talk to Jimmy outside the K Building): 10 reps, stop the sweeping pointer in Bad / Normal / Good / Excellent (0 / 30 / 60 / 100 pts, Excellent streak combo up to x3), 3 fails and you're out. Catch the falling matcha KitKat to widen Excellent; a chocolate one removes it. Local PR |
 | Coming soon | Sled Race (lakeside hill), Present Stacking (A Building, the library). Their doors show a "coming soon" note |
 | Later | Shared leaderboard (best scores are in `localStorage` for now, see `src/scenes/keys.ts`) |
 
@@ -32,12 +32,15 @@ src/
   scenes/BootScene.ts        loads the campus map, generates the pixel art
   scenes/HubScene.ts         VinUni campus: map, buildings, landmarks, player, doors (zoom 2x)
   scenes/HudScene.ts         screen-space overlay: snowfall, prompts, toasts, minimap
-  scenes/SnowballTossScene.ts
+  scenes/BenchPressScene.ts  bench press minigame (gym, lifter, timing bar, KitKats, results)
+  story/jimmy.ts             Jimmy's dialogue and reactions (placeholder, edit for the story)
+  audio/sfx.ts               synthesized Christmas sound effects (Web Audio, no files)
   objects/Player.ts          4-direction movement, keyboard + tap-to-walk, Shift to run
   gfx/campusTiles.ts         ground tiles (snow lawn, paving, roads, plaza, ice, track) + trees
   gfx/buildings.ts           every VinUni building drawn in code (I tower, E, C, D, F, A, G, B, H, K, J, M, P, U, T, Q/R/S)
   gfx/campusProps.ts         gate arch, Apollo fountain, colonnades, Christmas tree, snowmen, signs
-  gfx/sprites.ts             player, snowball, targets
+  gfx/sprites.ts             player, snowflake
+  gfx/jimmy.ts               Jimmy NPC sprite (idle + flex) and dialogue portrait
 public/assets/maps/campus.json    Tiled map (ground, decor, blocked, objects layers)
 scripts/gen-campus-map.mjs        generates campus.json from the real campus layout
 scripts/data/vinuni-osm.json      OpenStreetMap extract of the campus (roads, paths, buildings, lakes)
