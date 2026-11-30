@@ -54,6 +54,7 @@ export class HubScene extends Phaser.Scene {
   private prints: Phaser.GameObjects.Image[] = [];
   private lastPrint = new Phaser.Math.Vector2();
   private printSide = 1;
+  private playerShadow!: Phaser.GameObjects.Image;
   /** True while a dialogue box is open; the HUD drives the conversation. */
   talking = false;
 
@@ -138,6 +139,7 @@ export class HubScene extends Phaser.Scene {
     // NPCs: a sprite, a small solid at the feet and a talk zone around them (wins over doors)
     for (const o of objects.filter((o) => o.type === 'npc')) {
       const npc = String(prop(o, 'npc'));
+      this.add.image(o.x!, o.y! - 1, 'shadow').setDepth(0.6);
       const sprite = this.add.sprite(o.x!, o.y!, JIMMY_KEY, 0).setOrigin(0.5, 1).setDepth(o.y!);
       // Idle: a little bounce, and every few seconds he flexes
       this.tweens.add({ targets: sprite, scaleY: 1.04, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.easeInOut' });
@@ -189,6 +191,7 @@ export class HubScene extends Phaser.Scene {
     const spawn = objects.find((o) => o.type === 'spawn')!;
     const returning = this.registry.get('hubReturnPoint') as { x: number; y: number } | undefined;
     this.player = new Player(this, returning?.x ?? spawn.x!, returning?.y ?? spawn.y!);
+    this.playerShadow = this.add.image(this.player.x, this.player.y, 'shadow').setDepth(0.6);
     this.physics.add.collider(this.player, blocked);
     this.physics.add.collider(this.player, solids);
 
@@ -264,6 +267,7 @@ export class HubScene extends Phaser.Scene {
     }
     this.player.update();
     this.player.setDepth(this.player.y);
+    this.playerShadow.setPosition(this.player.x, this.player.y - 1);
     this.leaveFootprints();
 
     // See-through buildings when you walk behind them

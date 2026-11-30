@@ -19,7 +19,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setOrigin(0.5, 1);
     // Small hitbox at the feet so the player can walk "behind" the top of things
     const body = this.body as Phaser.Physics.Arcade.Body;
-    body.setSize(10, 5).setOffset(3, 11);
+    body.setSize(10, 5).setOffset(7, 27);
     this.setCollideWorldBounds(true);
 
     const kb = scene.input.keyboard!;

@@ -1,0 +1,269 @@
+/**
+ * Chibi character renderer: big heads (~2 heads tall), 3-tone shading lit from the top-left,
+ * and a coloured (not pure black) outline added in a final pass. Every character in the game
+ * goes through this so they share one look.
+ */
+export type Dir = 'down' | 'up' | 'side';
+export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms';
+
+export interface Look {
+  skin: [string, string, string]; // light, base, shade
+  hair: [string, string, string];
+  hairStyle: 'spiky' | 'santaHat';
+  top: [string, string, string]; // shirt / coat
+  sleeves: 'long' | 'short';
+  legs: [string, string];
+  shoes: [string, string];
+  eyes: string;
+  glasses?: { rim: string; bottom: string; lens: string };
+  chain?: string;
+  scarf?: [string, string];
+  hat?: { red: [string, string, string]; fur: [string, string] };
+  coatTrim?: string;
+  belt?: [string, string];
+}
+
+export const CHIBI_W = 24;
+export const CHIBI_H = 32;
+const OUTLINE_BASE = '#2b1b3d';
+
+type Grid = (string | null)[][];
+
+function grid(): Grid {
+  return Array.from({ length: CHIBI_H }, () => Array<string | null>(CHIBI_W).fill(null));
+}
+
+function hexToRgb(h: string): [number, number, number] {
+  const n = parseInt(h.slice(1, 7), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+/** Outline colour: the neighbour's colour pushed hard toward a deep purple. */
+function outlineOf(c: string): string {
+  const [r, g, b] = hexToRgb(c);
+  const [or, og, ob] = hexToRgb(OUTLINE_BASE);
+  const m = (a: number, o: number) => Math.round(a * 0.28 + o * 0.72);
+  return `rgb(${m(r, or)},${m(g, og)},${m(b, ob)})`;
+}
+
+export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, pose: Pose, ox = 0, oy = 0, flipX = false): void {
+  const g = grid();
+  const set = (x: number, y: number, c: string) => {
+    if (x >= 0 && y >= 0 && x < CHIBI_W && y < CHIBI_H) g[y][x] = c;
+  };
+  const rect = (x: number, y: number, w: number, h: number, c: string) => {
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, c);
+  };
+  const step = pose === 'stepA' ? 1 : pose === 'stepB' ? -1 : 0;
+
+  // ---- legs + shoes ---------------------------------------------------------------
+  const [leg, legShade] = look.legs;
+  const [shoe, shoeShade] = look.shoes;
+  const legAt = (x: number, lift: number) => {
+    rect(x, 25 - lift, 3, 4, leg);
+    set(x + 2, 25 - lift, legShade); set(x + 2, 26 - lift, legShade); set(x + 2, 27 - lift, legShade);
+    rect(x - (dir === 'side' ? 0 : 0), 29 - lift, dir === 'side' ? 4 : 3, 2, shoe);
+    set(x + (dir === 'side' ? 3 : 2), 30 - lift, shoeShade);
+  };
+  if (dir === 'side') {
+    legAt(9 - step * 2, 0);
+    legAt(12 + step * 2, step !== 0 ? 1 : 0);
+  } else {
+    legAt(8, step > 0 ? 1 : 0);
+    legAt(13, step < 0 ? 1 : 0);
+  }
+
+  // ---- torso ----------------------------------------------------------------------
+  const [tl, tb, ts] = look.top;
+  const tx = dir === 'side' ? 7 : 6, tw = dir === 'side' ? 10 : 12;
+  for (let y = 17; y <= 25; y++) {
+    for (let x = tx; x < tx + tw; x++) {
+      if ((y === 25) && (x === tx || x === tx + tw - 1)) continue; // rounded hem
+      let c = tb;
+      if (x >= tx + tw - 3 || y >= 24) c = ts;
+      else if (x === tx + 1 && y < 22) c = tl;
+      set(x, y, c);
+    }
+  }
+  if (look.coatTrim) {
+    rect(tx, 25, tw, 1, look.coatTrim);
+    set(tx, 25, look.coatTrim); set(tx + tw - 1, 25, look.coatTrim);
+    if (dir === 'down') rect(11, 19, 2, 6, look.coatTrim);
+  }
+  if (look.belt && dir !== 'up') {
+    rect(tx, 22, tw, 1, look.belt[0]);
+    if (dir === 'down') { set(11, 22, look.belt[1]); set(12, 22, look.belt[1]); }
+    else set(tx + tw - 3, 22, look.belt[1]);
+  }
+  if (look.chain && dir === 'down') {
+    // neckline + silver chain hanging in a V
+    rect(10, 17, 4, 1, look.skin[1]);
+    set(11, 18, look.skin[1]); set(12, 18, look.skin[1]);
+    for (const [x, y] of [[9, 17], [9, 18], [10, 19], [11, 20], [12, 20], [13, 19], [14, 18], [14, 17]]) set(x, y, look.chain);
+  }
+  if (look.scarf && dir !== 'up') {
+    rect(tx, 17, tw, 2, look.scarf[0]);
+    rect(tx + tw - 3, 17, 3, 2, look.scarf[1]);
+    if (dir === 'down') { rect(14, 19, 2, 3, look.scarf[0]); set(15, 21, look.scarf[1]); }
+  }
+
+  // ---- arms -----------------------------------------------------------------------
+  const [sl, sb, ss] = look.top;
+  void sl;
+  const armLen = 6;
+  const sleeveLen = look.sleeves === 'long' ? 5 : 2;
+  const [skL, skB, skS] = look.skin;
+  void skL;
+  const arm = (x: number, y: number, shade: boolean) => {
+    for (let j = 0; j < armLen; j++) {
+      const c = j < sleeveLen ? (shade ? ss : sb) : shade ? skS : skB;
+      rect(x, y + j, 2, 1, c);
+    }
+  };
+  if (pose === 'flex') {
+    // double biceps: upper arms out, forearms up
+    for (const [side, x0] of [[-1, 1], [1, 18]] as const) {
+      rect(x0, 18, 5, 2, side < 0 ? sb : ss);
+      rect(side < 0 ? x0 : x0 + 3, 13, 2, 5, side < 0 ? skB : skS);
+      rect(side < 0 ? x0 : x0 + 3, 12, 2, 2, skB); // fists
+      set(side < 0 ? x0 + 2 : x0 + 2, 17, side < 0 ? skB : skS); // bicep bump
+      if (look.sleeves === 'short') rect(side < 0 ? x0 + 3 : x0, 18, 2, 2, side < 0 ? sb : ss);
+      else rect(x0, 18, 5, 2, side < 0 ? sb : ss);
+    }
+  } else if (pose === 'noArms') {
+    // arms drawn separately (e.g. the bench press lifter)
+  } else if (dir === 'side') {
+    arm(11 + step, 18, false);
+  } else {
+    arm(4, 18 + (step > 0 ? -1 : 0), false);
+    arm(18, 18 + (step < 0 ? -1 : 0), true);
+  }
+
+  // ---- head -----------------------------------------------------------------------
+  const cx = 11.5, cy = 9.5, rx = 8.7, ry = 8.2;
+  const inHead = (x: number, y: number) => ((x + 0.5 - cx - 0.5) / rx) ** 2 + ((y + 0.5 - cy - 0.5) / ry) ** 2 <= 1;
+  const [hl, hb, hs] = look.hair;
+  for (let y = 0; y < 19; y++) {
+    for (let x = 0; x < CHIBI_W; x++) {
+      if (!inHead(x, y)) continue;
+      const nx = (x - cx) / rx, ny = (y - cy) / ry;
+      let c = skB;
+      if (nx > 0.5 || ny > 0.72) c = skS;
+      set(x, y, c);
+      // hair coverage
+      let hair = false;
+      if (dir === 'up') hair = y < 16;
+      else if (dir === 'side') hair = y < 7 || x < 9 || (x < 12 && y < 10);
+      else hair = y < 7 || ((x < 5 || x > 18) && y < 12) || (look.hairStyle === 'spiky' && y === 7 && (x === 7 || x === 10 || x === 15));
+      if (hair) {
+        let hc = hb;
+        if (nx > 0.45 || (dir === 'up' && ny > 0.4)) hc = hs;
+        else if (nx < -0.2 && ny < -0.35) hc = hl;
+        set(x, y, hc);
+      }
+    }
+  }
+  if (look.hairStyle === 'spiky') {
+    // spikes poking up through the top
+    for (const [x0, h] of [[5, 1], [7, 2], [10, 3], [13, 3], [16, 2], [18, 1]] as const) {
+      const x = x0 + (dir === 'side' ? -1 : 0);
+      let top = 0;
+      while (top < 10 && !inHead(x, top)) top++;
+      for (let j = 1; j <= h; j++) set(x, top - j, j === h ? hl : hb);
+      if (h > 1) set(x + 1, top - 1, hb);
+    }
+  }
+  if (look.hat) {
+    const [rl, rb, rs] = look.hat.red;
+    const [fur, furS] = look.hat.fur;
+    for (let y = 0; y < 6; y++) {
+      for (let x = 3; x < 21; x++) {
+        if (!inHead(x, y) && y > 1) continue;
+        const nx = (x - cx) / rx;
+        if (y < 2 && (x < 6 + y * 0 || x > 17)) continue;
+        set(x, y, nx > 0.4 ? rs : nx < -0.3 && y < 4 ? rl : rb);
+      }
+    }
+    // floppy tip and pompom
+    rect(17, 0, 3, 2, rs); rect(19, 1, 2, 2, rs);
+    rect(20, 2, 3, 3, fur); set(22, 4, furS);
+    rect(3, 5, 18, 2, fur);
+    rect(3, 6, 18, 1, furS);
+    set(4, 5, fur);
+  }
+
+  // ---- face -----------------------------------------------------------------------
+  if (dir !== 'up') {
+    const eyes = dir === 'side' ? [16] : [7, 15];
+    for (const ex of eyes) {
+      rect(ex, 10, 2, 3, look.eyes);
+      set(ex, 10, '#ffffff');
+    }
+    const blush = '#ff8f9c';
+    if (dir === 'side') { set(18, 13, blush); set(19, 13, blush); set(19, 14, '#b8505a'); set(10, 11, skS); set(10, 12, skS); }
+    else {
+      set(5, 13, blush); set(6, 13, blush); set(17, 13, blush); set(18, 13, blush);
+      set(11, 14, '#b8505a'); set(12, 14, '#b8505a');
+    }
+    if (look.glasses) {
+      const { rim, bottom, lens } = look.glasses;
+      const lensAt = (x: number) => {
+        rect(x, 9, 4, 1, rim);
+        set(x - 1, 10, rim);
+        for (let i = 0; i < 4; i++) for (let j = 10; j < 13; j++) if (g[j][x + i] === skB || g[j][x + i] === skS) set(x + i, j, lens);
+        rect(x, 13, 4, 1, bottom);
+      };
+      if (dir === 'side') { lensAt(15); rect(11, 9, 4, 1, rim); }
+      else { lensAt(6); lensAt(14); rect(10, 9, 4, 1, bottom); rect(3, 9, 3, 1, rim); rect(18, 9, 3, 1, rim); }
+      // re-draw pupils over the lens tint
+      for (const ex of eyes) { rect(ex, 10, 2, 3, look.eyes); set(ex, 10, '#ffffff'); }
+    }
+  }
+
+  // ---- outline pass ---------------------------------------------------------------
+  const out: Grid = g.map((r) => r.slice());
+  for (let y = 0; y < CHIBI_H; y++) {
+    for (let x = 0; x < CHIBI_W; x++) {
+      if (g[y][x]) continue;
+      const n = [[0, 1], [1, 0], [-1, 0], [0, -1]].map(([dx, dy]) => g[y + dy]?.[x + dx]).find((c) => c);
+      if (n) out[y][x] = outlineOf(n);
+    }
+  }
+
+  for (let y = 0; y < CHIBI_H; y++) {
+    for (let x = 0; x < CHIBI_W; x++) {
+      const c = out[y][x];
+      if (!c) continue;
+      ctx.fillStyle = c;
+      ctx.fillRect(ox + (flipX ? CHIBI_W - 1 - x : x), oy + y, 1, 1);
+    }
+  }
+}
+
+export const LOOKS = {
+  player: {
+    skin: ['#ffe2c4', '#ffcfa3', '#eaa47c'],
+    hair: ['#a8673a', '#7a4524', '#57301a'],
+    hairStyle: 'santaHat',
+    top: ['#ff6a5c', '#e23b3b', '#a8253a'],
+    sleeves: 'long',
+    legs: ['#3b3f6b', '#2a2c52'],
+    shoes: ['#6b3a22', '#4a2414'],
+    eyes: '#2b1b3d',
+    scarf: ['#2fa35a', '#1f7a43'],
+    hat: { red: ['#ff6a5c', '#e23b3b', '#a8253a'], fur: ['#ffffff', '#cdd9ee'] },
+    coatTrim: '#ffffff',
+    belt: ['#2b1b3d', '#f2c14e'],
+  },
+  jimmy: {
+    skin: ['#ffd9b5', '#f2bd92', '#d8956a'],
+    hair: ['#4a4a5c', '#1d1c26', '#0f0e16'],
+    hairStyle: 'spiky',
+    top: ['#ff5a45', '#e8302a', '#a81f26'],
+    sleeves: 'short',
+    legs: ['#34384f', '#23263a'],
+    shoes: ['#ffffff', '#c9d2e0'],
+    eyes: '#2b1b3d',
+    glasses: { rim: '#15141c', bottom: '#d8dee8', lens: '#d6e8f4' },
+    chain: '#e4e9f2',
+  },
+} satisfies Record<string, Look>;

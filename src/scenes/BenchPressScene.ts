@@ -3,6 +3,8 @@ import { C } from '../gfx/palette';
 import { JIMMY_KEY, JIMMY_PORTRAIT } from '../gfx/jimmy';
 import { JIMMY_STORY } from '../story/jimmy';
 import { sfx } from '../audio/sfx';
+import { CHIBI_H, CHIBI_W, LOOKS, drawChibi } from '../gfx/chibi';
+import { makeCanvasTexture } from '../gfx/pixels';
 import { FONT, SCENES, loadBest, saveBest } from './keys';
 
 const GAME_ID = 'bench-press';
@@ -22,11 +24,12 @@ const BAR_H = 34;
 
 // Lifter geometry (screen px)
 const FLOOR_Y = 336;
-const SHOULDER = { x: 382, y: 276 };
-const BAR_PX = 404; // bar x over the chest
-const BAR_LOW = 246; // touching the chest
-const BAR_HIGH = 146; // arms locked out
-const ARM = 68; // upper arm and forearm length
+const LIFTER = { x: 288, y: 180, scale: 6 }; // top-left of the lying chibi sprite
+const SHOULDER = { x: 404, y: 250 };
+const BAR_PX = 420; // bar x over the chest
+const BAR_LOW = 196; // touching the chest
+const BAR_HIGH = 104; // arms locked out
+const ARM = 76; // upper arm and forearm length
 
 /** Difficulty for rep `i` (0-based): faster pointer, narrower zones. */
 function repTuning(i: number) {
@@ -93,16 +96,18 @@ export class BenchPressScene extends Phaser.Scene {
     const { width } = this.scale;
     this.drawGym();
 
-    this.jimmy = this.add.image(205, FLOOR_Y + 2, JIMMY_KEY, 0).setOrigin(0.5, 1).setScale(7).setDepth(5);
+    this.add.image(140, FLOOR_Y + 4, 'shadow').setScale(6).setDepth(4);
+    this.jimmy = this.add.image(140, FLOOR_Y + 2, JIMMY_KEY, 0).setOrigin(0.5, 1).setScale(4).setDepth(5);
     this.drawBench();
+    this.add.image(LIFTER.x, LIFTER.y, 'lifter').setOrigin(0).setScale(LIFTER.scale).setDepth(19);
     this.lifter = this.add.graphics().setDepth(20);
-    this.present = this.add.image(BAR_PX, this.barY, 'present-plate-0').setScale(4).setDepth(22);
+    this.present = this.add.image(BAR_PX, this.barY, 'present-plate-0').setScale(3).setDepth(22);
 
     // speech bubble over Jimmy
     const bubbleBg = this.add.rectangle(0, 0, 250, 40, 0xffffff).setStrokeStyle(3, 0x0b1626);
     const tail = this.add.triangle(0, 24, -8, 0, 8, 0, 0, 12, 0xffffff);
     this.bubbleText = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '15px', color: '#0b1626', fontStyle: 'bold', align: 'center', wordWrap: { width: 236 } }).setOrigin(0.5);
-    this.bubble = this.add.container(205, 190, [bubbleBg, tail, this.bubbleText]).setDepth(60).setAlpha(0);
+    this.bubble = this.add.container(150, 172, [bubbleBg, tail, this.bubbleText]).setDepth(60).setAlpha(0);
 
     // timing bar
     this.add.rectangle(BAR_X - 8, BAR_Y - 8, BAR_W + 16, BAR_H + 16, 0x0b1626).setOrigin(0).setStrokeStyle(3, 0xffffff).setDepth(30);
@@ -216,7 +221,7 @@ export class BenchPressScene extends Phaser.Scene {
       this.tweens.add({ targets: this, barY: BAR_LOW - 30, duration: 500, ease: 'Sine.easeOut' });
       this.tweens.add({ targets: this.present, angle: { from: -6, to: 6 }, yoyo: true, repeat: 4, duration: 60, delay: 300, onComplete: () => this.present.setAngle(0) });
       this.jimmy.setFrame(1);
-      this.tweens.add({ targets: this.jimmy, x: 250, duration: 300, delay: 450, yoyo: true, hold: 500 });
+      this.tweens.add({ targets: this.jimmy, x: 200, duration: 300, delay: 450, yoyo: true, hold: 500 });
       this.tweens.add({ targets: this, barY: BAR_HIGH, duration: 500, delay: 800, ease: 'Sine.easeInOut', onComplete: () => { this.jimmy.setFrame(0); next(); } });
       this.cameras.main.shake(180, 0.006);
       return;
@@ -401,49 +406,38 @@ export class BenchPressScene extends Phaser.Scene {
 
   private drawBench(): void {
     const g = this.add.graphics().setDepth(10);
-    // rack uprights behind the head
-    g.fillStyle(0x5e6873).fillRect(338, 120, 10, FLOOR_Y - 120).fillRect(330, FLOOR_Y - 6, 40, 6);
-    g.fillStyle(0x7d8894).fillRect(348, BAR_HIGH - 4, 18, 8);
-    g.fillStyle(0x5e6873).fillRect(348, BAR_HIGH + 4, 6, 8);
-    // bench
-    g.fillStyle(0x7d8894).fillRect(370, 302, 10, FLOOR_Y - 302).fillRect(560, 302, 10, FLOOR_Y - 302);
-    g.fillStyle(0x5e6873).fillRect(356, FLOOR_Y - 5, 38, 5).fillRect(546, FLOOR_Y - 5, 38, 5);
-    g.fillStyle(0x9e2a2a).fillRect(300, 290, 290, 14);
-    g.fillStyle(0xd23b3b).fillRect(300, 290, 290, 4);
+    const steel = ['#9aa6b8', '#6f7b8f', '#4c566a'] as const;
+    // rack upright behind the head, with a J-hook at lockout height
+    box(g, 268, BAR_HIGH - 12, 12, FLOOR_Y - BAR_HIGH + 12, steel);
+    box(g, 252, FLOOR_Y - 8, 44, 8, steel);
+    box(g, 280, BAR_HIGH + 8, 24, 8, ['#c9d2e0', '#9aa6b8', '#6f7b8f']);
+    box(g, 296, BAR_HIGH - 4, 8, 12, ['#c9d2e0', '#9aa6b8', '#6f7b8f']);
+    // bench legs + pad
+    box(g, 316, 304, 12, FLOOR_Y - 304, steel);
+    box(g, 452, 304, 12, FLOOR_Y - 304, steel);
+    box(g, 300, FLOOR_Y - 8, 44, 8, steel);
+    box(g, 436, FLOOR_Y - 8, 44, 8, steel);
+    box(g, 284, 288, 200, 16, ['#ff6a5c', '#c7303a', '#8a1f33']);
   }
 
-  /** The player (Santa outfit) lying on the bench, arms reaching for the bar. */
+  /** The lifter's arm (the body is the lying chibi sprite), reaching for the bar. */
   private drawLifter(): void {
     const g = this.lifter.clear();
-    const red = 0xd23b3b, redDark = 0x9e2a2a, skin = 0xf2c49b, white = 0xf4f4f4, boot = 0x2a1a10;
-    const hand = { x: BAR_PX, y: this.barY };
-
-    // legs: thigh up to the knee, shin down to the floor
-    g.lineStyle(20, redDark).lineBetween(520, 278, 590, 246).lineBetween(590, 246, 616, FLOOR_Y - 12);
-    g.fillStyle(boot).fillRect(604, FLOOR_Y - 14, 34, 14);
-    g.fillStyle(white).fillRect(604, FLOOR_Y - 22, 24, 8);
-    // torso
-    g.fillStyle(red).fillRect(340, 260, 190, 30);
-    g.fillStyle(white).fillRect(340, 260, 190, 5);
-    g.fillStyle(0x222034).fillRect(470, 260, 14, 30);
-    g.fillStyle(0xf2c14e).fillRect(472, 268, 10, 12);
-    // head + Santa hat
-    g.fillStyle(skin).fillRect(306, 256, 34, 32);
-    g.fillStyle(0x222034).fillRect(318, 262, 5, 5);
-    g.fillStyle(white).fillRect(326, 256, 8, 34);
-    g.fillStyle(red).fillTriangle(326, 256, 326, 290, 276, 300);
-    g.fillStyle(white).fillCircle(276, 298, 7);
+    const coat = ['#ff6a5c', '#e23b3b', '#a8253a'] as const;
+    const skin = ['#ffe2c4', '#ffcfa3', '#eaa47c'] as const;
+    const fur = ['#ffffff', '#ffffff', '#cdd9ee'] as const;
 
     // arm: 2-bone IK from shoulder to the bar, elbow bending toward the floor
+    const hand = { x: BAR_PX, y: this.barY };
     const dx = hand.x - SHOULDER.x, dy = hand.y - SHOULDER.y;
     const d = Math.min(Math.hypot(dx, dy), ARM * 2 - 0.01);
     const a = Math.atan2(dy, dx);
     const bend = Math.acos(d / (2 * ARM));
     const elbow = { x: SHOULDER.x + Math.cos(a + bend) * ARM, y: SHOULDER.y + Math.sin(a + bend) * ARM };
-    g.lineStyle(16, red).lineBetween(SHOULDER.x, SHOULDER.y, elbow.x, elbow.y);
-    g.lineStyle(13, red).lineBetween(elbow.x, elbow.y, hand.x, hand.y + 6);
-    g.fillStyle(white).fillRect(hand.x - 9, hand.y + 4, 18, 6);
-    g.fillStyle(skin).fillRect(hand.x - 8, hand.y - 8, 16, 14);
+    pxLine(g, SHOULDER.x, SHOULDER.y, elbow.x, elbow.y, 20, coat);
+    pxLine(g, elbow.x, elbow.y, hand.x, hand.y + 10, 20, coat);
+    box(g, hand.x - 12, hand.y + 4, 24, 8, fur);
+    box(g, hand.x - 10, hand.y - 12, 20, 16, skin);
 
     this.present.setPosition(BAR_PX, this.barY);
   }
@@ -547,9 +541,16 @@ export class BenchPressScene extends Phaser.Scene {
 /** KitKat bars (matcha + chocolate) and wrapped-present weight plates. */
 function makeTextures(scene: Phaser.Scene): void {
   if (scene.textures.exists('kitkat-matcha')) return;
+  // the player chibi lying on its back: side view rotated so the face points up, head to the left
+  makeCanvasTexture(scene, 'lifter', CHIBI_H, CHIBI_W, (ctx) => {
+    ctx.translate(0, CHIBI_W);
+    ctx.rotate(-Math.PI / 2);
+    drawChibi(ctx, LOOKS.player, 'side', 'noArms');
+  });
   const kitkat = (key: string, wrap: string, wrapDark: string, finger: string) => {
-    const tex = scene.textures.createCanvas(key, 10, 18)!;
+    const tex = scene.textures.createCanvas(key, 12, 20)!;
     const c = tex.getContext();
+    c.translate(1, 1);
     // opened top: four wafer fingers poking out
     c.fillStyle = finger;
     for (let i = 0; i < 4; i++) c.fillRect(1 + i * 2, 0, 2, 5);
@@ -561,6 +562,7 @@ function makeTextures(scene: Phaser.Scene): void {
     // white label oval
     c.fillStyle = '#ffffff'; c.fillRect(2, 8, 6, 5); c.fillRect(1, 9, 8, 3);
     c.fillStyle = wrap; c.fillRect(3, 10, 4, 1);
+    outlineCanvas(c, 12, 20);
     tex.refresh();
   };
   kitkat('kitkat-matcha', '#6fbf4a', '#3f8a2a', '#cfe8a8');
@@ -568,8 +570,9 @@ function makeTextures(scene: Phaser.Scene): void {
 
   const plates: [string, string, string][] = [['#d23b3b', '#f2c14e', '#9e2a2a'], ['#2f8f4e', '#f4f4f4', '#1f6b3a'], ['#5aa9e6', '#d23b3b', '#3a7fb8']];
   plates.forEach(([box, ribbon, dark], i) => {
-    const tex = scene.textures.createCanvas(`present-plate-${i}`, 18, 20)!;
+    const tex = scene.textures.createCanvas(`present-plate-${i}`, 20, 22)!;
     const c = tex.getContext();
+    c.translate(1, 1);
     c.fillStyle = box; c.fillRect(0, 3, 18, 17);
     c.fillStyle = dark; c.fillRect(0, 18, 18, 2); c.fillRect(16, 3, 2, 17);
     c.fillStyle = ribbon; c.fillRect(7, 3, 4, 17); c.fillRect(0, 10, 18, 3);
@@ -578,6 +581,47 @@ function makeTextures(scene: Phaser.Scene): void {
     // bar end-cap through the middle
     c.fillStyle = '#c9ced6'; c.fillRect(7, 9, 4, 5);
     c.fillStyle = '#7d8894'; c.fillRect(8, 10, 2, 3);
+    // highlight
+    c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(0, 3, 7, 1); c.fillRect(0, 3, 1, 7);
+    outlineCanvas(c, 20, 22);
     tex.refresh();
   });
+}
+
+type Tones = readonly [string, string, string];
+const OUTLINE = 0x2b1b3d;
+const hex = (c: string) => parseInt(c.slice(1), 16);
+/** Chunky box: dark outline, 3-tone shading (light top-left, shade right/bottom). */
+function box(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, [light, base, shade]: Tones): void {
+  g.fillStyle(OUTLINE).fillRect(x - 4, y - 4, w + 8, h + 8);
+  g.fillStyle(hex(base)).fillRect(x, y, w, h);
+  const s = Math.max(4, Math.round(Math.min(w, h) / 6 / 4) * 4);
+  g.fillStyle(hex(shade)).fillRect(x + w - s, y, s, h).fillRect(x, y + h - s, w, s);
+  if (w > 8 && h > 8) g.fillStyle(hex(light)).fillRect(x, y, w - s, 4).fillRect(x, y, 4, h - s);
+}
+/** Thick limb drawn as stepped squares on a 4 px grid, outlined, shaded on the underside. */
+function pxLine(g: Phaser.GameObjects.Graphics, x0: number, y0: number, x1: number, y1: number, size: number, [, base, shade]: Tones): void {
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4));
+  const snap = (v: number) => Math.round(v / 4) * 4;
+  const pts = Array.from({ length: n + 1 }, (_, i) => [snap(x0 + ((x1 - x0) * i) / n - size / 2), snap(y0 + ((y1 - y0) * i) / n - size / 2)]);
+  g.fillStyle(OUTLINE);
+  for (const [x, y] of pts) g.fillRect(x - 4, y - 4, size + 8, size + 8);
+  g.fillStyle(hex(shade));
+  for (const [x, y] of pts) g.fillRect(x, y, size, size);
+  g.fillStyle(hex(base));
+  for (const [x, y] of pts) g.fillRect(x, y, size - 4, size - 6);
+}
+
+/** Adds the shared 1 px dark-purple outline around everything opaque on a small canvas. */
+function outlineCanvas(c: CanvasRenderingContext2D, w: number, h: number): void {
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  const img = c.getImageData(0, 0, w, h);
+  const d = img.data;
+  const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0;
+  const add: number[] = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!solid(x, y) && (solid(x + 1, y) || solid(x - 1, y) || solid(x, y + 1) || solid(x, y - 1))) add.push(x, y);
+  }
+  c.fillStyle = '#2b1b3d';
+  for (let i = 0; i < add.length; i += 2) c.fillRect(add[i], add[i + 1], 1, 1);
 }

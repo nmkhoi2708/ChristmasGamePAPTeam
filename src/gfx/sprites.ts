@@ -1,58 +1,17 @@
 import Phaser from 'phaser';
-import { C } from './palette';
-import { drawPixels, makeCanvasTexture } from './pixels';
-
-const P: Record<string, string> = {
-  r: C.red, R: C.redDark, w: C.white, s: C.skin, k: C.ink, g: C.green, b: C.boot, h: C.hair,
-};
-
-// 16x16 player, top rows shared by every pose
-const HAT = [
-  '................',
-  '.......ww.......',
-  '......rrrr......',
-  '.....rrrrrr.....',
-  '....wwwwwwww....',
-];
-const HEAD_DOWN = ['.....ssssss.....', '.....skssks.....', '.....ssssss.....'];
-const HEAD_UP = ['.....hhhhhh.....', '.....hhhhhh.....', '.....hhhhhh.....'];
-const HEAD_SIDE = ['.....hhssss.....', '.....hhssks.....', '.....hhssss.....'];
-const BODY_FRONT = [
-  '....gggggggg....',
-  '...rrrrrrrrrr...',
-  '..srrrrwwrrrrs..',
-  '...rrrrwwrrrr...',
-  '....RRRRRRRR....',
-];
-const BODY_SIDE = [
-  '.....gggggg.....',
-  '....rrrrrrrr....',
-  '....rrrrrrrrs...',
-  '....rrrrrrrr....',
-  '....RRRRRRRR....',
-];
-const LEGS = {
-  idle: ['....bbb..bbb....', '................', '................'],
-  stepA: ['....bbb.........', '.........bbb....', '................'],
-  stepB: ['.........bbb....', '....bbb.........', '................'],
-};
+import { makeCanvasTexture } from './pixels';
+import { CHIBI_H, CHIBI_W, LOOKS, drawChibi } from './chibi';
 
 export const PLAYER_KEY = 'player';
 export const DIRS = ['down', 'up', 'side'] as const;
 
-/** 9 frames: [down, up, side] x [idle, stepA, stepB]. Left = side frames flipped. */
+/** 9 frames of 24x32: [down, up, side] x [idle, stepA, stepB]. Left = side frames flipped. */
 export function generatePlayer(scene: Phaser.Scene): void {
-  const heads = { down: HEAD_DOWN, up: HEAD_UP, side: HEAD_SIDE };
-  const bodies = { down: BODY_FRONT, up: BODY_FRONT, side: BODY_SIDE };
-  const steps = [LEGS.idle, LEGS.stepA, LEGS.stepB];
-  const tex = makeCanvasTexture(scene, PLAYER_KEY, 16 * 9, 16, (ctx) => {
-    DIRS.forEach((dir, d) => {
-      steps.forEach((legs, s) => {
-        drawPixels(ctx, [...HAT, ...heads[dir], ...bodies[dir], ...legs], P, (d * 3 + s) * 16, 0);
-      });
-    });
+  const poses = ['idle', 'stepA', 'stepB'] as const;
+  const tex = makeCanvasTexture(scene, PLAYER_KEY, CHIBI_W * 9, CHIBI_H, (ctx) => {
+    DIRS.forEach((dir, d) => poses.forEach((pose, k) => drawChibi(ctx, LOOKS.player, dir, pose, (d * 3 + k) * CHIBI_W, 0)));
   });
-  for (let i = 0; i < 9; i++) tex.add(i, 0, i * 16, 0, 16, 16);
+  for (let i = 0; i < 9; i++) tex.add(i, 0, i * CHIBI_W, 0, CHIBI_W, CHIBI_H);
 
   DIRS.forEach((dir, d) => {
     scene.anims.create({
@@ -61,6 +20,12 @@ export function generatePlayer(scene: Phaser.Scene): void {
       frameRate: 8,
       repeat: -1,
     });
+  });
+
+  // soft oval drop shadow every character stands on
+  makeCanvasTexture(scene, 'shadow', 16, 5, (ctx) => {
+    ctx.fillStyle = 'rgba(43,27,61,0.28)';
+    ctx.fillRect(3, 0, 10, 5); ctx.fillRect(1, 1, 14, 3); ctx.fillRect(0, 2, 16, 1);
   });
 }
 
