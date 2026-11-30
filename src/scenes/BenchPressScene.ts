@@ -435,10 +435,26 @@ export class BenchPressScene extends Phaser.Scene {
         { x: CX - w0, y: y0 }, { x: CX + w0, y: y0 }, { x: CX + w1, y: y1 }, { x: CX - w1, y: y1 },
       ], true);
     };
-    pad(FLOOR_Y + 8, 400, 64, 112, 0x2b1b3d);
-    pad(FLOOR_Y + 12, 400, 60, 108, 0xc7303a);
-    pad(FLOOR_Y + 12, 400, 60, 30, 0xff6a5c); // highlight stripe on the left
-    g.fillStyle(0x8a1f33).fillRect(CX - 108, 384, 216, 16);
+    // dark leather pad so the red coat reads against it, steel frame under the near end
+    pad(FLOOR_Y + 8, 392, 58, 76, 0x2b1b3d);
+    pad(FLOOR_Y + 12, 372, 54, 66, 0x4a3f63);
+    pad(FLOOR_Y + 12, 372, 54, 18, 0x645a80); // highlight on the left edge
+    g.fillStyle(0x2b1b3d).fillRect(CX - 70, 372, 140, 6);
+    box(g, CX - 10, 378, 20, 14, steel);
+
+    // legs: straddling the bench, knees bent, boots planted on the floor either side
+    const legs = this.add.graphics().setDepth(18);
+    const pants = ['#4b5089', '#3b3f6b', '#2a2c52'] as const;
+    const boot = ['#8a4a2a', '#6b3a22', '#4a2414'] as const;
+    for (const side of [-1, 1]) {
+      const hip = { x: CX + side * 26, y: 344 };
+      const knee = { x: CX + side * 96, y: 326 };
+      const foot = { x: CX + side * 112, y: 372 };
+      pxLine(legs, hip.x, hip.y, knee.x, knee.y, 28, pants);
+      pxLine(legs, knee.x, knee.y, foot.x, foot.y, 24, pants);
+      box(legs, foot.x - 18, foot.y + 4, 36, 14, boot);
+      box(legs, foot.x - 14, foot.y - 2, 28, 6, ['#ffffff', '#ffffff', '#cdd9ee']); // fur cuff
+    }
   }
 
   /** Arms and bar, front view (the body is the chibi sprite lying on the pad). */
