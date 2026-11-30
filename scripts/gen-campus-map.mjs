@@ -27,6 +27,7 @@ export const TILE = {
   FOREST: 4, FOREST2: 5, PITCH: 6, TRACK: 7, HEDGE: 8, BLOCK: 9,
   PINE: 10, ROUND_TREE: 11, CYPRESS: 12, SHRUB: 13, LAMP: 14, BENCH: 15,
   PATH: 16, ROAD: 32, PLAZA: 48, ICE: 64, TRACK_RING: 80, // + 4-bit edge mask (1 up, 2 right, 4 down, 8 left)
+  FENCE: 96, // + 4-bit mask of neighbouring fence tiles (1 up, 2 right, 4 down, 8 left)
 };
 const gid = (i) => i + 1;
 
@@ -297,6 +298,26 @@ for (let y = 76; y < Math.round(fountain.y) - 5; y += 2) {
 // Lamp posts along the plaza edge
 for (let x = AXIS - 6; x <= AXIS + 6; x += 4) for (const y of [66]) if (getS(x, y) === S.LAWN && bld[idx(x, y)] < 0) deco[idx(x, y)] = gid(TILE.LAMP);
 
+// ---- 7b. fence along the campus border ----------------------------------------------
+// Every tile just inside the campus outline gets a fence, except the gate opening.
+// Using 8-neighbours keeps the fence 4-connected, so nothing slips through diagonally.
+const fence = new Uint8Array(W * H);
+const insideCampus = (x, y) => pointInPoly(x + 0.5, y + 0.5, campusPoly);
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  if (!insideCampus(x, y) || bld[idx(x, y)] >= 0 || getS(x, y) === S.WATER) continue;
+  let edge = false;
+  for (let j = -1; j <= 1 && !edge; j++) for (let i = -1; i <= 1; i++) if ((i || j) && !insideCampus(x + i, y + j)) { edge = true; break; }
+  if (!edge) continue;
+  if (x >= AXIS - 4 && x <= AXIS + 4 && Math.abs(y - GATE.y) <= 3) continue; // the gate itself
+  fence[idx(x, y)] = 1;
+}
+const isFence = (x, y) => inMap(x, y) && fence[idx(x, y)] === 1;
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  if (!isFence(x, y)) continue;
+  const m = (isFence(x, y - 1) ? 1 : 0) | (isFence(x + 1, y) ? 2 : 0) | (isFence(x, y + 1) ? 4 : 0) | (isFence(x - 1, y) ? 8 : 0);
+  deco[idx(x, y)] = gid(TILE.FENCE + m);
+}
+
 // ---- 8. tile layers -----------------------------------------------------------------
 const ground = new Array(W * H).fill(0);
 const blocked = new Array(W * H).fill(0);
@@ -316,7 +337,8 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   else if (s === S.TRACK) t = TILE.TRACK_RING + mask(x, y, (a, b) => getS(a, b) === S.TRACK || getS(a, b) === S.PITCH);
   else { const r = rnd(); t = r < 0.08 ? TILE.LAWN_TUFT : r < 0.13 ? TILE.LAWN_SPARKLE : r < 0.2 ? TILE.LAWN_SHADE : TILE.LAWN; }
   ground[i] = gid(t);
-  if (!WALKABLE.has(s) || bld[i] >= 0) blocked[i] = gid(TILE.BLOCK);
+  // Snowy lawn is walkable now; trees, shrubs, lamps and the fence on it still block
+  if ((!WALKABLE.has(s) && s !== S.LAWN) || bld[i] >= 0 || deco[i]) blocked[i] = gid(TILE.BLOCK);
 }
 
 // ---- 9. objects -----------------------------------------------------------------------
@@ -335,7 +357,7 @@ point('colonnade-left', 'landmark', AXIS - 7.5, fountain.y + 3);
 point('colonnade-right', 'landmark', AXIS + 8.5, fountain.y + 3);
 
 for (const b of buildings) {
-  rect(b.key === 'LINK' ? 'link' : b.key, 'building', b.x, b.y, b.w, b.h, [str('key', b.key), str('title', b.name)]);
+  rect(b.key === 'LINK' ? 'link' : b.key, 'building', b.x, b.y, b.w, b.h, [str('key', b.key), str('title', b.name), str('info', b.info)]);
 }
 
 // Minigame doors and info signs
@@ -361,7 +383,7 @@ for (let y = H - 1; y > 80 && !sled; y--) for (let x = AXIS + 14; x < AXIS + 40 
 if (sled) {
   rect('sled-hill', 'portal', sled.x - 0.5, sled.y - 0.5, 2, 1.5, [str('scene', 'SledRace'), str('title', 'Sled Race (Lakeside hill)'), bool('ready', false), str('info', 'The snowy slope down to VinUni Lake')]);
   point('sled-hill', 'landmark', sled.x + 0.5, sled.y + 2.5);
-  deco[idx(sled.x, sled.y + 1)] = 0; deco[idx(sled.x + 1, sled.y + 1)] = 0; deco[idx(sled.x, sled.y + 2)] = 0;
+  for (const [x, y] of [[sled.x, sled.y + 1], [sled.x + 1, sled.y + 1], [sled.x, sled.y + 2]]) if (!isFence(x, y)) { deco[idx(x, y)] = 0; blocked[idx(x, y)] = 0; }
 }
 // Snowmen on a few lawns beside busy paths
 let placed = 0; seed = 99;
@@ -390,8 +412,8 @@ const map = {
     { id: 4, name: 'objects', type: 'objectgroup', draworder: 'topdown', x: 0, y: 0, opacity: 1, visible: true, objects },
   ],
   tilesets: [{
-    firstgid: 1, name: 'campus', image: 'campus-tiles.png', imagewidth: 16 * T, imageheight: 6 * T,
-    tilewidth: T, tileheight: T, tilecount: 96, columns: 16, margin: 0, spacing: 0, tiles: tileProps,
+    firstgid: 1, name: 'campus', image: 'campus-tiles.png', imagewidth: 16 * T, imageheight: 7 * T,
+    tilewidth: T, tileheight: T, tilecount: 112, columns: 16, margin: 0, spacing: 0, tiles: tileProps,
   }],
 };
 writeFileSync(new URL('../public/assets/maps/campus.json', import.meta.url), JSON.stringify(map));

@@ -4,8 +4,14 @@ import { CAMPUS_TILES_KEY } from '../gfx/campusTiles';
 import { buildingTexture } from '../gfx/buildings';
 import { GATE } from '../gfx/campusProps';
 import { SCENES } from './keys';
+import { makeCanvasTexture } from '../gfx/pixels';
 
 const ZOOM = 2;
+/** How close (px) you must be to any side of a building to see its description. */
+const NEAR_BUILDING = 14;
+const STEP = 7; // px walked between footprints
+const MAX_PRINTS = 600;
+const PRINT_LIFE = 20000; // ms a footprint stays before fading
 
 interface Portal {
   zone: Phaser.GameObjects.Zone;
@@ -14,6 +20,10 @@ interface Portal {
   title: string;
   info: string;
   ready: boolean;
+  /** Doors win over "near a building" zones; lower is preferred. */
+  priority: number;
+  /** For building zones: the footprint, to pick the closest building. */
+  footprint?: Phaser.Geom.Rectangle;
 }
 
 export type PromptEvent = { kind: 'game' | 'info'; title: string; info: string; ready: boolean } | null;
@@ -37,6 +47,10 @@ export class HubScene extends Phaser.Scene {
   private activePortal: Portal | null = null;
   private entering = false;
   private buildings: { img: Phaser.GameObjects.Image; bottom: number }[] = [];
+  private ground!: Phaser.Tilemaps.TilemapLayer;
+  private prints: Phaser.GameObjects.Image[] = [];
+  private lastPrint = new Phaser.Math.Vector2();
+  private printSide = 1;
 
   constructor() {
     super(SCENES.hub);
@@ -47,10 +61,18 @@ export class HubScene extends Phaser.Scene {
     this.buildings = [];
     this.activePortal = null;
     this.entering = false;
+    this.prints = [];
+    if (!this.textures.exists('footprint')) {
+      // a boot print: 3 px across, 5 px long (sole + heel), pressed-snow blue
+      makeCanvasTexture(this, 'footprint', 3, 5, (c) => {
+        c.fillStyle = '#9db4d0'; c.fillRect(0, 0, 3, 3); c.fillRect(0, 4, 3, 1);
+        c.fillStyle = '#8199b8'; c.fillRect(1, 1, 1, 1); c.fillRect(1, 4, 1, 1);
+      });
+    }
 
     const map = this.make.tilemap({ key: 'campus' });
     const tiles = map.addTilesetImage('campus', CAMPUS_TILES_KEY)!;
-    map.createLayer('ground', tiles, 0, 0)!.setDepth(0);
+    this.ground = map.createLayer('ground', tiles, 0, 0)!.setDepth(0);
     map.createLayer('decor', tiles, 0, 0)!.setDepth(1);
     const blocked = map.createLayer('blocked', tiles, 0, 0)!.setVisible(false);
     blocked.setCollisionByProperty({ collides: true });
@@ -81,11 +103,22 @@ export class HubScene extends Phaser.Scene {
       solid(gate.x! + half, gate.y! - 10, GATE.w / 2 - half, 10);
     }
     const fountain = byName('fountain');
-    if (fountain) this.add.image(fountain.x!, fountain.y!, 'fountain').setOrigin(0.5, 74 / 104).setDepth(fountain.y! + 24);
+    if (fountain) {
+      this.add.image(fountain.x!, fountain.y!, 'fountain').setOrigin(0.5, 74 / 104).setDepth(fountain.y! + 24);
+      // oval basin, roughly: a wide band plus a taller middle
+      solid(fountain.x! - 56, fountain.y! - 12, 112, 26);
+      solid(fountain.x! - 40, fountain.y! - 20, 80, 40);
+    }
     const colL = byName('colonnade-left');
-    if (colL) this.add.image(colL.x!, colL.y!, 'colonnade').setOrigin(0.5, 1).setDepth(colL.y!);
+    if (colL) {
+      this.add.image(colL.x!, colL.y!, 'colonnade').setOrigin(0.5, 1).setDepth(colL.y!);
+      solid(colL.x! - 27, colL.y! - 8, 54, 8);
+    }
     const colR = byName('colonnade-right');
-    if (colR) this.add.image(colR.x!, colR.y!, 'colonnade').setOrigin(0.5, 1).setFlipX(true).setDepth(colR.y!);
+    if (colR) {
+      this.add.image(colR.x!, colR.y!, 'colonnade').setOrigin(0.5, 1).setFlipX(true).setDepth(colR.y!);
+      solid(colR.x! - 27, colR.y! - 8, 54, 8);
+    }
     const tree = byName('giant-tree');
     if (tree) {
       this.add.image(tree.x!, tree.y!, 'xmas-tree').setOrigin(0.5, 1).setDepth(tree.y!);
@@ -98,7 +131,10 @@ export class HubScene extends Phaser.Scene {
     if (sled) this.add.image(sled.x!, sled.y!, 'sled-sign').setOrigin(0.5, 1).setDepth(sled.y!);
     const stadiumSign = byName('stadium-sign');
     if (stadiumSign) this.add.image(stadiumSign.x! + 40, stadiumSign.y! + 8, 'stadium-sign').setOrigin(0.5, 1).setDepth(stadiumSign.y! + 8);
-    objects.filter((o) => o.type === 'snowman').forEach((o) => this.add.image(o.x!, o.y!, 'snowman').setOrigin(0.5, 1).setDepth(o.y!));
+    objects.filter((o) => o.type === 'snowman').forEach((o) => {
+      this.add.image(o.x!, o.y!, 'snowman').setOrigin(0.5, 1).setDepth(o.y!);
+      solid(o.x! - 5, o.y! - 5, 10, 5);
+    });
 
     // Doors: minigame portals and building info signs
     for (const o of objects.filter((o) => o.type === 'portal' || o.type === 'info')) {
@@ -110,6 +146,21 @@ export class HubScene extends Phaser.Scene {
         title: String(prop(o, 'title')),
         info: String(prop(o, 'info') ?? ''),
         ready: Boolean(prop(o, 'ready')),
+        priority: 0,
+      });
+    }
+    // Every named building also shows its description when you are close to any of its sides
+    for (const o of objects.filter((o) => o.type === 'building' && String(prop(o, 'title') ?? ''))) {
+      const n = NEAR_BUILDING;
+      const zone = this.add.zone(o.x! + o.width! / 2, o.y! + o.height! / 2, o.width! + n * 2, o.height! + n * 2);
+      this.portals.push({
+        zone,
+        kind: 'info',
+        title: String(prop(o, 'title')),
+        info: String(prop(o, 'info') ?? ''),
+        ready: false,
+        priority: 1,
+        footprint: new Phaser.Geom.Rectangle(o.x!, o.y!, o.width!, o.height!),
       });
     }
 
@@ -168,6 +219,7 @@ export class HubScene extends Phaser.Scene {
     }
     this.player.update();
     this.player.setDepth(this.player.y);
+    this.leaveFootprints();
 
     // See-through buildings when you walk behind them
     const pb = this.player.getBounds();
@@ -178,11 +230,55 @@ export class HubScene extends Phaser.Scene {
 
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     const feet = new Phaser.Geom.Rectangle(body.x, body.y, body.width, body.height);
-    const hit = this.portals.find((p) => Phaser.Geom.Intersects.RectangleToRectangle(feet, p.zone.getBounds())) ?? null;
+    const fx = feet.centerX, fy = feet.centerY;
+    const dist = (p: Portal) => {
+      const r = p.footprint ?? p.zone.getBounds();
+      return Math.hypot(Math.max(r.x - fx, 0, fx - r.right), Math.max(r.y - fy, 0, fy - r.bottom));
+    };
+    let hit: Portal | null = null;
+    for (const p of this.portals) {
+      if (!Phaser.Geom.Intersects.RectangleToRectangle(feet, p.zone.getBounds())) continue;
+      if (!hit || p.priority < hit.priority || (p.priority === hit.priority && dist(p) < dist(hit))) hit = p;
+    }
     if (hit !== this.activePortal) {
       this.activePortal = hit;
       const evt: PromptEvent = hit ? { kind: hit.kind, title: hit.title, info: hit.info, ready: hit.ready } : null;
       this.events.emit('prompt', evt);
     }
+  }
+
+  /** Stamps a trail of footprints while walking on snowy lawn; old prints fade away. */
+  private leaveFootprints(): void {
+    const p = this.player;
+    const body = p.body as Phaser.Physics.Arcade.Body;
+    const moving = body.velocity.lengthSq() > 1;
+    if (!moving) {
+      this.lastPrint.set(p.x, p.y);
+      return;
+    }
+    if (Phaser.Math.Distance.Between(p.x, p.y, this.lastPrint.x, this.lastPrint.y) < STEP) return;
+    this.lastPrint.set(p.x, p.y);
+
+    const tile = this.ground.getTileAtWorldXY(p.x, p.y - 2);
+    // Lawn tiles are gids 1-4 (LAWN, LAWN_TUFT, LAWN_SPARKLE, LAWN_SHADE)
+    if (!tile || tile.index < 1 || tile.index > 4) return;
+
+    const angle = Math.atan2(body.velocity.y, body.velocity.x);
+    this.printSide = -this.printSide;
+    const off = 2 * this.printSide;
+    const x = p.x - Math.sin(angle) * off;
+    const y = p.y - 1 + Math.cos(angle) * off;
+
+    let print: Phaser.GameObjects.Image;
+    if (this.prints.length >= MAX_PRINTS) {
+      print = this.prints.shift()!;
+      this.tweens.killTweensOf(print);
+      print.setPosition(x, y);
+    } else {
+      print = this.add.image(x, y, 'footprint');
+    }
+    this.prints.push(print);
+    print.setRotation(angle + Math.PI / 2).setDepth(0.5).setAlpha(0.9);
+    this.tweens.add({ targets: print, alpha: 0, delay: PRINT_LIFE, duration: 4000 });
   }
 }

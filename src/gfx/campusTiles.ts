@@ -16,6 +16,8 @@ export const T = {
   FOREST: 4, FOREST2: 5, PITCH: 6, TRACK: 7, HEDGE: 8, BLOCK: 9,
   PINE: 10, ROUND_TREE: 11, CYPRESS: 12, SHRUB: 13, LAMP: 14, BENCH: 15,
   PATH: 16, ROAD: 32, PLAZA: 48, ICE: 64, TRACK_RING: 80,
+  /** Campus border fence: base + mask of neighbouring fence tiles (1 up, 2 right, 4 down, 8 left). */
+  FENCE: 96,
 } as const;
 
 type Ctx = CanvasRenderingContext2D;
@@ -31,7 +33,7 @@ const hash = (a: number, b: number, s: number) => {
 };
 
 export function generateCampusTiles(scene: Phaser.Scene): void {
-  makeCanvasTexture(scene, CAMPUS_TILES_KEY, 16 * TILE, 6 * TILE, (ctx) => {
+  makeCanvasTexture(scene, CAMPUS_TILES_KEY, 16 * TILE, 7 * TILE, (ctx) => {
     const at = (i: number, draw: (c: Ctx) => void) => {
       ctx.save();
       ctx.translate((i % 16) * TILE, Math.floor(i / 16) * TILE);
@@ -60,6 +62,7 @@ export function generateCampusTiles(scene: Phaser.Scene): void {
       at(T.PLAZA + m, (c) => { plaza(c); banks(c, m); });
       at(T.ICE + m, (c) => { ice(c, m); shore(c, m); });
       at(T.TRACK_RING + m, (c) => { track(c); lanes(c, m); });
+      at(T.FENCE + m, (c) => fence(c, m));
     }
   });
 }
@@ -223,4 +226,38 @@ function bench(c: Ctx) {
   px(c, C.wood, 2, 6, 12, 2);
   px(c, C.white, 2, 5, 12, 1);
   px(c, '#2b2a33', 3, 11, 1, 3); px(c, '#2b2a33', 12, 11, 1, 3);
+}
+
+/**
+ * Snowy wooden picket fence with red-and-white posts (candy-cane colours).
+ * Rails run toward every side that has another fence tile (mask bits as in T.FENCE).
+ */
+function fence(c: Ctx, m: number) {
+  const W1 = C.wood, WD = C.woodDark, WL = C.woodLight;
+  const shadow = 'rgba(120,150,190,0.35)';
+  const horiz = (m & 2) || (m & 8) || !(m & 5); // lone tiles draw a short horizontal run
+  const vert = (m & 1) || (m & 4);
+  if (horiz) {
+    const x0 = m & 8 ? 0 : 5, x1 = m & 2 ? 16 : 11;
+    px(c, shadow, x0, 13, x1 - x0, 2);
+    // two rails with snow on top
+    px(c, W1, x0, 6, x1 - x0, 2); px(c, WD, x0, 7, x1 - x0, 1); px(c, C.white, x0, 5, x1 - x0, 1);
+    px(c, W1, x0, 10, x1 - x0, 2); px(c, WD, x0, 11, x1 - x0, 1); px(c, C.white, x0, 9, x1 - x0, 1);
+    // pickets
+    for (let x = x0 + 1; x < x1; x += 4) {
+      if (x >= 6 && x <= 9) continue; // the post is there
+      px(c, WL, x, 4, 2, 10); px(c, WD, x + 1, 4, 1, 10); px(c, C.white, x, 3, 2, 1);
+    }
+  }
+  if (vert) {
+    // seen from above: a single rail running up/down with snow along it
+    const y0 = m & 1 ? 0 : 5, y1 = m & 4 ? 16 : 12;
+    px(c, shadow, 9, y0, 2, y1 - y0);
+    px(c, W1, 6, y0, 4, y1 - y0); px(c, WD, 9, y0, 1, y1 - y0); px(c, C.white, 6, y0, 2, y1 - y0);
+  }
+  // centre post, candy-cane striped, with a snow cap
+  px(c, shadow, 6, 13, 5, 2);
+  for (let y = 3; y < 14; y++) px(c, Math.floor(y / 2) % 2 ? C.red : C.white, 6, y, 4, 1);
+  px(c, C.redDark, 9, 3, 1, 11);
+  px(c, C.white, 5, 2, 6, 2);
 }
