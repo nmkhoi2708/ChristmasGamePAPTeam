@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { generateTileset } from '../gfx/tileset';
+import { generateCampusTiles } from '../gfx/campusTiles';
+import { generateCampusProps } from '../gfx/campusProps';
 import { generatePlayer, generateProps } from '../gfx/sprites';
 import { SCENES } from './keys';
 
@@ -9,12 +10,13 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // Tiled map (public/assets/maps/village.json). Regenerate with `npm run gen:map` or edit in Tiled.
-    this.load.tilemapTiledJSON('village', 'assets/maps/village.json');
+    // VinUni campus Tiled map (public/assets/maps/campus.json). Regenerate with `npm run gen:map`.
+    this.load.tilemapTiledJSON('campus', 'assets/maps/campus.json');
   }
 
   create(): void {
-    generateTileset(this);
+    generateCampusTiles(this);
+    generateCampusProps(this);
     generatePlayer(this);
     generateProps(this);
     this.scene.start(SCENES.hub);

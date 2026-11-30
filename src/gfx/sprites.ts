@@ -103,31 +103,4 @@ export function generateProps(scene: Phaser.Scene): void {
       '....wwwwwwww....',
     ], { w: C.white, r: C.red, b: C.wood });
   });
-
-  // Big plaza tree, 48x64
-  makeCanvasTexture(scene, 'giant-tree', 48, 64, (ctx) => {
-    const fill = (c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
-    fill(C.trunk, 21, 54, 6, 8);
-    const tiers: [number, number][] = [[6, 8], [14, 10], [24, 12], [36, 14]]; // [top, height]
-    tiers.forEach(([top, h], t) => {
-      for (let r = 0; r < h; r++) {
-        const w = 8 + t * 8 + r * 2;
-        const x = Math.round((48 - w) / 2);
-        fill(C.pine, x, top + r, w, 1);
-        fill(C.pineLight, x, top + r, Math.max(2, Math.floor(w / 3)), 1);
-      }
-      fill(C.white, 24 - 3 - t, top + h - 1, 6 + t * 2, 1);
-    });
-    const ornaments: [number, number, string][] = [
-      [20, 12, C.red], [27, 16, C.gold], [17, 22, C.gold], [30, 21, C.red], [23, 27, C.red],
-      [14, 32, C.red], [33, 30, '#5ab3e8'], [22, 34, C.gold], [11, 44, C.gold], [26, 41, '#5ab3e8'],
-      [36, 46, C.red], [19, 47, C.red], [30, 49, C.gold],
-    ];
-    ornaments.forEach(([x, y, c]) => fill(c, x, y, 2, 2));
-    // star
-    fill(C.gold, 23, 0, 2, 7);
-    fill(C.gold, 20, 3, 8, 2);
-    fill('#fff6c8', 23, 3, 2, 2);
-    fill(C.door, 18, 60, 12, 2);
-  });
 }

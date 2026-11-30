@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "gen:map": "node scripts/gen-village-map.mjs"
+    "gen:map": "node scripts/gen-campus-map.mjs"
   },
   "dependencies": {
     "phaser": "3.90.0"

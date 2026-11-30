@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import { PLAYER_KEY } from '../gfx/sprites';
 
-const SPEED = 80; // world px per second
+const SPEED = 90; // world px per second
+const RUN = 160; // holding Shift
 
 type Dir = 'down' | 'up' | 'side';
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
-  private keys: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
+  private keys: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'shift', Phaser.Input.Keyboard.Key>;
   private facing: Dir = 'down';
   /** World-space point the player walks toward while the pointer/finger is held down. */
   private moveTarget: Phaser.Math.Vector2 | null = null;
@@ -24,7 +25,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const kb = scene.input.keyboard!;
     const K = Phaser.Input.Keyboard.KeyCodes;
     this.keys = kb.addKeys({
-      up: K.UP, down: K.DOWN, left: K.LEFT, right: K.RIGHT, w: K.W, a: K.A, s: K.S, d: K.D,
+      up: K.UP, down: K.DOWN, left: K.LEFT, right: K.RIGHT, w: K.W, a: K.A, s: K.S, d: K.D, shift: K.SHIFT,
     }) as Player['keys'];
 
     scene.input.on('pointerdown', this.trackPointer, this);
@@ -52,7 +53,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       }
     }
 
-    const v = new Phaser.Math.Vector2(vx, vy).normalize().scale(SPEED);
+    const v = new Phaser.Math.Vector2(vx, vy).normalize().scale(k.shift.isDown ? RUN : SPEED);
     this.setVelocity(v.x, v.y);
 
     if (vx === 0 && vy === 0) {

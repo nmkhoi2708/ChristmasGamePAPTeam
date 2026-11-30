@@ -192,7 +192,7 @@ export class SnowballTossScene extends Phaser.Scene {
     this.add.text(width / 2, height / 2, `Score: ${this.score}${isBest ? '   NEW BEST!' : `   Best: ${best}`}`, {
       fontFamily: FONT, fontSize: '22px', color: isBest ? '#f2c14e' : '#dbe9f7',
     }).setOrigin(0.5).setDepth(3001);
-    this.add.text(width / 2, height / 2 + 60, 'Enter / tap: back to village    R: play again', { fontFamily: FONT, fontSize: '16px', color: '#ffffff' }).setOrigin(0.5).setDepth(3001);
+    this.add.text(width / 2, height / 2 + 60, 'Enter / tap: back to campus    R: play again', { fontFamily: FONT, fontSize: '16px', color: '#ffffff' }).setOrigin(0.5).setDepth(3001);
 
     // Small delay so a throw-click at the buzzer doesn't immediately exit
     this.time.delayedCall(600, () => {
