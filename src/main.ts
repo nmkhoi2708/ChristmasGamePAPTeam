@@ -7,6 +7,14 @@ import { BenchPressScene } from './scenes/BenchPressScene';
 export const GAME_W = 960;
 export const GAME_H = 540;
 
+// Phaser renders text to canvases once, so the pixel fonts must be ready before the first scene.
+async function loadFonts(): Promise<void> {
+  const fonts = ['16px "Pixelify Sans"', 'bold 16px "Pixelify Sans"', '16px "Press Start 2P"'];
+  const timeout = new Promise<void>((r) => setTimeout(r, 3000));
+  await Promise.race([Promise.all(fonts.map((f) => document.fonts.load(f))).then(() => undefined), timeout]).catch(() => undefined);
+}
+await loadFonts();
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',

@@ -41,6 +41,7 @@ src/
   gfx/campusProps.ts         gate arch, Apollo fountain, colonnades, Christmas tree, snowmen, signs
   gfx/sprites.ts             player, snowflake
   gfx/jimmy.ts               Jimmy NPC sprite (idle + flex) and dialogue portrait
+public/assets/fonts/              Pixelify Sans (body) + Press Start 2P (titles), SIL OFL, loaded before the game starts
 public/assets/maps/campus.json    Tiled map (ground, decor, blocked, objects layers)
 scripts/gen-campus-map.mjs        generates campus.json from the real campus layout
 scripts/data/vinuni-osm.json      OpenStreetMap extract of the campus (roads, paths, buildings, lakes)

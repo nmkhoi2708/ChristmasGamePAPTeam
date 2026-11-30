@@ -23,4 +23,6 @@ export function saveBest(game: string, score: number): boolean {
   return true;
 }
 
-export const FONT = '"Courier New", monospace';
+/** Body text: Pixelify Sans. Headings / scores: Press Start 2P (use sizes that are multiples of 8). */
+export const FONT = '"Pixelify Sans", monospace';
+export const TITLE_FONT = '"Press Start 2P", monospace';

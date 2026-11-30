@@ -5,7 +5,7 @@ import { JIMMY_STORY } from '../story/jimmy';
 import { sfx } from '../audio/sfx';
 import { CHIBI_W, LOOKS, drawChibi } from '../gfx/chibi';
 import { makeCanvasTexture } from '../gfx/pixels';
-import { FONT, SCENES, loadBest, saveBest } from './keys';
+import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
 
 const GAME_ID = 'bench-press';
 const REPS = 10;
@@ -112,7 +112,7 @@ export class BenchPressScene extends Phaser.Scene {
     // speech bubble over Jimmy
     const bubbleBg = this.add.rectangle(0, 0, 250, 40, 0xffffff).setStrokeStyle(3, 0x0b1626);
     const tail = this.add.triangle(-60, 24, 0, 0, 16, 0, -10, 14, 0xffffff);
-    this.bubbleText = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '15px', color: '#0b1626', fontStyle: 'bold', align: 'center', wordWrap: { width: 236 } }).setOrigin(0.5);
+    this.bubbleText = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '16px', color: '#0b1626', fontStyle: 'bold', align: 'center', wordWrap: { width: 236 } }).setOrigin(0.5);
     this.bubble = this.add.container(CX + 190, 130, [bubbleBg, tail, this.bubbleText]).setDepth(60).setAlpha(0);
 
     // timing bar
@@ -121,7 +121,7 @@ export class BenchPressScene extends Phaser.Scene {
     const ptrLine = this.add.rectangle(0, BAR_H / 2, 4, BAR_H + 18, 0xffffff).setStrokeStyle(1, 0x0b1626);
     const ptrHead = this.add.triangle(0, -14, -9, 0, 9, 0, 0, 12, 0xffffff).setStrokeStyle(2, 0x0b1626);
     this.pointer = this.add.container(BAR_X, BAR_Y, [ptrLine, ptrHead]).setDepth(33);
-    this.excellentTag = this.add.text(0, BAR_Y + BAR_H + 14, '', { fontFamily: FONT, fontSize: '12px', color: '#f2c14e', fontStyle: 'bold' }).setOrigin(0.5, 0).setDepth(33);
+    this.excellentTag = this.add.text(0, BAR_Y + BAR_H + 14, '', { fontFamily: FONT, fontSize: '14px', color: '#f2c14e', fontStyle: 'bold' }).setOrigin(0.5, 0).setDepth(33);
     // tap the bar to press (touch screens)
     this.add.zone(BAR_X - 8, BAR_Y - 30, BAR_W + 16, BAR_H + 60).setOrigin(0).setInteractive().on('pointerdown', () => this.press());
 
@@ -129,18 +129,18 @@ export class BenchPressScene extends Phaser.Scene {
     legend.forEach(([label, g], i) => {
       const x = BAR_X + i * 150;
       this.add.rectangle(x, 410, 14, 14, ZONE_COLORS[g]).setOrigin(0, 0.5).setStrokeStyle(1, 0xffffff).setDepth(30);
-      this.add.text(x + 20, 410, label, { fontFamily: FONT, fontSize: '13px', color: '#ffffff' }).setOrigin(0, 0.5).setDepth(30);
+      this.add.text(x + 20, 410, label, { fontFamily: FONT, fontSize: '14px', color: '#ffffff' }).setOrigin(0, 0.5).setDepth(30);
     });
-    this.add.text(this.scale.width / 2, 516, 'SPACE to press  ·  click the matcha KitKat, dodge the chocolate ones', { fontFamily: FONT, fontSize: '14px', color: '#dbe9f7' })
+    this.add.text(this.scale.width / 2, 516, 'SPACE to press  ·  click the matcha KitKat, dodge the chocolate ones', { fontFamily: FONT, fontSize: '16px', color: '#dbe9f7' })
       .setOrigin(0.5).setDepth(30);
 
     // HUD
-    const hud = { fontFamily: FONT, fontSize: '22px', color: '#ffffff', fontStyle: 'bold' };
+    const hud = { fontFamily: TITLE_FONT, fontSize: '16px', color: '#ffffff' };
     this.repText = this.add.text(20, 14, '', hud).setDepth(70).setShadow(2, 2, C.night, 0, true, true);
-    this.scoreText = this.add.text(width / 2, 14, 'Score 0', hud).setOrigin(0.5, 0).setDepth(70).setShadow(2, 2, C.night, 0, true, true);
+    this.scoreText = this.add.text(width / 2, 14, 'SCORE 0', hud).setOrigin(0.5, 0).setDepth(70).setShadow(2, 2, C.night, 0, true, true);
     this.failText = this.add.text(width - 20, 14, '', hud).setOrigin(1, 0).setDepth(70).setShadow(2, 2, C.night, 0, true, true);
-    this.comboText = this.add.text(width / 2, 44, '', { ...hud, fontSize: '18px', color: '#f2c14e' }).setOrigin(0.5, 0).setDepth(70).setShadow(2, 2, C.night, 0, true, true);
-    this.add.text(20, 46, `PR ${loadBest(GAME_ID)} · Esc to leave`, { fontFamily: FONT, fontSize: '13px', color: '#dbe9f7' }).setDepth(70);
+    this.comboText = this.add.text(width / 2, 44, '', { ...hud, fontSize: '16px', color: '#f2c14e' }).setOrigin(0.5, 0).setDepth(70).setShadow(2, 2, C.night, 0, true, true);
+    this.add.text(20, 40, `PR ${loadBest(GAME_ID)} · Esc to leave`, { fontFamily: FONT, fontSize: '14px', color: '#dbe9f7' }).setDepth(70);
     this.updateHud();
 
     const kb = this.input.keyboard!;
@@ -278,11 +278,11 @@ export class BenchPressScene extends Phaser.Scene {
       if (kind === 'matcha') {
         this.excellentMode = 'wide';
         sfx.matcha();
-        this.floatText(k.x, k.y, 'EXCELLENT ZONE UP!', '#9be37a');
+        this.floatText(k.x, k.y, 'ZONE UP!', '#9be37a');
       } else {
         this.excellentMode = 'gone';
         sfx.choco();
-        this.floatText(k.x, k.y, 'EXCELLENT GONE!', '#ff9c7a');
+        this.floatText(k.x, k.y, 'NO EXCELLENT!', '#ff9c7a');
       }
       this.say(Phaser.Math.RND.pick(JIMMY_STORY.reactions[kind]), 1000);
       this.crumbs(k.x, k.y, kind === 'matcha' ? 0x8fd16a : 0x7a4a2a);
@@ -340,7 +340,7 @@ export class BenchPressScene extends Phaser.Scene {
     // a little shine on top
     g.fillStyle(0xffffff, 0.18).fillRect(BAR_X, BAR_Y, BAR_W, 6);
     this.excellentTag.setPosition(BAR_X + this.center, BAR_Y + BAR_H + 12)
-      .setText(this.excellentMode === 'wide' ? '▲ MATCHA BOOST' : this.excellentMode === 'gone' ? '✕ NO EXCELLENT' : '')
+      .setText(this.excellentMode === 'wide' ? '+ MATCHA BOOST +' : this.excellentMode === 'gone' ? 'NO EXCELLENT!' : '')
       .setColor(this.excellentMode === 'wide' ? '#9be37a' : '#ff9c7a');
   }
 
@@ -380,7 +380,7 @@ export class BenchPressScene extends Phaser.Scene {
     g.fillStyle(0x2b1b3d).fillRect(40, 76, 228, 56);
     g.fillStyle(0xc7303a).fillRect(44, 80, 220, 48);
     g.fillStyle(0xf2c14e).fillRect(44, 80, 220, 4);
-    this.add.text(154, 106, 'K GYM · VinUni', { fontFamily: FONT, fontSize: '20px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setDepth(2);
+    this.add.text(154, 106, 'K GYM', { fontFamily: TITLE_FONT, fontSize: '24px', color: '#ffffff' }).setOrigin(0.5).setDepth(2);
 
     // tinsel garland with bulbs
     const bulbs = [0xd23b3b, 0xf2c14e, 0x2f8f4e, 0x5aa9e6];
@@ -484,12 +484,12 @@ export class BenchPressScene extends Phaser.Scene {
   private popGrade(grade: Grade, pts: number, mult: number): void {
     const color = '#' + ZONE_COLORS[grade].toString(16).padStart(6, '0');
     const label = `${GRADE_TEXT[grade]}  +${pts}${mult > 1 ? `  (x${mult})` : ''}`;
-    this.floatText(BAR_X + this.pointerX, BAR_Y - 30, label, color, grade === 'excellent' ? 26 : 20);
+    this.floatText(BAR_X + this.pointerX, BAR_Y - 30, label, color, grade === 'excellent' ? 24 : 16);
   }
 
   private floatText(x: number, y: number, text: string, color: string, size = 16): void {
     y = Math.max(y, 110);
-    const t = this.add.text(Phaser.Math.Clamp(x, 120, 840), y, text, { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: 'bold' })
+    const t = this.add.text(Phaser.Math.Clamp(x, 120, 840), y, text, { fontFamily: TITLE_FONT, fontSize: `${size}px`, color })
       .setOrigin(0.5).setDepth(80).setShadow(2, 2, C.night, 0, true, true);
     this.tweens.add({ targets: t, y: y - 40, alpha: 0, duration: 900, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
   }
@@ -511,11 +511,11 @@ export class BenchPressScene extends Phaser.Scene {
 
   private updateHud(): void {
     const tune = repTuning(Math.min(this.rep, REPS - 1));
-    this.repText.setText(`Rep ${Math.min(this.rep + 1, REPS)}/${REPS} · ${tune.kg} kg`);
-    this.scoreText.setText(`Score ${this.score}`);
-    this.failText.setText(`Fails ${'✗'.repeat(this.fails)}${'○'.repeat(MAX_FAILS - this.fails)}`).setColor(this.fails ? '#ff9c7a' : '#ffffff');
+    this.repText.setText(`REP ${Math.min(this.rep + 1, REPS)}/${REPS}  ${tune.kg}KG`);
+    this.scoreText.setText(`SCORE ${this.score}`);
+    this.failText.setText(`FAILS ${this.fails}/${MAX_FAILS}`).setColor(this.fails ? '#ff9c7a' : '#ffffff');
     const mult = Math.min(3, 1 + 0.5 * (this.streak - 1));
-    this.comboText.setText(this.streak > 1 ? `Combo x${mult}` : '');
+    this.comboText.setText(this.streak > 1 ? `COMBO x${mult}` : '');
   }
 
   // ---- end -----------------------------------------------------------------------------
@@ -535,7 +535,7 @@ export class BenchPressScene extends Phaser.Scene {
     const txt = (x: number, y: number, s: string, size: number, color = '#ffffff', bold = true) =>
       this.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: bold ? 'bold' : 'normal', wordWrap: { width: pw - 190 } }).setDepth(92);
 
-    txt(x0 + 24, y0 + 20, failedOut ? 'Bar racked!' : 'Set complete!', 30);
+    txt(x0 + 24, y0 + 24, failedOut ? 'BAR RACKED!' : 'SET COMPLETE!', 24).setFontFamily(TITLE_FONT).setFontStyle('normal');
     txt(x0 + 24, y0 + 66, `Score: ${this.score}`, 24, '#ffffff');
     txt(x0 + 24, y0 + 98, isBest ? 'NEW PR!' : `PR: ${best}`, 20, isBest ? '#f2c14e' : '#dbe9f7');
     txt(x0 + 24, y0 + 130, `Rank: ${rank.title}`, 22, '#9be37a');

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { HubScene, PromptEvent, TalkEvent } from './HubScene';
-import { FONT, SCENES, loadBest } from './keys';
+import { FONT, SCENES, TITLE_FONT, loadBest } from './keys';
 import { T } from '../gfx/campusTiles';
 import { JIMMY_PORTRAIT } from '../gfx/jimmy';
 import { JIMMY_STORY } from '../story/jimmy';
@@ -51,21 +51,21 @@ export class HudScene extends Phaser.Scene {
     });
 
     this.add
-      .text(16, 12, 'SNOWFALL GAMES · VinUni', { fontFamily: FONT, fontSize: '22px', color: '#ffffff', fontStyle: 'bold' })
+      .text(16, 14, 'SNOWFALL GAMES', { fontFamily: TITLE_FONT, fontSize: '16px', color: '#ffffff' })
       .setShadow(2, 2, '#0b1626', 0, true, true);
     const best = loadBest('bench-press');
     this.add
-      .text(16, 40, `Arrows/WASD or tap to walk · Shift to run · M for map\nBench press PR: ${best}`, {
-        fontFamily: FONT, fontSize: '14px', color: '#dbe9f7',
+      .text(16, 38, `Arrows/WASD or tap to walk · Shift to run · M for map\nBench press PR: ${best}`, {
+        fontFamily: FONT, fontSize: '16px', color: '#dbe9f7',
       })
       .setShadow(1, 1, '#0b1626', 0, true, true);
     this.add
-      .text(width - 8, height - 6, 'Campus layout: © OpenStreetMap contributors', { fontFamily: FONT, fontSize: '10px', color: '#dbe9f7' })
+      .text(width - 8, height - 6, 'Campus layout: © OpenStreetMap contributors', { fontFamily: FONT, fontSize: '14px', color: '#dbe9f7' })
       .setOrigin(1, 1)
       .setAlpha(0.8);
 
     this.promptBg = this.add.rectangle(0, 0, 420, 44, 0x0b1626, 0.85).setStrokeStyle(2, 0xf2c14e);
-    this.promptText = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '17px', color: '#ffffff', align: 'center' }).setOrigin(0.5);
+    this.promptText = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '18px', color: '#ffffff', align: 'center' }).setOrigin(0.5);
     this.prompt = this.add.container(width / 2, height - 50, [this.promptBg, this.promptText]).setVisible(false);
     this.promptBg.setInteractive({ useHandCursor: true }).on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
       e.stopPropagation();
@@ -175,9 +175,9 @@ export class HudScene extends Phaser.Scene {
     const bg = this.add.rectangle(0, 0, bw, bh, 0x0b1626, 0.92).setOrigin(0).setStrokeStyle(3, 0xf2c14e);
     const frame = this.add.rectangle(14, 14, 124, 124, 0x1e3a66).setOrigin(0).setStrokeStyle(2, 0xffffff);
     const face = this.add.image(16, 16, JIMMY_PORTRAIT).setOrigin(0).setScale(5);
-    const name = this.add.text(152, 12, story.name, { fontFamily: FONT, fontSize: '20px', color: '#f2c14e', fontStyle: 'bold' });
+    const name = this.add.text(152, 14, story.name, { fontFamily: TITLE_FONT, fontSize: '16px', color: '#f2c14e' });
     const text = this.add.text(152, 42, '', { fontFamily: FONT, fontSize: '18px', color: '#ffffff', wordWrap: { width: bw - 170 } });
-    const more = this.add.text(bw - 14, bh - 10, '▼', { fontFamily: FONT, fontSize: '16px', color: '#f2c14e' }).setOrigin(1);
+    const more = this.add.triangle(bw - 22, bh - 18, 0, 0, 12, 0, 6, 8, 0xf2c14e);
     this.tweens.add({ targets: more, alpha: 0.2, yoyo: true, repeat: -1, duration: 350 });
 
     const btn = (label: string, bx: number, onClick: () => void) => {
@@ -215,7 +215,7 @@ export class HudScene extends Phaser.Scene {
     const t = this.talk!;
     const last = t.i === t.lines.length - 1;
     t.choices.setVisible(last);
-    (t.box.getData('more') as Phaser.GameObjects.Text).setVisible(!last);
+    (t.box.getData('more') as Phaser.GameObjects.Triangle).setVisible(!last);
   }
 
   private advanceTalk(fromClick = false): void {
