@@ -361,7 +361,8 @@ for (const b of buildings) {
 }
 
 // Minigame doors and info signs
-const MINIGAMES = { A: ['PresentStack', 'Present Stacking', false] };
+// (Present Stacking at A was dropped 2026-12-01: Chinh's bird photo game took the library slot)
+const MINIGAMES = {};
 for (const b of buildings) {
   if (!b.door) continue;
   const { x, y } = b.door;
@@ -381,6 +382,18 @@ if (K?.door) {
     const [x, y] = spot;
     point('jimmy', 'npc', x + 0.5, y + 1, [str('scene', 'BenchPress'), str('title', 'Jimmy'), str('npc', 'jimmy')]);
   } else console.warn('no free tile next to the K Building door for Jimmy');
+}
+
+// Chinh stands just beside the A Building (library) door and runs the bird photo game.
+const A = buildings.find((b) => b.key === 'A');
+if (A?.door) {
+  const { x: dx, y: dy } = A.door;
+  const spot = [[dx + 2, dy], [dx - 2, dy], [dx + 2, dy + 1], [dx - 2, dy + 1], [dx + 1, dy + 1], [dx, dy + 2]]
+    .find(([x, y]) => isFree(x, y) && (walk(x, y) || getS(x, y) === S.LAWN) && !deco[idx(x, y)]);
+  if (spot) {
+    const [x, y] = spot;
+    point('chinh', 'npc', x + 0.5, y + 1, [str('scene', 'BirdPhoto'), str('title', 'Chinh'), str('npc', 'chinh')]);
+  } else console.warn('no free tile next to the A Building door for Chinh');
 }
 
 // Huy stands on the lakeside lawn (bottom right, the winding paths by the lake), where the sled hill used to be.

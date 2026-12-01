@@ -5,7 +5,8 @@
  */
 export type Dir = 'down' | 'up' | 'side';
 /** sixA / sixB: the "6 7" hand-scale gesture, palms up, left hand high then right hand high. */
-export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms' | 'sixA' | 'sixB';
+export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms' | 'sixA' | 'sixB' | 'shoot';
+// shoot: camera raised to the face with both hands (needs look.camera)
 
 export interface Look {
   skin: [string, string, string]; // light, base, shade
@@ -26,6 +27,14 @@ export interface Look {
   hood?: { strings: string };
   /** Tongue sticking out (a la selfie). */
   tongue?: boolean;
+  /** Big toothy grin. */
+  grin?: boolean;
+  /** Polo collar colour. */
+  collar?: string;
+  /** Backpack straps over the shoulders. */
+  straps?: string;
+  /** Camera on a neck strap (hangs on the chest; raised to the face in the 'shoot' pose). */
+  camera?: { body: [string, string]; lens: string; strap: string };
 }
 
 export const CHIBI_W = 24;
@@ -118,6 +127,23 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     if (dir === 'down') { rect(10, 18, 1, 3, look.hood.strings); rect(13, 18, 1, 3, look.hood.strings); }
   }
 
+  if (look.collar && dir !== 'up') {
+    // polo collar: two little flaps either side of a placket
+    rect(8, 17, 3, 1, look.collar); rect(13, 17, 3, 1, look.collar);
+    if (dir === 'down') { set(9, 18, look.collar); set(14, 18, look.collar); rect(11, 17, 2, 3, look.top[2]); }
+  }
+  if (look.straps && dir !== 'up') {
+    if (dir === 'down') { rect(tx, 17, 2, 7, look.straps); rect(tx + tw - 2, 17, 2, 7, look.straps); }
+    else rect(tx + 1, 17, 2, 7, look.straps);
+  }
+  if (look.camera && dir === 'down' && pose !== 'shoot') {
+    const { body: [cb, cs], lens, strap } = look.camera;
+    for (const [x, y] of [[9, 17], [9, 18], [10, 19], [14, 17], [14, 18], [13, 19]]) set(x, y, strap);
+    rect(9, 20, 6, 4, cb); rect(9, 23, 6, 1, cs); rect(13, 20, 2, 4, cs);
+    rect(10, 21, 3, 2, lens); set(10, 21, '#ffffff');
+    set(9, 20, '#d8dee8');
+  }
+
   // ---- arms -----------------------------------------------------------------------
   const [sl, sb, ss] = look.top;
   void sl;
@@ -150,6 +176,10 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       rect(hx, hy, 3, 2, side < 0 ? skB : skS);
       rect(hx, hy, 3, 1, side < 0 ? look.skin[0] : skB); // palm facing up catches the light
     }
+  } else if (pose === 'shoot') {
+    // upper arms angled up toward the face; the hands are drawn on the camera after the face
+    rect(3, 16, 2, 4, sb); rect(4, 14, 2, 2, sb);
+    rect(19, 16, 2, 4, ss); rect(18, 14, 2, 2, ss);
   } else if (pose === 'noArms') {
     // arms drawn separately (e.g. the bench press lifter)
   } else if (dir === 'side') {
@@ -234,6 +264,7 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     else {
       set(5, 13, blush); set(6, 13, blush); set(17, 13, blush); set(18, 13, blush);
       set(11, 14, '#b8505a'); set(12, 14, '#b8505a');
+      if (look.grin) { set(9, 14, '#7a2e3a'); set(14, 14, '#7a2e3a'); rect(10, 14, 4, 1, '#ffffff'); rect(10, 15, 4, 1, '#7a2e3a'); }
       if (look.tongue) { set(10, 14, '#b8505a'); set(13, 14, '#b8505a'); set(11, 15, '#ff8fb0'); set(12, 15, '#ff8fb0'); set(12, 16, '#e0688f'); }
     }
     if (look.glasses) {
@@ -249,6 +280,15 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       // re-draw pupils over the lens tint
       for (const ex of eyes) { rect(ex, 10, 2, 3, look.eyes); set(ex, 10, '#ffffff'); }
     }
+  }
+
+  if (pose === 'shoot' && look.camera && dir === 'down') {
+    // camera up in front of the eyes, lens toward us, flash bump on top
+    const { body: [cb, cs], lens } = look.camera;
+    rect(5, 9, 14, 6, cb); rect(5, 14, 14, 1, cs); rect(16, 9, 3, 6, cs);
+    rect(7, 8, 3, 1, cs); rect(15, 8, 3, 1, '#d8dee8');
+    rect(10, 9, 5, 5, '#15141c'); rect(11, 10, 3, 3, lens); set(11, 10, '#ffffff');
+    rect(3, 11, 2, 3, skB); rect(19, 11, 2, 3, skS); // hands gripping the sides
   }
 
   // ---- outline pass ---------------------------------------------------------------
@@ -309,5 +349,20 @@ export const LOOKS = {
     eyes: '#2b1b3d',
     hood: { strings: '#d9d9e6' },
     tongue: true,
+  },
+  chinh: {
+    // from Khoi's photo: short spiky black hair standing up, big grin, dark navy polo, black backpack
+    skin: ['#ffd9b8', '#f0ba90', '#cf9168'],
+    hair: ['#45424f', '#1c1b24', '#0e0d14'],
+    hairStyle: 'spiky',
+    top: ['#3d4866', '#26304a', '#181f33'],
+    sleeves: 'short',
+    legs: ['#5b5f6e', '#43465a'],
+    shoes: ['#2b2b38', '#1a1a24'],
+    eyes: '#2b1b3d',
+    grin: true,
+    collar: '#323d5c',
+    straps: '#111118',
+    camera: { body: ['#3a3a46', '#24242e'], lens: '#6fb7e8', strap: '#d23b3b' },
   },
 } satisfies Record<string, Look>;

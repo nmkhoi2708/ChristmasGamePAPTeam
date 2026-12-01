@@ -4,6 +4,7 @@ import { HubScene } from './scenes/HubScene';
 import { HudScene } from './scenes/HudScene';
 import { BenchPressScene } from './scenes/BenchPressScene';
 import { SixSevenScene } from './scenes/SixSevenScene';
+import { BirdPhotoScene } from './scenes/BirdPhotoScene';
 
 export const GAME_W = 960;
 export const GAME_H = 540;
@@ -25,7 +26,7 @@ const game = new Phaser.Game({
   pixelArt: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { debug: false } },
-  scene: [BootScene, HubScene, HudScene, BenchPressScene, SixSevenScene],
+  scene: [BootScene, HubScene, HudScene, BenchPressScene, SixSevenScene, BirdPhotoScene],
 });
 
 // Handy for poking at scenes from the browser console during development

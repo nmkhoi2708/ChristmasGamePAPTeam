@@ -133,5 +133,12 @@ export const sfx = {
     [N.C6, N.E5 * 2, N.G5 * 2, N.C6 * 2].forEach((f, i) => bell(f, 0.3 + i * 0.07, 0.16, 0.6));
     sleigh(0.3, 0.2);
   },
+  /** Bird photo: mechanical shutter click + film wind. */
+  shutter: () => {
+    noise(0, 0.03, 0.5, 'highpass', 3000); noise(0.06, 0.04, 0.4, 'bandpass', 1800, 2);
+    tone(90, 0.12, 0.12, 0.08, 'sawtooth', 140); noise(0.12, 0.14, 0.12, 'bandpass', 900, 3);
+  },
+  /** A small bird chirp; pitch varies so a flock doesn't sound like one bird. */
+  chirp: (p = 1) => { tone(2600 * p, 0, 0.05, 0.06, 'sine', 3400 * p); tone(3000 * p, 0.07, 0.05, 0.05, 'sine', 2400 * p); },
   sad: () => { [N.E5, N.D5, N.C5, N.G4].forEach((f, i) => bell(f, i * 0.22, 0.18, 0.8)); },
 };

@@ -6,11 +6,14 @@ import { JIMMY_PORTRAIT } from '../gfx/jimmy';
 import { JIMMY_STORY } from '../story/jimmy';
 import { HUY_PORTRAIT } from '../gfx/huy';
 import { HUY_STORY } from '../story/huy';
+import { CHINH_PORTRAIT } from '../gfx/chinh';
+import { CHINH_STORY } from '../story/chinh';
 
 /** Who you can talk to on campus: their lines, portrait and which high score they quote. */
-const NPCS: Record<string, { story: typeof JIMMY_STORY | typeof HUY_STORY; portrait: string; game: string }> = {
+const NPCS: Record<string, { story: typeof JIMMY_STORY | typeof HUY_STORY | typeof CHINH_STORY; portrait: string; game: string }> = {
   jimmy: { story: JIMMY_STORY, portrait: JIMMY_PORTRAIT, game: 'bench-press' },
   huy: { story: HUY_STORY, portrait: HUY_PORTRAIT, game: 'six-seven' },
+  chinh: { story: CHINH_STORY, portrait: CHINH_PORTRAIT, game: 'bird-photo' },
 };
 import { sfx } from '../audio/sfx';
 
