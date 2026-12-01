@@ -7,11 +7,11 @@ export const CHINH_STORY = {
 
   /** Shown when you talk to him outside the library. The last line offers the choice. */
   intro: [
-    'Shh... the birds are out. First snow brings them all to the library roof garden.',
+    'Shh... the birds are out. First snow brings them all out round the I tower.',
     "I'm making a bird album. Wanna borrow the camera? 40 seconds, 8 shots of film.",
     'Aim with the mouse or arrows, snap with click or Space. Centre the bird for a Perfect.',
   ],
-  introWithBest: 'Your best album scored {best}. Rumour says a robin in a Santa hat lives up there...',
+  introWithBest: 'Your best album scored {best}. Rumour says a robin in a Santa hat nests on the spire...',
   choices: { yes: 'Snap!', no: 'Later' },
   declined: "Okay. Don't scare the birds on your way out.",
 
