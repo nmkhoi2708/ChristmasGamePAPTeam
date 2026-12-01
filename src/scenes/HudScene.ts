@@ -4,6 +4,14 @@ import { FONT, SCENES, TITLE_FONT, loadBest } from './keys';
 import { T } from '../gfx/campusTiles';
 import { JIMMY_PORTRAIT } from '../gfx/jimmy';
 import { JIMMY_STORY } from '../story/jimmy';
+import { HUY_PORTRAIT } from '../gfx/huy';
+import { HUY_STORY } from '../story/huy';
+
+/** Who you can talk to on campus: their lines, portrait and which high score they quote. */
+const NPCS: Record<string, { story: typeof JIMMY_STORY | typeof HUY_STORY; portrait: string; game: string }> = {
+  jimmy: { story: JIMMY_STORY, portrait: JIMMY_PORTRAIT, game: 'bench-press' },
+  huy: { story: HUY_STORY, portrait: HUY_PORTRAIT, game: 'six-seven' },
+};
 import { sfx } from '../audio/sfx';
 
 const MAP_SCALE = 1; // minimap pixels per tile
@@ -26,6 +34,7 @@ export class HudScene extends Phaser.Scene {
     i: number;
     shown: number;
     scene: string;
+    npc: string;
     openedAt: number;
   } | null = null;
 
@@ -164,8 +173,9 @@ export class HudScene extends Phaser.Scene {
   private onTalk(evt: TalkEvent): void {
     sfx.unlock();
     this.prompt.setVisible(false);
-    const story = JIMMY_STORY; // only one NPC so far
-    const best = loadBest('bench-press');
+    const npc = NPCS[evt.npc] ?? NPCS.jimmy;
+    const story = npc.story;
+    const best = loadBest(npc.game);
     const lines = [...story.intro];
     if (best > 0) lines.push(story.introWithBest.replace('{best}', String(best)));
 
@@ -174,7 +184,7 @@ export class HudScene extends Phaser.Scene {
     const x0 = (width - bw) / 2, y0 = height - bh - 16;
     const bg = this.add.rectangle(0, 0, bw, bh, 0x0b1626, 0.92).setOrigin(0).setStrokeStyle(3, 0xf2c14e);
     const frame = this.add.rectangle(14, 14, 124, 124, 0x1e3a66).setOrigin(0).setStrokeStyle(2, 0xffffff);
-    const face = this.add.image(16, 16, JIMMY_PORTRAIT).setOrigin(0).setScale(5);
+    const face = this.add.image(16, 16, npc.portrait).setOrigin(0).setScale(5);
     const name = this.add.text(152, 14, story.name, { fontFamily: TITLE_FONT, fontSize: '16px', color: '#f2c14e' });
     const text = this.add.text(152, 42, '', { fontFamily: FONT, fontSize: '18px', color: '#ffffff', wordWrap: { width: bw - 170 } });
     const more = this.add.triangle(bw - 22, bh - 18, 0, 0, 12, 0, 6, 8, 0xf2c14e);
@@ -196,7 +206,7 @@ export class HudScene extends Phaser.Scene {
     bg.setInteractive().on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => { e.stopPropagation(); this.advanceTalk(true); });
     const box = this.add.container(x0, y0, [bg, frame, face, name, text, more, choices]).setDepth(50);
     box.setData('more', more);
-    this.talk = { box, text, choices, lines, i: 0, shown: 0, scene: evt.scene, openedAt: this.time.now };
+    this.talk = { box, text, choices, lines, i: 0, shown: 0, scene: evt.scene, npc: evt.npc, openedAt: this.time.now };
   }
 
   private typeTalk(dt: number): void {
@@ -241,8 +251,9 @@ export class HudScene extends Phaser.Scene {
 
   private closeTalk(): void {
     if (!this.talk) return;
+    const { story } = NPCS[this.talk.npc] ?? NPCS.jimmy;
     this.finishTalk(false);
-    this.onToast(`${JIMMY_STORY.name}: "${JIMMY_STORY.declined}"`);
+    this.onToast(`${story.name}: "${story.declined}"`);
   }
 
   private finishTalk(play: boolean): void {

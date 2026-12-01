@@ -6,6 +6,7 @@ import { GATE } from '../gfx/campusProps';
 import { SCENES } from './keys';
 import { makeCanvasTexture } from '../gfx/pixels';
 import { JIMMY_KEY } from '../gfx/jimmy';
+import { HUY_KEY } from '../gfx/huy';
 
 const ZOOM = 2;
 /** How close (px) you must be to any side of a building to see its description. */
@@ -134,19 +135,25 @@ export class HubScene extends Phaser.Scene {
         tint: [0xf2c14e, 0xffffff], lifespan: 900, speed: { min: 4, max: 14 }, scale: { start: 1, end: 0 }, frequency: 220,
       }).setDepth(tree.y! + 1);
     }
-    const sled = byName('sled-hill');
-    if (sled) this.add.image(sled.x!, sled.y!, 'sled-sign').setOrigin(0.5, 1).setDepth(sled.y!);
     // NPCs: a sprite, a small solid at the feet and a talk zone around them (wins over doors)
     for (const o of objects.filter((o) => o.type === 'npc')) {
       const npc = String(prop(o, 'npc'));
       this.add.image(o.x!, o.y! - 1, 'shadow').setScale(0.75).setDepth(0.6);
-      const sprite = this.add.sprite(o.x!, o.y!, JIMMY_KEY, 0).setOrigin(0.5, 1).setScale(OVERWORLD_SCALE).setDepth(o.y!);
-      // Idle: a little bounce, and every few seconds he flexes
+      const sprite = this.add.sprite(o.x!, o.y!, npc === 'huy' ? HUY_KEY : JIMMY_KEY, 0).setOrigin(0.5, 1).setScale(OVERWORLD_SCALE).setDepth(o.y!);
       this.tweens.add({ targets: sprite, scaleY: OVERWORLD_SCALE * 1.04, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.easeInOut' });
-      this.time.addEvent({
-        delay: 3200, loop: true,
-        callback: () => { sprite.setFrame(1); this.time.delayedCall(900, () => sprite.setFrame(0)); },
-      });
+      if (npc === 'huy') {
+        // every couple of seconds: a quick "6 7" hand scale
+        this.time.addEvent({
+          delay: 2600, loop: true,
+          callback: () => [1, 2, 1, 2, 1, 2, 0].forEach((f, i) => this.time.delayedCall(i * 170, () => sprite.setFrame(f))),
+        });
+      } else {
+        // Jimmy flexes every few seconds
+        this.time.addEvent({
+          delay: 3200, loop: true,
+          callback: () => { sprite.setFrame(1); this.time.delayedCall(900, () => sprite.setFrame(0)); },
+        });
+      }
       solid(o.x! - 5, o.y! - 5, 10, 5);
       const zone = this.add.zone(o.x!, o.y!, 56, 48);
       this.portals.push({

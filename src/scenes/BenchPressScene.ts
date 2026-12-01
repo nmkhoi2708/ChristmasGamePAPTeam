@@ -4,7 +4,7 @@ import { JIMMY_KEY, JIMMY_PORTRAIT } from '../gfx/jimmy';
 import { JIMMY_STORY } from '../story/jimmy';
 import { sfx } from '../audio/sfx';
 import { CHIBI_W, LOOKS, drawChibi } from '../gfx/chibi';
-import { makeCanvasTexture } from '../gfx/pixels';
+import { makeCanvasTexture, outlineCanvas } from '../gfx/pixels';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
 
 const GAME_ID = 'bench-press';
@@ -649,18 +649,4 @@ function pxLine(g: Phaser.GameObjects.Graphics, x0: number, y0: number, x1: numb
   for (const [x, y] of pts) g.fillRect(x, y, size, size);
   g.fillStyle(hex(base));
   for (const [x, y] of pts) g.fillRect(x, y, size - 4, size - 6);
-}
-
-/** Adds the shared 1 px dark-purple outline around everything opaque on a small canvas. */
-function outlineCanvas(c: CanvasRenderingContext2D, w: number, h: number): void {
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  const img = c.getImageData(0, 0, w, h);
-  const d = img.data;
-  const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0;
-  const add: number[] = [];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (!solid(x, y) && (solid(x + 1, y) || solid(x - 1, y) || solid(x, y + 1) || solid(x, y - 1))) add.push(x, y);
-  }
-  c.fillStyle = '#2b1b3d';
-  for (let i = 0; i < add.length; i += 2) c.fillRect(add[i], add[i + 1], 1, 1);
 }

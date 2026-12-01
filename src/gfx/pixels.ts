@@ -37,3 +37,17 @@ export function makeCanvasTexture(
   tex.refresh();
   return tex;
 }
+
+/** Adds the shared 1 px dark-purple outline around everything opaque on a small canvas. */
+export function outlineCanvas(c: CanvasRenderingContext2D, w: number, h: number): void {
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  const img = c.getImageData(0, 0, w, h);
+  const d = img.data;
+  const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0;
+  const add: number[] = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!solid(x, y) && (solid(x + 1, y) || solid(x - 1, y) || solid(x, y + 1) || solid(x, y - 1))) add.push(x, y);
+  }
+  c.fillStyle = '#2b1b3d';
+  for (let i = 0; i < add.length; i += 2) c.fillRect(add[i], add[i + 1], 1, 1);
+}

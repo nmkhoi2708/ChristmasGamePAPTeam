@@ -4,12 +4,13 @@
  * goes through this so they share one look.
  */
 export type Dir = 'down' | 'up' | 'side';
-export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms';
+/** sixA / sixB: the "6 7" hand-scale gesture, palms up, left hand high then right hand high. */
+export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms' | 'sixA' | 'sixB';
 
 export interface Look {
   skin: [string, string, string]; // light, base, shade
   hair: [string, string, string];
-  hairStyle: 'spiky' | 'santaHat';
+  hairStyle: 'spiky' | 'santaHat' | 'messy';
   top: [string, string, string]; // shirt / coat
   sleeves: 'long' | 'short';
   legs: [string, string];
@@ -21,6 +22,10 @@ export interface Look {
   hat?: { red: [string, string, string]; fur: [string, string] };
   coatTrim?: string;
   belt?: [string, string];
+  /** Hoodie: the hood bunched round the neck, plus drawstrings. */
+  hood?: { strings: string };
+  /** Tongue sticking out (a la selfie). */
+  tongue?: boolean;
 }
 
 export const CHIBI_W = 24;
@@ -106,6 +111,13 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     if (dir === 'down') { rect(14, 19, 2, 3, look.scarf[0]); set(15, 21, look.scarf[1]); }
   }
 
+  if (look.hood && dir !== 'up') {
+    // hood bunched behind the neck: shows as bumps either side of the head, strings down the chest
+    rect(tx, 15, tw, 3, ts);
+    rect(tx + 1, 15, 3, 2, tb);
+    if (dir === 'down') { rect(10, 18, 1, 3, look.hood.strings); rect(13, 18, 1, 3, look.hood.strings); }
+  }
+
   // ---- arms -----------------------------------------------------------------------
   const [sl, sb, ss] = look.top;
   void sl;
@@ -128,6 +140,15 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       set(side < 0 ? x0 + 2 : x0 + 2, 17, side < 0 ? skB : skS); // bicep bump
       if (look.sleeves === 'short') rect(side < 0 ? x0 + 3 : x0, 18, 2, 2, side < 0 ? sb : ss);
       else rect(x0, 18, 5, 2, side < 0 ? sb : ss);
+    }
+  } else if (pose === 'sixA' || pose === 'sixB') {
+    // weighing the air: forearms out to the sides, palms up, one hand high and one low
+    for (const side of [-1, 1] as const) {
+      const up = (side < 0) === (pose === 'sixA');
+      const sx = side < 0 ? 3 : 19, hx = side < 0 ? 1 : 20, hy = up ? 15 : 21;
+      rect(sx, up ? 16 : 18, 2, 3, side < 0 ? sb : ss);
+      rect(hx, hy, 3, 2, side < 0 ? skB : skS);
+      rect(hx, hy, 3, 1, side < 0 ? look.skin[0] : skB); // palm facing up catches the light
     }
   } else if (pose === 'noArms') {
     // arms drawn separately (e.g. the bench press lifter)
@@ -153,7 +174,8 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       let hair = false;
       if (dir === 'up') hair = y < 16;
       else if (dir === 'side') hair = y < 7 || x < 9 || (x < 12 && y < 10);
-      else hair = y < 7 || ((x < 5 || x > 18) && y < 12) || (look.hairStyle === 'spiky' && y === 7 && (x === 7 || x === 10 || x === 15));
+      else hair = y < 7 || ((x < 5 || x > 18) && y < 12) || (look.hairStyle === 'spiky' && y === 7 && (x === 7 || x === 10 || x === 15))
+        || (look.hairStyle === 'messy' && ((y === 7 && x > 4 && x < 19 && x !== 8 && x !== 13) || (y === 8 && (x === 6 || x === 11 || x === 16)) || ((x < 6 || x > 17) && y < 13)));
       if (hair) {
         let hc = hb;
         if (nx > 0.45 || (dir === 'up' && ny > 0.4)) hc = hs;
@@ -170,6 +192,15 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       while (top < 10 && !inHead(x, top)) top++;
       for (let j = 1; j <= h; j++) set(x, top - j, j === h ? hl : hb);
       if (h > 1) set(x + 1, top - 1, hb);
+    }
+  }
+  if (look.hairStyle === 'messy') {
+    // short, slightly fluffy tufts on top
+    for (const [x0, h] of [[6, 1], [9, 1], [11, 2], [14, 1], [17, 1]] as const) {
+      const x = x0 + (dir === 'side' ? -1 : 0);
+      let top = 0;
+      while (top < 10 && !inHead(x, top)) top++;
+      for (let j = 1; j <= h; j++) set(x, top - j, j === h ? hl : hb);
     }
   }
   if (look.hat) {
@@ -203,6 +234,7 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     else {
       set(5, 13, blush); set(6, 13, blush); set(17, 13, blush); set(18, 13, blush);
       set(11, 14, '#b8505a'); set(12, 14, '#b8505a');
+      if (look.tongue) { set(10, 14, '#b8505a'); set(13, 14, '#b8505a'); set(11, 15, '#ff8fb0'); set(12, 15, '#ff8fb0'); set(12, 16, '#e0688f'); }
     }
     if (look.glasses) {
       const { rim, bottom, lens } = look.glasses;
@@ -265,5 +297,17 @@ export const LOOKS = {
     eyes: '#2b1b3d',
     glasses: { rim: '#15141c', bottom: '#d8dee8', lens: '#d6e8f4' },
     chain: '#e4e9f2',
+  },
+  huy: {
+    skin: ['#f7d2ad', '#e6ae84', '#c4845d'],
+    hair: ['#4d3c3e', '#231a1f', '#120c10'],
+    hairStyle: 'messy',
+    top: ['#4b4759', '#2d2a39', '#1b1925'], // black hoodie
+    sleeves: 'long',
+    legs: ['#3d4a66', '#2b344d'],
+    shoes: ['#ececf2', '#b8bcc8'],
+    eyes: '#2b1b3d',
+    hood: { strings: '#d9d9e6' },
+    tongue: true,
   },
 } satisfies Record<string, Look>;

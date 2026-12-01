@@ -122,5 +122,16 @@ export const sfx = {
     notes.forEach(([f, t]) => bell(f, t, 0.2, 0.7));
     sleigh(0, 0.12); sleigh(0.72, 0.12); sleigh(1.44, 0.12); sleigh(2.2, 0.16);
   },
+  /** 6-7 button mash: a short bright blip per key, 6 lower than 7. */
+  six: () => { tone(660, 0, 0.07, 0.12, 'square'); bell(N.E5 * 2, 0, 0.05, 0.12); },
+  seven: () => { tone(880, 0, 0.07, 0.12, 'square'); bell(N.G5 * 2, 0, 0.05, 0.12); },
+  wrong: () => { tone(160, 0, 0.12, 0.16, 'sawtooth', 90); },
+  countdown: (go = false) => go ? (bell(N.C6, 0, 0.25, 0.6), sleigh(0, 0.14)) : bell(N.G5, 0, 0.2, 0.35),
+  /** The 67 sting: "six" low, "SEVEN" up high, then a bell shower. */
+  sixSeven: () => {
+    tone(392, 0, 0.18, 0.2, 'square', 523); tone(784, 0.2, 0.35, 0.22, 'square', 1046);
+    [N.C6, N.E5 * 2, N.G5 * 2, N.C6 * 2].forEach((f, i) => bell(f, 0.3 + i * 0.07, 0.16, 0.6));
+    sleigh(0.3, 0.2);
+  },
   sad: () => { [N.E5, N.D5, N.C5, N.G4].forEach((f, i) => bell(f, i * 0.22, 0.18, 0.8)); },
 };

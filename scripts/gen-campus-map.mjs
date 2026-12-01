@@ -383,16 +383,16 @@ if (K?.door) {
   } else console.warn('no free tile next to the K Building door for Jimmy');
 }
 
-// Sled Race on the lakeside lawn (bottom right, the winding paths by the lake)
-let sled = null;
-for (let y = H - 1; y > 80 && !sled; y--) for (let x = AXIS + 14; x < AXIS + 40 && !sled; x++) {
-  if (walk(x, y) && getS(x, y + 1) === S.LAWN && getS(x + 1, y + 1) === S.LAWN && getS(x, y + 2) === S.LAWN) sled = { x, y };
+// Huy stands on the lakeside lawn (bottom right, the winding paths by the lake), where the sled hill used to be.
+// He plays the 6-7 button mash. Search: a path tile with lawn below it, so he stands just off the path.
+let lake = null;
+for (let y = H - 1; y > 80 && !lake; y--) for (let x = AXIS + 14; x < AXIS + 40 && !lake; x++) {
+  if (walk(x, y) && getS(x, y + 1) === S.LAWN && getS(x + 1, y + 1) === S.LAWN && getS(x, y + 2) === S.LAWN) lake = { x, y };
 }
-if (sled) {
-  rect('sled-hill', 'portal', sled.x - 0.5, sled.y - 0.5, 2, 1.5, [str('scene', 'SledRace'), str('title', 'Sled Race (Lakeside hill)'), bool('ready', false), str('info', 'The snowy slope down to VinUni Lake')]);
-  point('sled-hill', 'landmark', sled.x + 0.5, sled.y + 2.5);
-  for (const [x, y] of [[sled.x, sled.y + 1], [sled.x + 1, sled.y + 1], [sled.x, sled.y + 2]]) if (!isFence(x, y)) { deco[idx(x, y)] = 0; blocked[idx(x, y)] = 0; }
-}
+if (lake) {
+  point('huy', 'npc', lake.x + 0.5, lake.y + 2, [str('scene', 'SixSeven'), str('title', 'Huy'), str('npc', 'huy')]);
+  for (const [x, y] of [[lake.x, lake.y + 1], [lake.x + 1, lake.y + 1], [lake.x, lake.y + 2]]) if (!isFence(x, y)) { deco[idx(x, y)] = 0; blocked[idx(x, y)] = 0; }
+} else console.warn('no lakeside spot for Huy');
 // Snowmen on a few lawns beside busy paths
 let placed = 0; seed = 99;
 const snowmen = [];
