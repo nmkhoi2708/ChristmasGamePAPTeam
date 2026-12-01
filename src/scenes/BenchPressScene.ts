@@ -441,6 +441,21 @@ export class BenchPressScene extends Phaser.Scene {
     pad(FLOOR_Y + 12, 372, 54, 18, 0x645a80); // highlight on the left edge
     g.fillStyle(0x2b1b3d).fillRect(CX - 70, 372, 140, 6);
     box(g, CX - 10, 378, 20, 14, steel);
+
+    // thighs running off the bottom edge of the view (the rest of the legs are "below the camera")
+    const legs = this.add.graphics().setDepth(18);
+    const BOTTOM = 392;
+    for (const side of [-1, 1]) {
+      const quad = (inTop: number, outTop: number, inBot: number, outBot: number, top: number, color: number) =>
+        legs.fillStyle(color).fillPoints([
+          { x: CX + side * inTop, y: top }, { x: CX + side * outTop, y: top },
+          { x: CX + side * outBot, y: BOTTOM }, { x: CX + side * inBot, y: BOTTOM },
+        ], true);
+      quad(2, 48, 10, 74, 336, 0x2b1b3d); // outline
+      quad(6, 44, 14, 70, 340, 0x5560a8); // pants
+      quad(32, 44, 52, 70, 340, 0x3b3f6b); // outer shade
+      quad(8, 16, 16, 26, 344, 0x7a84c8); // inner highlight
+    }
   }
 
   /** Arms and bar, front view (the body is the chibi sprite lying on the pad). */
