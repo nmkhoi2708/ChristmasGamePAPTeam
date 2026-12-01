@@ -12,7 +12,7 @@ const FILM = 8;
 
 // Layout (screen px)
 const GROUND = 468; // snow line in front of the library
-const VF = { w: 220, h: 150, minY: 84, maxY: GROUND - 20, speed: 520 };
+const VF = { w: 220, h: 150, minY: 84, maxY: GROUND - 20, speed: 680 };
 const SKY = { top: 96, bottom: 380 }; // where birds fly
 const CHINH = { x: 92, y: 532, scale: 6 };
 const MAX_BIRDS = 7;
@@ -36,12 +36,12 @@ interface Species {
 }
 
 const SPECIES: Species[] = [
-  { key: 'sparrow', name: 'Sparrow', points: 100, speed: [90, 150], scale: [3, 4], weight: 40, flap: 110, amp: [6, 16] },
-  { key: 'pigeon', name: 'Pigeon', points: 100, speed: [70, 110], scale: [4, 5], weight: 30, flap: 170, amp: [4, 10] },
-  { key: 'magpie', name: 'Magpie', points: 200, speed: [110, 170], scale: [3.5, 4.5], weight: 20, flap: 140, amp: [10, 24] },
-  { key: 'kingfisher', name: 'Kingfisher', points: 500, speed: [280, 360], scale: [3, 3], weight: 10, flap: 70, amp: [24, 44] },
+  { key: 'sparrow', name: 'Sparrow', points: 100, speed: [190, 270], scale: [3, 4], weight: 40, flap: 110, amp: [6, 16] },
+  { key: 'pigeon', name: 'Pigeon', points: 100, speed: [160, 220], scale: [4, 5], weight: 30, flap: 170, amp: [4, 10] },
+  { key: 'magpie', name: 'Magpie', points: 200, speed: [230, 310], scale: [3.5, 4.5], weight: 20, flap: 140, amp: [10, 24] },
+  { key: 'kingfisher', name: 'Kingfisher', points: 500, speed: [480, 580], scale: [3, 3], weight: 10, flap: 70, amp: [24, 44] },
 ];
-const ROBIN: Species = { key: 'robin', name: 'Santa Robin', points: 1000, speed: [170, 200], scale: [3.5, 3.5], weight: 0, flap: 90, amp: [30, 40] };
+const ROBIN: Species = { key: 'robin', name: 'Santa Robin', points: 1000, speed: [360, 420], scale: [3.5, 3.5], weight: 0, flap: 90, amp: [30, 40] };
 
 interface Bird {
   s: Species;
@@ -189,7 +189,7 @@ export class BirdPhotoScene extends Phaser.Scene {
     if (this.phase === 'over') { this.overlay.clear(); return; }
     if (now >= this.nextSpawn && this.birds.filter((b) => !b.startled).length < MAX_BIRDS) {
       this.spawnBird();
-      this.nextSpawn = now + Phaser.Math.Between(550, 1150);
+      this.nextSpawn = now + Phaser.Math.Between(400, 850);
     }
     this.drawViewfinder();
     if (this.phase !== 'play') return;
@@ -403,7 +403,7 @@ export class BirdPhotoScene extends Phaser.Scene {
     const sprite = this.add.sprite(x, baseY, `bird-${s.key}`, 0).setScale(scale).setFlipX(dir < 0).setDepth(32 + scale); // over Chinh so a shot never hides the bird
     const b: Bird = {
       s, sprite, vx: dir * Phaser.Math.Between(s.speed[0], s.speed[1]), vy: 0, baseY,
-      amp: Phaser.Math.Between(s.amp[0], s.amp[1]), freq: Phaser.Math.FloatBetween(1.2, 2.4), phase: Math.random() * Math.PI * 2, t: 0, startled: false,
+      amp: Phaser.Math.Between(s.amp[0], s.amp[1]), freq: Phaser.Math.FloatBetween(1.6, 3), phase: Math.random() * Math.PI * 2, t: 0, startled: false,
     };
     if (s === ROBIN) {
       b.trail = this.add.particles(0, 0, 'snowflake', {
