@@ -8,6 +8,7 @@ import { makeCanvasTexture } from '../gfx/pixels';
 import { JIMMY_KEY } from '../gfx/jimmy';
 import { HUY_KEY } from '../gfx/huy';
 import { CHINH_KEY } from '../gfx/chinh';
+import { DUY_KEY } from '../gfx/duy';
 
 const ZOOM = 2;
 /** How close (px) you must be to any side of a building to see its description. */
@@ -140,13 +141,19 @@ export class HubScene extends Phaser.Scene {
     for (const o of objects.filter((o) => o.type === 'npc')) {
       const npc = String(prop(o, 'npc'));
       this.add.image(o.x!, o.y! - 1, 'shadow').setScale(0.75).setDepth(0.6);
-      const sprite = this.add.sprite(o.x!, o.y!, npc === 'huy' ? HUY_KEY : npc === 'chinh' ? CHINH_KEY : JIMMY_KEY, 0).setOrigin(0.5, 1).setScale(OVERWORLD_SCALE).setDepth(o.y!);
+      const sprite = this.add.sprite(o.x!, o.y!, npc === 'huy' ? HUY_KEY : npc === 'chinh' ? CHINH_KEY : npc === 'duy' ? DUY_KEY : JIMMY_KEY, 0).setOrigin(0.5, 1).setScale(OVERWORLD_SCALE).setDepth(o.y!);
       this.tweens.add({ targets: sprite, scaleY: OVERWORLD_SCALE * 1.04, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.easeInOut' });
       if (npc === 'huy') {
         // every couple of seconds: a quick "6 7" hand scale
         this.time.addEvent({
           delay: 2600, loop: true,
           callback: () => [1, 2, 1, 2, 1, 2, 0].forEach((f, i) => this.time.delayedCall(i * 170, () => sprite.setFrame(f))),
+        });
+      } else if (npc === 'duy') {
+        // jogs on the spot every few seconds, warming up for the track
+        this.time.addEvent({
+          delay: 3000, loop: true,
+          callback: () => [1, 2, 1, 2, 1, 2, 1, 2, 0].forEach((f, i) => this.time.delayedCall(i * 140, () => sprite.setFrame(f))),
         });
       } else if (npc === 'chinh') {
         // every few seconds he raises the camera and the flash pops

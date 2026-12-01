@@ -140,5 +140,10 @@ export const sfx = {
   },
   /** A small bird chirp; pitch varies so a flock doesn't sound like one bird. */
   chirp: (p = 1) => { tone(2600 * p, 0, 0.05, 0.06, 'sine', 3400 * p); tone(3000 * p, 0.07, 0.05, 0.05, 'sine', 2400 * p); },
+  /** Snowman Dash: lane switch whoosh, jump, crash into snow, pickup blip rising with the streak. */
+  dashStep: () => { noise(0, 0.06, 0.18, 'bandpass', 1400, 2); },
+  dashJump: () => { tone(300, 0, 0.14, 0.1, 'square', 620); },
+  dashCrash: () => { noise(0, 0.3, 0.55, 'lowpass', 700); tone(200, 0, 0.25, 0.18, 'triangle', 70); sleigh(0.05, 0.08); },
+  dashCoin: (n = 0) => bell(N.C6 * 2 ** ((n % 8) / 12), 0, 0.09, 0.18),
   sad: () => { [N.E5, N.D5, N.C5, N.G4].forEach((f, i) => bell(f, i * 0.22, 0.18, 0.8)); },
 };

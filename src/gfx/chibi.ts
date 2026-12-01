@@ -35,6 +35,10 @@ export interface Look {
   straps?: string;
   /** Camera on a neck strap (hangs on the chest; raised to the face in the 'shoot' pose). */
   camera?: { body: [string, string]; lens: string; strap: string };
+  /** Baseball cap over the hair: [light, base, shade] + brim colour. */
+  cap?: { color: [string, string, string]; brim: string };
+  /** Open jacket (look.top) over a tee with a two-colour chest print (e.g. VIN in red, UNI in white). */
+  openJacket?: { tee: [string, string]; lining: string; print: [string, string] };
 }
 
 export const CHIBI_W = 24;
@@ -96,6 +100,18 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       if (x >= tx + tw - 3 || y >= 24) c = ts;
       else if (x === tx + 1 && y < 22) c = tl;
       set(x, y, c);
+    }
+  }
+  if (look.openJacket && dir !== 'up') {
+    const { tee: [tb2, ts2], lining, print: [p1, p2] } = look.openJacket;
+    if (dir === 'down') {
+      rect(9, 17, 6, 8, tb2); rect(13, 17, 2, 8, ts2);
+      set(8, 18, lining); set(8, 19, lining); // white lining peeking out on his right
+      rect(9, 21, 2, 1, p1); rect(11, 21, 3, 1, p2);
+    } else {
+      rect(tx + tw - 3, 17, 3, 8, tb2); set(tx + tw - 1, 20, ts2); set(tx + tw - 1, 21, ts2);
+      set(tx + tw - 2, 21, p1); set(tx + tw - 1, 21, p2);
+      rect(tx + tw - 4, 17, 1, 8, lining);
     }
   }
   if (look.coatTrim) {
@@ -233,6 +249,17 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       for (let j = 1; j <= h; j++) set(x, top - j, j === h ? hl : hb);
     }
   }
+  if (look.cap) {
+    const [cl, cb, cs] = look.cap.color;
+    for (let y = 0; y < 7; y++) for (let x = 0; x < CHIBI_W; x++) {
+      if (!inHead(x, y)) continue;
+      const nx = (x - cx) / rx;
+      set(x, y, nx > 0.4 ? cs : nx < -0.3 && y < 4 ? cl : cb);
+    }
+    set(11, 0, cl); set(12, 0, cl); // button on top
+    if (dir === 'down') { rect(4, 6, 16, 2, look.cap.brim); rect(5, 7, 14, 1, cs); }
+    else if (dir === 'side') { rect(14, 5, 9, 2, look.cap.brim); rect(15, 6, 8, 1, cs); }
+  }
   if (look.hat) {
     const [rl, rb, rs] = look.hat.red;
     const [fur, furS] = look.hat.fur;
@@ -364,5 +391,20 @@ export const LOOKS = {
     collar: '#323d5c',
     straps: '#111118',
     camera: { body: ['#3a3a46', '#24242e'], lens: '#6fb7e8', strap: '#d23b3b' },
+  },
+  duy: {
+    // from Khoi's photo: black cap, black rectangular glasses, tongue out, open navy jacket over the navy VinUni tee
+    skin: ['#ffdcbc', '#f2bf98', '#d0946c'],
+    hair: ['#45424f', '#1c1b24', '#0e0d14'],
+    hairStyle: 'messy',
+    top: ['#4a5a82', '#2f3d60', '#1e2843'], // jacket
+    sleeves: 'long',
+    legs: ['#3a3d4c', '#272938'],
+    shoes: ['#f4f4f8', '#bcc2d0'],
+    eyes: '#2b1b3d',
+    glasses: { rim: '#15141c', bottom: '#15141c', lens: '#d6e8f4' },
+    tongue: true,
+    cap: { color: ['#4a4856', '#26252e', '#15141c'], brim: '#1c1b22' },
+    openJacket: { tee: ['#1f2440', '#161a30'], lining: '#e8ecf4', print: ['#e8433a', '#f4f4f8'] },
   },
 } satisfies Record<string, Look>;

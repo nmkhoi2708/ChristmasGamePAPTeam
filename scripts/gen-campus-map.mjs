@@ -231,6 +231,7 @@ const stadium = DATA.ways.find((w) => w.tags.leisure === 'stadium');
 const stadiumTiles = stadium.geom.map(toTile);
 const stX = Math.round((Math.min(...stadiumTiles.map((p) => p[0])) + Math.max(...stadiumTiles.map((p) => p[0]))) / 2);
 let stY = Math.round(Math.max(...stadiumTiles.map((p) => p[1])));
+const stTop = stY; // first tile of the entrance path, right at the stadium's front edge
 while (stY < H && !(WALKABLE.has(getS(stX, stY)) && isFree(stX, stY))) { setS(stX, stY, S.PATH); stY++; }
 
 // Connectivity: every walkable patch must join the network that starts at the gate.
@@ -394,6 +395,17 @@ if (A?.door) {
     const [x, y] = spot;
     point('chinh', 'npc', x + 0.5, y + 1, [str('scene', 'BirdPhoto'), str('title', 'Chinh'), str('npc', 'chinh')]);
   } else console.warn('no free tile next to the A Building door for Chinh');
+}
+
+// Duy stands at the stadium entrance, beside the path into the running track, and runs Snowman Dash.
+{
+  const spot = [[stX + 1, stTop + 1], [stX - 1, stTop + 1], [stX + 1, stTop + 2], [stX - 1, stTop + 2], [stX + 2, stTop + 1], [stX - 2, stTop + 1]]
+    .find(([x, y]) => isFree(x, y) && (walk(x, y) || getS(x, y) === S.LAWN));
+  if (spot) {
+    const [x, y] = spot;
+    deco[idx(x, y)] = 0; blocked[idx(x, y)] = 0;
+    point('duy', 'npc', x + 0.5, y + 1, [str('scene', 'SnowmanDash'), str('title', 'Duy'), str('npc', 'duy')]);
+  } else console.warn('no free tile by the stadium entrance for Duy');
 }
 
 // Huy stands on the lakeside lawn (bottom right, the winding paths by the lake), where the sled hill used to be.
