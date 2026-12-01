@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
 import { PLAYER_KEY } from '../gfx/sprites';
 
+/** Characters on the campus are drawn at half size so they stand about as tall as a tree. */
+export const OVERWORLD_SCALE = 0.5;
+
 const SPEED = 90; // world px per second
 const RUN = 160; // holding Shift
 
@@ -17,9 +20,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setOrigin(0.5, 1);
+    // 24x32 chibi at half scale = one tile tall, and crisp at the hub's 2x camera zoom
+    this.setScale(OVERWORLD_SCALE);
     // Small hitbox at the feet so the player can walk "behind" the top of things
     const body = this.body as Phaser.Physics.Arcade.Body;
-    body.setSize(10, 5).setOffset(7, 27);
+    body.setSize(20, 10).setOffset(2, 22); // texture px; world size is half that
     this.setCollideWorldBounds(true);
 
     const kb = scene.input.keyboard!;

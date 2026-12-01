@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { Player } from '../objects/Player';
+import { OVERWORLD_SCALE, Player } from '../objects/Player';
 import { CAMPUS_TILES_KEY } from '../gfx/campusTiles';
 import { buildingTexture } from '../gfx/buildings';
 import { GATE } from '../gfx/campusProps';
@@ -139,10 +139,10 @@ export class HubScene extends Phaser.Scene {
     // NPCs: a sprite, a small solid at the feet and a talk zone around them (wins over doors)
     for (const o of objects.filter((o) => o.type === 'npc')) {
       const npc = String(prop(o, 'npc'));
-      this.add.image(o.x!, o.y! - 1, 'shadow').setDepth(0.6);
-      const sprite = this.add.sprite(o.x!, o.y!, JIMMY_KEY, 0).setOrigin(0.5, 1).setDepth(o.y!);
+      this.add.image(o.x!, o.y! - 1, 'shadow').setScale(0.75).setDepth(0.6);
+      const sprite = this.add.sprite(o.x!, o.y!, JIMMY_KEY, 0).setOrigin(0.5, 1).setScale(OVERWORLD_SCALE).setDepth(o.y!);
       // Idle: a little bounce, and every few seconds he flexes
-      this.tweens.add({ targets: sprite, scaleY: 1.04, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: sprite, scaleY: OVERWORLD_SCALE * 1.04, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.easeInOut' });
       this.time.addEvent({
         delay: 3200, loop: true,
         callback: () => { sprite.setFrame(1); this.time.delayedCall(900, () => sprite.setFrame(0)); },
@@ -191,7 +191,7 @@ export class HubScene extends Phaser.Scene {
     const spawn = objects.find((o) => o.type === 'spawn')!;
     const returning = this.registry.get('hubReturnPoint') as { x: number; y: number } | undefined;
     this.player = new Player(this, returning?.x ?? spawn.x!, returning?.y ?? spawn.y!);
-    this.playerShadow = this.add.image(this.player.x, this.player.y, 'shadow').setDepth(0.6);
+    this.playerShadow = this.add.image(this.player.x, this.player.y, 'shadow').setScale(0.75).setDepth(0.6);
     this.physics.add.collider(this.player, blocked);
     this.physics.add.collider(this.player, solids);
 
