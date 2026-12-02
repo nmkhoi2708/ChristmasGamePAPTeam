@@ -399,6 +399,12 @@ export class HubScene extends Phaser.Scene {
     this.scene.launch(SCENES.hud, { hub: this });
     this.scene.bringToTop(SCENES.hud);
     this.checkNewPolaroids(900);
+    // a message left by whatever restarted the campus (e.g. the Memory Board's reset)
+    const note = this.registry.get('hubToast') as string | undefined;
+    if (note) {
+      this.registry.remove('hubToast');
+      this.time.delayedCall(600, () => this.events.emit('toast', note));
+    }
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.scene.stop(SCENES.hud); this.scene.stop(SCENES.board); this.scene.stop(SCENES.pack); });
   }
 

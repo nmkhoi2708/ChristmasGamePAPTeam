@@ -7,6 +7,7 @@ import {
   POLAROIDS, RARITIES, RARITY_ORDER, type BoardState, type Polaroid, collectedCount, isCollected, loadBoard, lockedHint, refreshBoard, saveBoard,
 } from '../game/polaroids';
 import { sfx } from '../audio/sfx';
+import { resetPolaroids, resetQuests } from '../game/reset';
 
 const COLS = 7;
 const ROWS = 2;
@@ -101,12 +102,19 @@ export class MemoryBoardScene extends Phaser.Scene {
       return t;
     };
     this.arrows = [arrow(bx + 20, '<', -1), arrow(bx + bw - 20, '>', 1)];
-    this.add.text(width / 2, height - 18, 'Arrows / mouse: choose   E / click: look closer   Esc: close', { fontFamily: FONT, fontSize: '16px', color: '#dbe9f7' })
+    this.add.text(width / 2, height - 18, 'Arrows / mouse: choose   E / click: look closer   R: reset   Esc: close', { fontFamily: FONT, fontSize: '16px', color: '#dbe9f7' })
       .setOrigin(0.5);
 
     const close = this.add.text(bx + bw + 4, by - 4, 'X', { fontFamily: TITLE_FONT, fontSize: '16px', color: '#ffffff', backgroundColor: '#9e2a2a', padding: { x: 6, y: 5 } })
       .setOrigin(0.5).setInteractive({ useHandCursor: true });
     close.on('pointerdown', () => this.close());
+
+    const reset = this.add.text(bx + 14, by + bh - 28, 'Reset progress', { fontFamily: FONT, fontSize: '15px', color: '#ffffff', backgroundColor: '#6b4329', padding: { x: 8, y: 4 } })
+      .setOrigin(0, 0.5).setInteractive({ useHandCursor: true });
+    reset.on('pointerover', () => reset.setBackgroundColor('#9e2a2a'));
+    reset.on('pointerout', () => reset.setBackgroundColor('#6b4329'));
+    reset.on('pointerdown', () => { if (!this.zoom) this.openReset(); });
+    this.input.keyboard!.on('keydown-R', () => { if (!this.zoom) this.openReset(); });
 
     const kb = this.input.keyboard!;
     kb.on('keydown-LEFT', () => this.move(-1, 0));
@@ -253,6 +261,58 @@ export class MemoryBoardScene extends Phaser.Scene {
   private closeZoom(): void {
     this.zoom?.destroy();
     this.zoom = null;
+  }
+
+  // ---- reset progress ----------------------------------------------------------------------
+  /** A panel with what to reset; each choice needs a second click to confirm. Esc / click outside cancels. */
+  private openReset(): void {
+    const { width, height } = this.scale;
+    const dim = this.add.rectangle(0, 0, width, height, 0x0b1626, 0.9).setOrigin(0).setInteractive();
+    dim.on('pointerdown', () => this.closeZoom());
+    const pw = 560, ph = 330, x0 = width / 2 - pw / 2, y0 = height / 2 - ph / 2;
+    const parts: Phaser.GameObjects.GameObject[] = [
+      dim,
+      this.add.rectangle(x0, y0, pw, ph, 0x0b1626).setOrigin(0).setStrokeStyle(3, 0xd23b3b),
+      this.add.text(width / 2, y0 + 30, 'RESET PROGRESS', { fontFamily: TITLE_FONT, fontSize: '16px', color: '#ff9c7a' }).setOrigin(0.5),
+      this.add.text(width / 2, y0 + 62, 'This cannot be undone. Click a choice, then click it again to confirm.', { fontFamily: FONT, fontSize: '16px', color: '#dbe9f7' }).setOrigin(0.5),
+    ];
+    let armed: Phaser.GameObjects.Text | null = null;
+    const choice = (y: number, label: string, detail: string, run: () => string) => {
+      const b = this.add.text(width / 2, y, label, { fontFamily: FONT, fontSize: '18px', color: '#ffffff', fontStyle: 'bold', backgroundColor: '#1e3a66', padding: { x: 12, y: 6 }, fixedWidth: 440, align: 'center' })
+        .setOrigin(0.5).setInteractive({ useHandCursor: true });
+      const d = this.add.text(width / 2, y + 22, detail, { fontFamily: FONT, fontSize: '14px', color: '#9fb3c8' }).setOrigin(0.5, 0);
+      b.on('pointerdown', () => {
+        if (armed !== b) {
+          // first click: arm it (and disarm any other choice)
+          if (armed) armed.setText(armed.getData('label')).setBackgroundColor('#1e3a66');
+          armed = b;
+          b.setText('Click again to confirm').setBackgroundColor('#9e2a2a');
+          sfx.wrong();
+          return;
+        }
+        this.doReset(run());
+      });
+      b.setData('label', label);
+      parts.push(b, d);
+    };
+    choice(y0 + 110, 'Reset polaroids', 'All cards back to "?", and the high scores that unlocked them', () => { resetPolaroids(); return 'Polaroids reset'; });
+    choice(y0 + 170, 'Reset quests', "Kiet's Lost & Found starts over (and any future quests)", () => { resetQuests(); return 'Quests reset'; });
+    choice(y0 + 230, 'Reset both', 'Polaroids, high scores and quests: a fresh start', () => { resetPolaroids(); resetQuests(); return 'All progress reset'; });
+    const cancel = this.add.text(width / 2, y0 + ph - 22, 'Cancel (Esc)', { fontFamily: FONT, fontSize: '16px', color: '#f2c14e' })
+      .setOrigin(0.5).setInteractive({ useHandCursor: true });
+    cancel.on('pointerdown', () => this.closeZoom());
+    parts.push(cancel);
+    this.zoom = this.add.container(0, 0, parts).setDepth(10);
+  }
+
+  /** Progress is wiped in storage: reload the campus so Kiet's hunt, the board and the HUD all start fresh. */
+  private doReset(msg: string): void {
+    sfx.sad();
+    const hub = this.hub;
+    hub.registry.set('hubReturnPoint', { x: hub.player.x, y: hub.player.y });
+    hub.registry.set('hubToast', `${msg}.`);
+    this.scene.stop();
+    hub.scene.restart();
   }
 
   private close(): void {
