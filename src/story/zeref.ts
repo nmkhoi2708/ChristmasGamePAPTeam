@@ -55,7 +55,11 @@ export const ZEREF_STORY = {
     banhchung: [tbd('Quan', 'remembers Zeref teaching him how to check a source')],
     report: [tbd('Chinh', 'needs to know when the snow stops, for "some photos"')],
     robin: [tbd('Nam', 'gets a cover photo for something he will not explain')],
-    shades: [tbd('Long', 'needs a look for tonight\'s MC job')],
+    shades: [
+      "Nam's shades? ...Perfect. An MC needs a look.",
+      'Remember the S.CECS welcome day? You and me on the mic. We carried that whole hall.',
+      "Tonight's show is a sequel. Don't worry about it. You'll see.",
+    ],
     setlist: [tbd('Huy', 'plans a crowd chant (it is 6-7)')],
     stickers: [tbd('Duy (D)', 'hides a banner as Zeref walks up')],
     sketch: [tbd('Bach', 'turns the doodle into a buildable frame')],
@@ -72,10 +76,14 @@ export const ZEREF_STORY = {
   kietYes: 'Kiet will come to the show!',
 
   /** Long, once the finale is ready. */
-  longFinale: [tbd('Long', 'calls Zeref up to help with "the last act" on the stage')],
+  // Long (Khoi, 2026-12-02): very confident, anime fan, chill. MC with Zeref at the S.CECS welcome day.
+  longFinale: [
+    "Zeref. You're right on time.",
+    "I need a co-MC for the last act. Like the S.CECS welcome day. Final episode, you and me.",
+  ],
   longFinaleChoices: { yes: 'Go on stage', no: 'Not yet' },
   /** Long, before the finale is ready but after the to-do list (a nudge). */
-  longNotYet: 'The stage is not ready yet. Keep helping everyone.',
+  longNotYet: "Stage isn't ready yet. Keep helping everyone. Trust me.",
 
   /** Hidden spots and secrets. */
   secretPrompt: 'Look closer',
@@ -86,7 +94,10 @@ export const ZEREF_STORY = {
 
   /** The finale (FinaleScene). */
   finale: {
-    callUp: [tbd('Long', 'on the mic, calls Zeref onto the stage')],
+    callUp: [
+      'VinUni. Can I get some noise?',
+      "Tonight's last act needs its main character. Get up here, Zeref.",
+    ],
     banner: 'THANK YOU, ZEREF',
     reveal: [
       "okay okay OKAY. surprise?? 😭😭",
