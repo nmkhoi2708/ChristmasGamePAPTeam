@@ -21,7 +21,13 @@ export const ZEREF_STORY = {
   openingHint: 'Walk around and talk to people. Press Q for your quest log.',
 
   /** Act 1: the first talk with Chau at the gate (prepended to her usual lines). */
-  chauCover: [tbd('Chau', 'greets Zeref at the gate and gives the cover story: everyone is prepping a Christmas show'), tbd('Chau', 'sends Zeref to Khoi at the P Building')],
+  // Chau (Khoi, 2026-12-02): quiet, gentle. Moved to another team during Wow Week, but Zeref still helped her a lot.
+  chauCover: [
+    'Oh... Zeref. Hi.',
+    'Everyone is getting ready for a little Christmas show tonight. I think they need your help.',
+    'Khoi is at the P Building. He has a list.',
+    '...Even after I moved teams, you still helped me. So, um. Thank you. In advance.',
+  ],
   /** Act 3: the first talk with Khoi at P: the "to-do list" (the four crews). */
   khoiList: [tbd('Khoi', 'asks Zeref for one last tutor session and hands him a list of people who need help'), tbd('Khoi', 'tells him to pass along anything people give him')],
 
@@ -45,7 +51,7 @@ export const ZEREF_STORY = {
     sketch: [tbd('Bach', 'turns the doodle into a buildable frame')],
     blueprint: [tbd('Jimmy', 'someone has to lift the truss')],
     kitkat: [tbd('Duy', 'energy for the run across campus')],
-    courier: [tbd('Chau', '"Don\'t open it"')],
+    courier: ['Oh. The bag.', 'Please do not open it... It is nothing. Just letters.', 'Thank you, Zeref.'],
     postcard: [tbd('Chi Anh', 'takes the postcard face down')],
   } as Record<string, string[]>,
   crewDone: 'The {crew} is done! Everyone seems weirdly busy...',
