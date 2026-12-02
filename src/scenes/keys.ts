@@ -14,6 +14,7 @@ export const SCENES = {
   postcards: 'Postcards',
   snowForecast: 'SnowForecast',
   feastFall: 'FeastFall',
+  board: 'MemoryBoard',
 } as const;
 
 /** Best scores live in localStorage for now; swap for a real leaderboard later. */

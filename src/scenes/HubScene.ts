@@ -23,6 +23,8 @@ import { KIET_STORY } from '../story/kiet';
 import {
   HUNT_ITEMS, type HuntState, allFound, foundCount, itemDef, loadHunt, newHunt, pickSpots, saveHunt,
 } from '../game/kietHunt';
+import { BOARD_KEY } from '../gfx/polaroids';
+import { loadBoard, refreshBoard, unseenCount } from '../game/polaroids';
 
 const NPC_KEYS: Record<string, string> = {
   jimmy: JIMMY_KEY, huy: HUY_KEY, chinh: CHINH_KEY, duy: DUY_KEY, chianh: CHIANH_KEY, duyd: DUYD_KEY, nam: NAM_KEY, long: LONG_KEY, kiet: KIET_KEY, bach: BACH_KEY, chau: CHAU_KEY, quan: QUAN_KEY, khoi: KHOI_KEY,
@@ -39,7 +41,7 @@ const PRINT_LIFE = 20000; // ms a footprint stays before fading
 
 interface Portal {
   zone: Phaser.GameObjects.Zone;
-  kind: 'game' | 'info' | 'npc';
+  kind: 'game' | 'info' | 'npc' | 'board';
   scene?: string;
   npc?: string;
   title: string;
@@ -51,7 +53,7 @@ interface Portal {
   footprint?: Phaser.Geom.Rectangle;
 }
 
-export type PromptEvent = { kind: 'game' | 'info' | 'npc'; title: string; info: string; ready: boolean } | null;
+export type PromptEvent = { kind: 'game' | 'info' | 'npc' | 'board'; title: string; info: string; ready: boolean } | null;
 export type TalkEvent = { npc: string; scene: string };
 /** Emitted whenever Kiet's hunt changes; `found` is set when an item was just picked up. */
 export type HuntEvent = { found?: string };
@@ -89,6 +91,7 @@ export class HubScene extends Phaser.Scene {
   private keepClear: { x: number; y: number; r: number }[] = [];
   private namedBuildings: { title: string; rect: Phaser.Geom.Rectangle }[] = [];
   private blockedLayer!: Phaser.Tilemaps.TilemapLayer;
+  private boardBubble: Phaser.GameObjects.Text | null = null;
 
   constructor() {
     super(SCENES.hub);
@@ -169,6 +172,10 @@ export class HubScene extends Phaser.Scene {
       this.add.particles(tree.x!, tree.y! - 96, 'snowflake', {
         tint: [0xf2c14e, 0xffffff], lifespan: 900, speed: { min: 4, max: 14 }, scale: { start: 1, end: 0 }, frequency: 220,
       }).setDepth(tree.y! + 1);
+      // the Memory Board stands on the plaza just left of the tree
+      const bx = tree.x! - 58;
+      this.addMemoryBoard(bx, tree.y!);
+      solid(bx - 15, tree.y! - 6, 30, 6);
     }
     // Christmas market: the red stage north of the fountain and the booths on the front lawns
     // (their tiles are already blocked in the map, so these are just the pictures)
@@ -391,13 +398,65 @@ export class HubScene extends Phaser.Scene {
 
     this.scene.launch(SCENES.hud, { hub: this });
     this.scene.bringToTop(SCENES.hud);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.stop(SCENES.hud));
+    this.checkNewPolaroids(900);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.scene.stop(SCENES.hud); this.scene.stop(SCENES.board); });
+  }
+
+  // ---- Memory Board (polaroids, beside the giant tree) -----------------------------------
+
+  /** The cork board on two posts, with a "!" over it while there are polaroids you haven't looked at. */
+  private addMemoryBoard(x: number, y: number): void {
+    this.add.image(x, y - 1, 'shadow').setScale(1.1, 0.75).setDepth(0.6);
+    this.add.image(x, y, BOARD_KEY).setOrigin(0.5, 1).setDepth(y);
+    const bubble = this.add.text(x, y - 42, '!', { fontFamily: 'monospace', fontSize: '9px', color: '#f2c14e', backgroundColor: '#0b1626cc', padding: { x: 2, y: 0 } })
+      .setOrigin(0.5, 1).setDepth(y + 1).setResolution(4).setVisible(false);
+    this.tweens.add({ targets: bubble, y: y - 45, yoyo: true, repeat: -1, duration: 450, ease: 'Sine.easeInOut' });
+    this.boardBubble = bubble;
+    this.refreshBoardBubble();
+    this.keepClear.push({ x: x / 16, y: y / 16, r: 3 });
+    this.portals.push({
+      zone: this.add.zone(x, y - 4, 52, 40), kind: 'board', title: 'Memory Board', info: '', ready: true, priority: -1,
+    });
+  }
+
+  private refreshBoardBubble(): void {
+    this.boardBubble?.setVisible(unseenCount(loadBoard()) > 0);
+  }
+
+  /** Collects any polaroid whose condition is now met (e.g. a game was just cleared) and says so. */
+  private checkNewPolaroids(delay = 0): void {
+    const fresh = refreshBoard(loadBoard());
+    this.refreshBoardBubble();
+    if (!fresh.length) return;
+    const msg = fresh.length === 1
+      ? `New polaroid: "${fresh[0].title}"! See it on the Memory Board by the Christmas tree`
+      : `${fresh.length} new polaroids! See them on the Memory Board by the Christmas tree`;
+    this.time.delayedCall(delay, () => { sfx.good(); this.events.emit('toast', msg); });
+  }
+
+  openBoard(): void {
+    this.talking = true;
+    this.player.setVelocity(0, 0);
+    this.player.anims.stop();
+    this.events.emit('prompt', null);
+    this.scene.launch(SCENES.board, { hub: this });
+    this.scene.bringToTop(SCENES.board);
+  }
+
+  /** Called by the board view when it closes. */
+  closeBoard(): void {
+    this.refreshBoardBubble();
+    this.endTalk(undefined);
   }
 
   /** Called by the HUD when the on-screen prompt is tapped. */
   tryEnter(): void {
     const portal = this.activePortal;
     if (!portal || this.entering || this.talking || portal.kind === 'info') return;
+    if (portal.kind === 'board') {
+      this.openBoard();
+      return;
+    }
     if (portal.kind === 'npc') {
       this.talking = true;
       this.player.setVelocity(0, 0);
@@ -572,6 +631,7 @@ export class HubScene extends Phaser.Scene {
     sfx.fanfare();
     this.events.emit('toast', KIET_STORY.thanks);
     this.events.emit('hunt', {});
+    this.checkNewPolaroids(2400);
   }
 
   /** A building near one of the items still missing, for Kiet's hint (null if none is close). */

@@ -206,6 +206,7 @@ export class HudScene extends Phaser.Scene {
     let text: string;
     if (evt.kind === 'info') text = `${evt.title}\n${evt.info}`;
     else if (evt.kind === 'npc') text = `[E] Talk to ${evt.title}`;
+    else if (evt.kind === 'board') text = `[E] Look at the ${evt.title}`;
     else text = evt.ready ? `[E] Play ${evt.title}` : `${evt.title}: coming soon`;
     this.promptText.setText(text);
     this.promptBg.setSize(Math.max(320, this.promptText.width + 32), this.promptText.height + 18);
