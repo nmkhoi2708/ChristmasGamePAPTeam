@@ -53,7 +53,11 @@ export const ZEREF_STORY = {
       'bro remember those 2am talks after the sessions... you were literally our therapist 💔',
     ],
     banhchung: [tbd('Quan', 'remembers Zeref teaching him how to check a source')],
-    report: [tbd('Chinh', 'needs to know when the snow stops, for "some photos"')],
+    report: [
+      "Quan's forecast? Thanks, Zeref. Now I know when the snow stops.",
+      'I need the light right for... some photos. Nothing big. Probably.',
+      "You always checked on us before tests in Wow Week. It's nice to help you back, even a little.",
+    ],
     robin: [tbd('Nam', 'gets a cover photo for something he will not explain')],
     shades: [
       "Nam's shades? ...Perfect. An MC needs a look.",
