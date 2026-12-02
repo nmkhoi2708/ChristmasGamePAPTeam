@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { HubScene, PromptEvent, TalkEvent } from './HubScene';
+import type { HubScene, HuntEvent, PromptEvent, TalkEvent } from './HubScene';
 import { FONT, SCENES, TITLE_FONT, loadBest } from './keys';
 import { T } from '../gfx/campusTiles';
 import { JIMMY_PORTRAIT } from '../gfx/jimmy';
@@ -18,9 +18,20 @@ import { NAM_PORTRAIT } from '../gfx/nam';
 import { NAM_STORY } from '../story/nam';
 import { LONG_PORTRAIT } from '../gfx/long';
 import { LONG_STORY } from '../story/long';
+import { KIET_PORTRAIT, ITEM_SIZE, itemKey } from '../gfx/kiet';
+import { KIET_STORY } from '../story/kiet';
+import { allFound, foundCount } from '../game/kietHunt';
 
+/** What every NPC's story file provides (Kiet's has more: his hunt lines are handled in hubTalk()). */
+interface Story {
+  name: string;
+  intro: string[];
+  introWithBest?: string;
+  choices: { yes: string; no: string };
+  declined: string;
+}
 /** Who you can talk to on campus: their lines, portrait and which high score they quote. */
-const NPCS: Record<string, { story: typeof JIMMY_STORY | typeof HUY_STORY | typeof CHINH_STORY | typeof DUY_STORY | typeof CHIANH_STORY | typeof DUYD_STORY | typeof NAM_STORY | typeof LONG_STORY; portrait: string; game: string }> = {
+const NPCS: Record<string, { story: Story; portrait: string; game: string }> = {
   jimmy: { story: JIMMY_STORY, portrait: JIMMY_PORTRAIT, game: 'bench-press' },
   huy: { story: HUY_STORY, portrait: HUY_PORTRAIT, game: 'six-seven' },
   chinh: { story: CHINH_STORY, portrait: CHINH_PORTRAIT, game: 'bird-photo' },
@@ -29,6 +40,7 @@ const NPCS: Record<string, { story: typeof JIMMY_STORY | typeof HUY_STORY | type
   duyd: { story: DUYD_STORY, portrait: DUYD_PORTRAIT, game: 'doodle-noel' },
   nam: { story: NAM_STORY, portrait: NAM_PORTRAIT, game: 'aura-farm' },
   long: { story: LONG_STORY, portrait: LONG_PORTRAIT, game: 'hype-night' },
+  kiet: { story: KIET_STORY, portrait: KIET_PORTRAIT, game: 'kiet-hunt' },
 };
 import { sfx } from '../audio/sfx';
 
@@ -54,7 +66,12 @@ export class HudScene extends Phaser.Scene {
     scene: string;
     npc: string;
     openedAt: number;
+    /** Instead of starting a minigame, "yes" runs this (Kiet's hunt). */
+    onYes?: () => void;
   } | null = null;
+  private tracker!: Phaser.GameObjects.Container;
+  private trackerTitle!: Phaser.GameObjects.Text;
+  private trackerSlots: Phaser.GameObjects.Image[] = [];
 
   constructor() {
     super(SCENES.hud);
@@ -106,16 +123,19 @@ export class HudScene extends Phaser.Scene {
       .setAlpha(0);
 
     this.buildMinimap();
+    this.buildTracker();
     this.input.keyboard!.on('keydown-M', () => this.mapLayer.setVisible(!this.mapLayer.visible));
 
     this.hub.events.on('prompt', this.onPrompt, this);
     this.hub.events.on('toast', this.onToast, this);
     this.hub.events.on('talk', this.onTalk, this);
+    this.hub.events.on('hunt', this.onHunt, this);
     const kb = this.input.keyboard!;
     for (const k of ['E', 'SPACE', 'ENTER']) kb.on(`keydown-${k}`, () => this.advanceTalk());
     kb.on('keydown-ESC', () => this.closeTalk());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.hub.events.off('talk', this.onTalk, this);
+      this.hub.events.off('hunt', this.onHunt, this);
       this.hub.events.off('prompt', this.onPrompt, this);
       this.hub.events.off('toast', this.onToast, this);
     });
@@ -193,9 +213,15 @@ export class HudScene extends Phaser.Scene {
     this.prompt.setVisible(false);
     const npc = NPCS[evt.npc] ?? NPCS.jimmy;
     const story = npc.story;
-    const best = loadBest(npc.game);
-    const lines = [...story.intro];
-    if (best > 0) lines.push(story.introWithBest.replace('{best}', String(best)));
+    let lines = [...story.intro];
+    let choiceLabels = story.choices;
+    let onYes: (() => void) | undefined;
+    if (evt.npc === 'kiet') {
+      ({ lines, choices: choiceLabels, onYes } = this.kietTalk());
+    } else {
+      const best = loadBest(npc.game);
+      if (best > 0 && story.introWithBest) lines.push(story.introWithBest.replace('{best}', String(best)));
+    }
 
     const { width, height } = this.scale;
     const bw = Math.min(760, width - 40), bh = 150;
@@ -215,8 +241,8 @@ export class HudScene extends Phaser.Scene {
       return [r, t];
     };
     const choices = this.add.container(152, bh - 48, [
-      ...btn(`[E] ${story.choices.yes}`, 0, () => this.finishTalk(true)),
-      ...btn(`[Esc] ${story.choices.no}`, 186, () => this.closeTalk()),
+      ...btn(`[E] ${choiceLabels.yes}`, 0, () => this.finishTalk(true)),
+      ...btn(`[Esc] ${choiceLabels.no}`, 186, () => this.closeTalk()),
     ]);
     (choices.list[2] as Phaser.GameObjects.Rectangle).setFillStyle(0x9e2a2a);
     choices.setVisible(false);
@@ -224,7 +250,56 @@ export class HudScene extends Phaser.Scene {
     bg.setInteractive().on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => { e.stopPropagation(); this.advanceTalk(true); });
     const box = this.add.container(x0, y0, [bg, frame, face, name, text, more, choices]).setDepth(50);
     box.setData('more', more);
-    this.talk = { box, text, choices, lines, i: 0, shown: 0, scene: evt.scene, npc: evt.npc, openedAt: this.time.now };
+    this.talk = { box, text, choices, lines, i: 0, shown: 0, scene: evt.scene, npc: evt.npc, openedAt: this.time.now, onYes };
+  }
+
+  /** Kiet's lines depend on where his Lost & Found hunt is at. */
+  private kietTalk(): { lines: string[]; choices: { yes: string; no: string }; onYes?: () => void } {
+    const S = KIET_STORY;
+    const h = this.hub.hunt;
+    if (h.status === 'idle') return { lines: [...S.intro], choices: S.choices, onYes: () => this.hub.startHunt() };
+    if (h.status === 'done') {
+      const lines = [...S.done];
+      if (h.completed > 1) lines.splice(1, 0, S.doneWithCount.replace('{count}', String(h.completed)));
+      return { lines, choices: S.doneChoices, onYes: () => this.hub.startHunt() };
+    }
+    if (allFound(h)) return { lines: [...S.allFound], choices: S.allFoundChoices, onYes: () => this.hub.completeHunt() };
+    const place = this.hub.huntHint();
+    return {
+      lines: [
+        S.progress.replace('{n}', String(foundCount(h))).replace('{total}', String(h.items.length)),
+        place ? S.hint.replace('{place}', place) : S.hintAnywhere,
+      ],
+      choices: S.progressChoices,
+    };
+  }
+
+  // ---- Kiet's hunt tracker (top left, under the help text) ------------------------------
+  private buildTracker(): void {
+    this.trackerTitle = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '16px', color: '#f2c14e' }).setShadow(1, 1, '#0b1626', 0, true, true);
+    const bg = this.add.rectangle(-6, -4, 10 * 26 + 10, 58, 0x0b1626, 0.6).setOrigin(0).setStrokeStyle(1, 0xf2c14e, 0.6);
+    this.tracker = this.add.container(16, 84, [bg, this.trackerTitle]);
+    this.refreshTracker();
+  }
+
+  private refreshTracker(found?: string): void {
+    const h = this.hub.hunt;
+    const show = h.status === 'active';
+    this.tracker.setVisible(show);
+    if (!show) return;
+    for (const s of this.trackerSlots) s.destroy();
+    this.trackerSlots = h.items.map((it, i) => {
+      const img = this.add.image(4 + i * 26 + ITEM_SIZE, 34, it.found ? itemKey(it.id) : `${itemKey(it.id)}-dark`).setScale(2);
+      this.tracker.add(img);
+      if (it.id === found) this.tweens.add({ targets: img, scale: 3, yoyo: true, duration: 180, ease: 'Quad.easeOut' });
+      return img;
+    });
+    const n = foundCount(h);
+    this.trackerTitle.setText(allFound(h) ? "Kiet's things: all found! Take them to Kiet" : `Kiet's lost things: ${n}/${h.items.length}`);
+  }
+
+  private onHunt(evt: HuntEvent): void {
+    this.refreshTracker(evt.found);
   }
 
   private typeTalk(dt: number): void {
@@ -270,7 +345,9 @@ export class HudScene extends Phaser.Scene {
   private closeTalk(): void {
     if (!this.talk) return;
     const { story } = NPCS[this.talk.npc] ?? NPCS.jimmy;
+    const keepQuiet = this.talk.npc === 'kiet' && this.hub.hunt.status !== 'idle';
     this.finishTalk(false);
+    if (keepQuiet) return;
     this.onToast(`${story.name}: "${story.declined}"`);
   }
 
@@ -279,6 +356,15 @@ export class HudScene extends Phaser.Scene {
     if (!t) return;
     this.talk = null;
     t.box.destroy();
+    if (play && t.onYes) {
+      t.onYes();
+      this.hub.endTalk(undefined);
+      return;
+    }
+    if (play && !t.onYes && t.npc === 'kiet') {
+      this.hub.endTalk(undefined);
+      return;
+    }
     if (play) sfx.repStart();
     this.hub.endTalk(play ? t.scene : undefined);
   }

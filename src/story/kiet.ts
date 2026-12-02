@@ -1,0 +1,49 @@
+/**
+ * Kiet's lines. PLACEHOLDER: Khoi will write the real story, so edit freely.
+ * Kiet is shy and quiet: short, polite, a bit apologetic. He hides on the riverside walk behind the J dorm.
+ * His "game" is the Lost & Found hunt on the campus map (see game/kietHunt.ts): no timer, you pick his
+ * things up whenever you pass them, even while playing everyone else's games.
+ * Placeholders: {n} found so far, {total} items, {place} a building near a missing item,
+ * {item} the item's name, {count} hunts finished.
+ */
+export const KIET_STORY = {
+  name: 'Kiet',
+
+  /** First meeting. The last line offers the choice. */
+  intro: [
+    '...oh. Hi.',
+    'Sorry. I come out here because it is quiet. The market is a lot.',
+    'My bag was open the whole way across campus. All my Christmas stuff fell out somewhere.',
+    'I really do not want to go ask people if they have seen it... Could you keep an eye out? No rush. Just whenever you are walking around.',
+  ],
+  choices: { yes: 'I will look', no: 'Later' },
+  declined: 'Oh. Okay. No worries.',
+  started: "Kiet's things are scattered around VinUni. Keep an eye out!",
+
+  /** While the hunt is on. */
+  progress: 'You found {n} of {total} so far. Thank you...',
+  hint: 'I think I walked past the {place}. Maybe something fell out there.',
+  hintAnywhere: 'I took the long way round. It could be anywhere, sorry.',
+  progressChoices: { yes: 'On it', no: 'Bye' },
+
+  /** Picked up on campus. */
+  found: "Found Kiet's {item}! ({n}/{total})",
+  allFoundToast: "That's everything! Take it back to Kiet.",
+
+  /** Coming back with everything. */
+  allFound: [
+    'Wait. You found all of it?',
+    'Even the earbuds. I was not surviving the market without those.',
+    'Thank you. Really.',
+  ],
+  allFoundChoices: { yes: 'Hand it over', no: 'Not yet' },
+  thanks: 'Kiet got all his things back!',
+
+  /** After the hunt is finished: you can help him again with new hiding spots. */
+  done: [
+    'Hey. Thanks again for earlier.',
+    '...I may have tripped on the way back. It all fell out again.',
+  ],
+  doneWithCount: 'That would be {count} times you have saved me. Sorry. And thank you.',
+  doneChoices: { yes: 'Help again', no: 'Bye' },
+};

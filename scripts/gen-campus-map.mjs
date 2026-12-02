@@ -498,6 +498,28 @@ if (lake) {
   point('huy', 'npc', lake.x + 0.5, lake.y + 2, [str('scene', 'SixSeven'), str('title', 'Huy'), str('npc', 'huy')]);
   for (const [x, y] of [[lake.x, lake.y + 1], [lake.x + 1, lake.y + 1], [lake.x, lake.y + 2]]) if (!isFence(x, y)) { deco[idx(x, y)] = 0; blocked[idx(x, y)] = 0; }
 } else console.warn('no lakeside spot for Huy');
+
+// Kiet (the introvert) hides in the quietest corner of campus: the lawn tile beside a path that is furthest
+// from every market booth, the stage, the fountain and the other NPCs (it lands on the riverside walk in the
+// far top-right, behind the J dorm). A bench sits next to him.
+// He runs the Lost & Found hunt (no minigame scene: the hunt happens on the campus map itself).
+{
+  const taken = objects.filter((o) => o.type === 'npc').map((o) => [o.x / T, o.y / T]);
+  const noisy = [...booths.map((b) => [b.x + 1.5, b.y + 1]), [STAGE.x + STAGE.w / 2, STAGE.y + STAGE.h / 2], [fountain.x, fountain.y], ...taken];
+  let best = null;
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+    const ok = (a, b) => isFree(a, b) && getS(a, b) === S.LAWN && !deco[idx(a, b)] && !isFence(a, b) && insideCampus(a, b) && !nearBuilding(a, b, 1);
+    // Kiet on (x, y), the bench on (x + 1, y), a path right below both so you can walk up to him
+    if (!ok(x, y) || !ok(x + 1, y) || !walk(x, y + 1) || !walk(x + 1, y + 1)) continue;
+    const quiet = Math.min(...noisy.map(([a, b]) => Math.hypot(a - x, b - y)));
+    if (!best || quiet > best.quiet) best = { x, y, quiet };
+  }
+  if (best) {
+    deco[idx(best.x + 1, best.y)] = gid(TILE.BENCH); blocked[idx(best.x + 1, best.y)] = gid(TILE.BLOCK);
+    point('kiet', 'npc', best.x + 0.5, best.y + 1, [str('scene', 'KietHunt'), str('title', 'Kiet'), str('npc', 'kiet')]);
+    console.log(`Kiet at ${best.x},${best.y} (${best.quiet.toFixed(1)} tiles from the nearest booth/NPC)`);
+  } else console.warn('no quiet spot for Kiet');
+}
 // Snowmen on a few lawns beside busy paths
 let placed = 0; seed = 99;
 const snowmen = [];

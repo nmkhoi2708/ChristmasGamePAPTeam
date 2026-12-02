@@ -51,6 +51,10 @@ export interface Look {
   stoic?: boolean;
   /** Small two-colour print on the left sleeve (e.g. a cloud motif): [main, accent]. */
   sleevePrint?: [string, string];
+  /** Horizontal stripes on the shirt (and short sleeves): [stripe, stripe shade]. */
+  stripes?: [string, string];
+  /** Crossbody bag strap running from the right shoulder down to the left hip. */
+  sling?: string;
 }
 
 export const CHIBI_W = 24;
@@ -118,6 +122,12 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       set(x, y, c);
     }
   }
+  if (look.stripes) {
+    for (let y = 18; y <= 24; y += 2) for (let x = tx; x < tx + tw; x++) {
+      if (!g[y][x]) continue;
+      set(x, y, x >= tx + tw - 3 ? look.stripes[1] : look.stripes[0]);
+    }
+  }
   if (look.openJacket && dir !== 'up') {
     const { tee: [tb2, ts2], lining, print: [p1, p2] } = look.openJacket;
     if (dir === 'down') {
@@ -168,6 +178,11 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     if (dir === 'down') { rect(tx, 17, 2, 7, look.straps); rect(tx + tw - 2, 17, 2, 7, look.straps); }
     else rect(tx + 1, 17, 2, 7, look.straps);
   }
+  if (look.sling && dir === 'down') {
+    for (let i = 0; i < 8; i++) set(8 + i, 17 + Math.floor(i * 0.85), look.sling);
+  } else if (look.sling && dir === 'side') {
+    for (let i = 0; i < 7; i++) set(tx + 2 + i, 17 + i, look.sling);
+  }
   if (look.camera && dir === 'down' && pose !== 'shoot') {
     const { body: [cb, cs], lens, strap } = look.camera;
     for (const [x, y] of [[9, 17], [9, 18], [10, 19], [14, 17], [14, 18], [13, 19]]) set(x, y, strap);
@@ -185,7 +200,8 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
   void skL;
   const arm = (x: number, y: number, shade: boolean) => {
     for (let j = 0; j < armLen; j++) {
-      const c = j < sleeveLen ? (shade ? ss : sb) : shade ? skS : skB;
+      let c = j < sleeveLen ? (shade ? ss : sb) : shade ? skS : skB;
+      if (look.stripes && j < sleeveLen && (y + j) % 2 === 0) c = look.stripes[shade ? 1 : 0];
       rect(x, y + j, 2, 1, c);
     }
   };
@@ -497,6 +513,25 @@ export const LOOKS = {
     eyes: '#2b1b3d',
     stoic: true,
     openJacket: { tee: ['#f6f6fa', '#d6dae4'], lining: '#cdb676', print: ['#f6f6fa', '#f6f6fa'] },
+  },
+  kiet: {
+    // from Khoi's photo: black cap, big friendly smile, white tee with thin navy stripes, black crossbody
+    // bag strap, navy shorts, black socks and black-and-white trainers
+    skin: ['#ffdcbc', '#f2bf98', '#d0946c'],
+    hair: ['#45424f', '#1c1b24', '#0e0d14'],
+    hairStyle: 'messy',
+    top: ['#ffffff', '#f2f3f8', '#c9cfdc'],
+    sleeves: 'short',
+    legs: ['#34508a', '#243a68'],
+    shoes: ['#2b2b38', '#f4f4f8'],
+    eyes: '#2b1b3d',
+    grin: true,
+    shorts: true,
+    socks: '#15141c',
+    stripes: ['#2c3a6e', '#1d2752'],
+    sling: '#15141c',
+    // the cap is black in the photo; a touch of blue keeps it from melting into his hair
+    cap: { color: ['#5a6284', '#363c58', '#22263a'], brim: '#1a1d2e' },
   },
   long: {
     // from Khoi's photo: short black hair, black rectangular glasses, round face with a calm little smile,

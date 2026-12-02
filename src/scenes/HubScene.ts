@@ -3,7 +3,7 @@ import { OVERWORLD_SCALE, Player } from '../objects/Player';
 import { CAMPUS_TILES_KEY } from '../gfx/campusTiles';
 import { buildingTexture } from '../gfx/buildings';
 import { GATE } from '../gfx/campusProps';
-import { SCENES } from './keys';
+import { SCENES, saveBest } from './keys';
 import { makeCanvasTexture } from '../gfx/pixels';
 import { JIMMY_KEY } from '../gfx/jimmy';
 import { HUY_KEY } from '../gfx/huy';
@@ -13,6 +13,18 @@ import { CHIANH_KEY } from '../gfx/chianh';
 import { DUYD_KEY } from '../gfx/duyd';
 import { NAM_KEY } from '../gfx/nam';
 import { LONG_KEY } from '../gfx/long';
+import { KIET_KEY, itemKey } from '../gfx/kiet';
+import { sfx } from '../audio/sfx';
+import { KIET_STORY } from '../story/kiet';
+import {
+  HUNT_ITEMS, type HuntState, allFound, foundCount, itemDef, loadHunt, newHunt, pickSpots, saveHunt,
+} from '../game/kietHunt';
+
+const NPC_KEYS: Record<string, string> = {
+  jimmy: JIMMY_KEY, huy: HUY_KEY, chinh: CHINH_KEY, duy: DUY_KEY, chianh: CHIANH_KEY, duyd: DUYD_KEY, nam: NAM_KEY, long: LONG_KEY, kiet: KIET_KEY,
+};
+/** How close (px, feet to item) you have to walk to pick up one of Kiet's things. */
+const PICKUP = 11;
 
 const ZOOM = 2;
 /** How close (px) you must be to any side of a building to see its description. */
@@ -37,6 +49,8 @@ interface Portal {
 
 export type PromptEvent = { kind: 'game' | 'info' | 'npc'; title: string; info: string; ready: boolean } | null;
 export type TalkEvent = { npc: string; scene: string };
+/** Emitted whenever Kiet's hunt changes; `found` is set when an item was just picked up. */
+export type HuntEvent = { found?: string };
 
 export interface MinimapData {
   width: number;
@@ -64,6 +78,13 @@ export class HubScene extends Phaser.Scene {
   private playerShadow!: Phaser.GameObjects.Image;
   /** True while a dialogue box is open; the HUD drives the conversation. */
   talking = false;
+  /** Kiet's Lost & Found hunt (saved in localStorage, lives across minigames). */
+  hunt: HuntState = loadHunt();
+  private huntSprites = new Map<string, Phaser.GameObjects.Image>();
+  private spawnTile = { x: 0, y: 0 };
+  private keepClear: { x: number; y: number; r: number }[] = [];
+  private namedBuildings: { title: string; rect: Phaser.Geom.Rectangle }[] = [];
+  private blockedLayer!: Phaser.Tilemaps.TilemapLayer;
 
   constructor() {
     super(SCENES.hub);
@@ -76,6 +97,9 @@ export class HubScene extends Phaser.Scene {
     this.entering = false;
     this.talking = false;
     this.prints = [];
+    this.huntSprites = new Map();
+    this.keepClear = [];
+    this.hunt = loadHunt();
     if (!this.textures.exists('footprint')) {
       // a boot print: 3 px across, 5 px long (sole + heel), pressed-snow blue
       makeCanvasTexture(this, 'footprint', 3, 5, (c) => {
@@ -90,6 +114,7 @@ export class HubScene extends Phaser.Scene {
     map.createLayer('decor', tiles, 0, 0)!.setDepth(1);
     const blocked = map.createLayer('blocked', tiles, 0, 0)!.setVisible(false);
     blocked.setCollisionByProperty({ collides: true });
+    this.blockedLayer = blocked;
 
     const objects = map.getObjectLayer('objects')!.objects;
     const byName = (n: string) => objects.find((o) => o.name === n);
@@ -155,7 +180,7 @@ export class HubScene extends Phaser.Scene {
       // `lift` stands someone up on a raised floor (Long on the stage), drawn just over it
       const lift = Number(prop(o, 'lift') ?? 0);
       this.add.image(o.x!, o.y! - 1 - lift, 'shadow').setScale(0.75).setDepth(lift ? o.y! + 0.4 : 0.6);
-      const sprite = this.add.sprite(o.x!, o.y! - lift, npc === 'long' ? LONG_KEY : npc === 'huy' ? HUY_KEY : npc === 'chinh' ? CHINH_KEY : npc === 'duy' ? DUY_KEY : npc === 'chianh' ? CHIANH_KEY : npc === 'duyd' ? DUYD_KEY : npc === 'nam' ? NAM_KEY : JIMMY_KEY, 0).setOrigin(0.5, 1).setScale(OVERWORLD_SCALE).setDepth(o.y! + (lift ? 0.5 : 0));
+      const sprite = this.add.sprite(o.x!, o.y! - lift, NPC_KEYS[npc] ?? JIMMY_KEY, 0).setOrigin(0.5, 1).setScale(OVERWORLD_SCALE).setDepth(o.y! + (lift ? 0.5 : 0));
       this.tweens.add({ targets: sprite, scaleY: OVERWORLD_SCALE * 1.04, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.easeInOut' });
       if (npc === 'huy') {
         // every couple of seconds: a quick "6 7" hand scale
@@ -201,6 +226,23 @@ export class HubScene extends Phaser.Scene {
             }
           },
         });
+      } else if (npc === 'kiet') {
+        // shy: glances left and right now and then (checking nobody is coming), and a little "..." or a "!" when
+        // you have found everything and should bring it back
+        this.time.addEvent({
+          delay: 3800, loop: true,
+          callback: () => { sprite.setFrame(1); this.time.delayedCall(700, () => sprite.setFrame(2)); this.time.delayedCall(1400, () => sprite.setFrame(0)); },
+        });
+        const bubble = this.add.text(o.x!, o.y! - 22, '', { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', backgroundColor: '#0b1626cc', padding: { x: 1, y: 0 } })
+          .setOrigin(0.5, 1).setDepth(o.y! + 1).setResolution(4).setAlpha(0);
+        this.time.addEvent({
+          delay: 2600, loop: true,
+          callback: () => {
+            const ready = this.hunt.status === 'active' && allFound(this.hunt);
+            bubble.setText(ready ? '!' : this.hunt.status === 'active' ? '?' : '...').setColor(ready ? '#f2c14e' : '#ffffff');
+            this.tweens.add({ targets: bubble, alpha: 1, yoyo: true, hold: ready ? 1600 : 900, duration: 200 });
+          },
+        });
       } else if (npc === 'nam') {
         // a faint purple aura breathing behind him, and every few seconds the shades go on and glint
         const glow = this.add.image(o.x!, o.y! - 14, 'aura-glow').setTint(0xb07af5).setBlendMode(Phaser.BlendModes.ADD).setScale(0.75).setAlpha(0.35).setDepth(o.y! - 0.5);
@@ -217,6 +259,7 @@ export class HubScene extends Phaser.Scene {
         });
       }
       solid(o.x! - 5, o.y! - 5, 10, 5);
+      this.keepClear.push({ x: o.x! / 16, y: o.y! / 16, r: npc === 'kiet' ? 12 : 5 });
       const zone = this.add.zone(o.x!, o.y!, 56, 48);
       this.portals.push({
         zone, kind: 'npc', npc, scene: prop(o, 'scene') as string | undefined,
@@ -243,6 +286,7 @@ export class HubScene extends Phaser.Scene {
     }
     // Every named building also shows its description when you are close to any of its sides
     for (const o of objects.filter((o) => o.type === 'building' && String(prop(o, 'title') ?? ''))) {
+      this.namedBuildings.push({ title: String(prop(o, 'title')), rect: new Phaser.Geom.Rectangle(o.x! / 16, o.y! / 16, o.width! / 16, o.height! / 16) });
       const n = NEAR_BUILDING;
       const zone = this.add.zone(o.x! + o.width! / 2, o.y! + o.height! / 2, o.width! + n * 2, o.height! + n * 2);
       this.portals.push({
@@ -258,6 +302,10 @@ export class HubScene extends Phaser.Scene {
 
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     const spawn = objects.find((o) => o.type === 'spawn')!;
+    this.spawnTile = { x: Math.floor(spawn.x! / 16), y: Math.floor((spawn.y! - 1) / 16) };
+    this.keepClear.push({ ...this.spawnTile, r: 8 });
+    for (const o of objects.filter((o) => o.type === 'landmark' || o.type === 'snowman')) this.keepClear.push({ x: o.x! / 16, y: o.y! / 16, r: o.type === 'snowman' ? 2 : 6 });
+    this.spawnHuntItems();
     const returning = this.registry.get('hubReturnPoint') as { x: number; y: number } | undefined;
     this.player = new Player(this, returning?.x ?? spawn.x!, returning?.y ?? spawn.y!);
     this.playerShadow = this.add.image(this.player.x, this.player.y, 'shadow').setScale(0.75).setDepth(0.6);
@@ -338,6 +386,7 @@ export class HubScene extends Phaser.Scene {
     this.player.setDepth(this.player.y);
     this.playerShadow.setPosition(this.player.x, this.player.y - 1);
     this.leaveFootprints();
+    this.checkPickups();
 
     // See-through buildings when you walk behind them
     const pb = this.player.getBounds();
@@ -363,6 +412,123 @@ export class HubScene extends Phaser.Scene {
       const evt: PromptEvent = hit ? { kind: hit.kind, title: hit.title, info: hit.info, ready: hit.ready } : null;
       this.events.emit('prompt', evt);
     }
+  }
+
+  // ---- Kiet's Lost & Found ------------------------------------------------------------
+
+  /**
+   * Hiding spots: snowy lawn tiles you can actually walk to from the gate, tucked next to something
+   * (a tree, shrub, booth, bench, fence or wall), and not right on top of an NPC, landmark or the spawn.
+   */
+  private huntCandidates(): { x: number; y: number }[] {
+    const W = this.ground.layer.width, H = this.ground.layer.height;
+    const open = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && !this.blockedLayer.getTileAt(x, y);
+    const seen = new Uint8Array(W * H);
+    const queue = [this.spawnTile];
+    seen[this.spawnTile.y * W + this.spawnTile.x] = 1;
+    const out: { x: number; y: number }[] = [];
+    while (queue.length) {
+      const { x, y } = queue.pop()!;
+      const g = this.ground.getTileAt(x, y)?.index ?? 0;
+      let cover = false;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && !open(x + i, y + j)) cover = true;
+      if (g >= 1 && g <= 4 && cover && this.keepClear.every((k) => Math.hypot(k.x - x - 0.5, k.y - y - 0.5) > k.r)) out.push({ x, y });
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (!open(nx, ny) || seen[ny * W + nx]) continue;
+        seen[ny * W + nx] = 1;
+        queue.push({ x: nx, y: ny });
+      }
+    }
+    return out;
+  }
+
+  /** Draws every item still out there. Also re-hides any item whose saved tile is no longer reachable (map changed). */
+  private spawnHuntItems(): void {
+    for (const img of this.huntSprites.values()) img.destroy();
+    this.huntSprites.clear();
+    if (this.hunt.status !== 'active') return;
+    const lost = this.hunt.items.filter((i) => !i.found);
+    if (lost.some((i) => this.blockedLayer.getTileAt(i.tx, i.ty))) {
+      const free = this.huntCandidates().filter((c) => !this.hunt.items.some((i) => i.tx === c.x && i.ty === c.y));
+      const spots = pickSpots(free, lost.length);
+      lost.forEach((i, k) => { if (this.blockedLayer.getTileAt(i.tx, i.ty) && spots[k]) { i.tx = spots[k].x; i.ty = spots[k].y; } });
+      saveHunt(this.hunt);
+    }
+    for (const it of lost) {
+      const x = it.tx * 16 + 8, y = it.ty * 16 + 13;
+      const shadow = this.add.image(x, y - 1, 'shadow').setScale(0.45).setAlpha(0.8).setDepth(0.6);
+      const img = this.add.image(x, y, itemKey(it.id)).setOrigin(0.5, 1).setScale(0.75).setDepth(y);
+      img.once(Phaser.GameObjects.Events.DESTROY, () => shadow.destroy());
+      this.tweens.add({ targets: img, y: y - 1.5, yoyo: true, repeat: -1, duration: 900 + Math.random() * 300, ease: 'Sine.easeInOut' });
+      // a twinkle now and then, so a sharp eye can spot it from a distance
+      this.time.addEvent({
+        delay: 2200 + Math.random() * 1600, loop: true,
+        callback: () => {
+          if (!img.active) return;
+          const s = this.add.image(x + Phaser.Math.Between(-3, 3), y - 9, 'aura-spark').setTint(0xfff3b0).setDepth(y + 1).setScale(0.6);
+          this.tweens.add({ targets: s, scale: 1.6, alpha: 0, angle: 45, duration: 600, onComplete: () => s.destroy() });
+        },
+      });
+      this.huntSprites.set(it.id, img);
+    }
+  }
+
+  private checkPickups(): void {
+    if (this.hunt.status !== 'active' || !this.huntSprites.size) return;
+    const px = this.player.x, py = this.player.y - 3;
+    for (const [id, img] of this.huntSprites) {
+      if (Phaser.Math.Distance.Between(px, py, img.x, img.y - 4) > PICKUP) continue;
+      this.huntSprites.delete(id);
+      const item = this.hunt.items.find((i) => i.id === id)!;
+      item.found = true;
+      saveHunt(this.hunt);
+      this.tweens.killTweensOf(img);
+      this.tweens.add({ targets: img, y: img.y - 14, scale: 1.2, alpha: 0, duration: 500, ease: 'Quad.easeOut', onComplete: () => img.destroy() });
+      const n = foundCount(this.hunt), total = this.hunt.items.length;
+      sfx.dashCoin(n);
+      this.events.emit('toast', KIET_STORY.found.replace('{item}', itemDef(id).name).replace('{n}', String(n)).replace('{total}', String(total)));
+      if (allFound(this.hunt)) {
+        sfx.good();
+        this.time.delayedCall(2300, () => this.events.emit('toast', KIET_STORY.allFoundToast));
+      }
+      this.events.emit('hunt', { found: id });
+    }
+  }
+
+  /** Kiet asked for help (or for help again): hide everything in new random spots around campus. */
+  startHunt(): void {
+    const spots = pickSpots(this.huntCandidates(), HUNT_ITEMS.length);
+    this.hunt = newHunt(this.hunt, spots);
+    saveHunt(this.hunt);
+    this.spawnHuntItems();
+    this.events.emit('toast', KIET_STORY.started);
+    this.events.emit('hunt', {});
+  }
+
+  /** Everything handed back to Kiet. */
+  completeHunt(): void {
+    this.hunt.status = 'done';
+    this.hunt.completed++;
+    saveHunt(this.hunt);
+    saveBest('kiet-hunt', this.hunt.completed);
+    sfx.fanfare();
+    this.events.emit('toast', KIET_STORY.thanks);
+    this.events.emit('hunt', {});
+  }
+
+  /** A building near one of the items still missing, for Kiet's hint (null if none is close). */
+  huntHint(): string | null {
+    const lost = this.hunt.items.filter((i) => !i.found);
+    if (!lost.length) return null;
+    const it = lost[Math.floor(Math.random() * lost.length)];
+    let best: { title: string; d: number } | null = null;
+    for (const b of this.namedBuildings) {
+      const r = b.rect;
+      const d = Math.hypot(Math.max(r.x - it.tx, 0, it.tx - r.right), Math.max(r.y - it.ty, 0, it.ty - r.bottom));
+      if (!best || d < best.d) best = { title: b.title, d };
+    }
+    return best && best.d < 14 ? best.title : null;
   }
 
   /** Stamps a trail of footprints while walking on snowy lawn; old prints fade away. */
