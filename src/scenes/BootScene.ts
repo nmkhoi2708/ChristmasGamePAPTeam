@@ -6,6 +6,7 @@ import { generateJimmy } from '../gfx/jimmy';
 import { generateHuy } from '../gfx/huy';
 import { generateChinh } from '../gfx/chinh';
 import { generateDuy } from '../gfx/duy';
+import { generateChiAnh } from '../gfx/chianh';
 import { SCENES } from './keys';
 
 export class BootScene extends Phaser.Scene {
@@ -27,6 +28,7 @@ export class BootScene extends Phaser.Scene {
     generateHuy(this);
     generateChinh(this);
     generateDuy(this);
+    generateChiAnh(this);
     this.scene.start(SCENES.hub);
   }
 }

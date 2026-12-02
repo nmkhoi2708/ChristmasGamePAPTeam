@@ -6,6 +6,7 @@ export const SCENES = {
   sixSeven: 'SixSeven',
   birdPhoto: 'BirdPhoto',
   snowmanDash: 'SnowmanDash',
+  giftDrop: 'GiftDrop',
 } as const;
 
 /** Best scores live in localStorage for now; swap for a real leaderboard later. */

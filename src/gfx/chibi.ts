@@ -39,6 +39,10 @@ export interface Look {
   cap?: { color: [string, string, string]; brim: string };
   /** Open jacket (look.top) over a tee with a two-colour chest print (e.g. VIN in red, UNI in white). */
   openJacket?: { tee: [string, string]; lining: string; print: [string, string] };
+  /** Shorts: look.legs is the shorts colour and bare skin shows below the knee. */
+  shorts?: boolean;
+  /** Socks colour (shown above the shoes, with shorts). */
+  socks?: string;
 }
 
 export const CHIBI_W = 24;
@@ -79,6 +83,10 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
   const legAt = (x: number, lift: number) => {
     rect(x, 25 - lift, 3, 4, leg);
     set(x + 2, 25 - lift, legShade); set(x + 2, 26 - lift, legShade); set(x + 2, 27 - lift, legShade);
+    if (look.shorts) {
+      rect(x, 27 - lift, 3, 2, look.skin[1]); set(x + 2, 27 - lift, look.skin[2]);
+      if (look.socks) rect(x, 28 - lift, 3, 1, look.socks);
+    }
     rect(x - (dir === 'side' ? 0 : 0), 29 - lift, dir === 'side' ? 4 : 3, 2, shoe);
     set(x + (dir === 'side' ? 3 : 2), 30 - lift, shoeShade);
   };
@@ -406,5 +414,18 @@ export const LOOKS = {
     tongue: true,
     cap: { color: ['#4a4856', '#26252e', '#15141c'], brim: '#1c1b22' },
     openJacket: { tee: ['#1f2440', '#161a30'], lining: '#e8ecf4', print: ['#e8433a', '#f4f4f8'] },
+  },
+  chianh: {
+    // from Khoi's photo: thick fluffy black hair, calm look, navy tee, black shorts, white socks + white crocs
+    skin: ['#ffdcbc', '#f2bf98', '#d0946c'],
+    hair: ['#4a4450', '#211c24', '#110d14'],
+    hairStyle: 'messy',
+    top: ['#3f4f7e', '#283660', '#1a2444'],
+    sleeves: 'short',
+    legs: ['#26252e', '#15141c'],
+    shoes: ['#f6f6fa', '#c3c8d6'],
+    eyes: '#2b1b3d',
+    shorts: true,
+    socks: '#ffffff',
   },
 } satisfies Record<string, Look>;

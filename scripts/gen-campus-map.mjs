@@ -397,6 +397,18 @@ if (A?.door) {
   } else console.warn('no free tile next to the A Building door for Chinh');
 }
 
+// Chi Anh stands just beside the T Building (new dormitory) door and runs the gift drop rope puzzle.
+const Tb = buildings.find((b) => b.key === 'T');
+if (Tb?.door) {
+  const { x: dx, y: dy } = Tb.door;
+  const spot = [[dx + 2, dy], [dx - 2, dy], [dx + 2, dy + 1], [dx - 2, dy + 1], [dx + 1, dy + 1], [dx, dy + 2]]
+    .find(([x, y]) => isFree(x, y) && (walk(x, y) || getS(x, y) === S.LAWN) && !deco[idx(x, y)]);
+  if (spot) {
+    const [x, y] = spot;
+    point('chianh', 'npc', x + 0.5, y + 1, [str('scene', 'GiftDrop'), str('title', 'Chi Anh'), str('npc', 'chianh')]);
+  } else console.warn('no free tile next to the T Building door for Chi Anh');
+}
+
 // Duy stands at the stadium entrance, beside the path into the running track, and runs Snowman Dash.
 {
   const spot = [[stX + 1, stTop + 1], [stX - 1, stTop + 1], [stX + 1, stTop + 2], [stX - 1, stTop + 2], [stX + 2, stTop + 1], [stX - 2, stTop + 1]]
