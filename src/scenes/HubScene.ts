@@ -15,6 +15,7 @@ import { NAM_KEY } from '../gfx/nam';
 import { LONG_KEY } from '../gfx/long';
 import { KIET_KEY, itemKey } from '../gfx/kiet';
 import { BACH_KEY } from '../gfx/bach';
+import { CHAU_KEY, CHAU_PROPS } from '../gfx/chau';
 import { sfx } from '../audio/sfx';
 import { KIET_STORY } from '../story/kiet';
 import {
@@ -22,7 +23,7 @@ import {
 } from '../game/kietHunt';
 
 const NPC_KEYS: Record<string, string> = {
-  jimmy: JIMMY_KEY, huy: HUY_KEY, chinh: CHINH_KEY, duy: DUY_KEY, chianh: CHIANH_KEY, duyd: DUYD_KEY, nam: NAM_KEY, long: LONG_KEY, kiet: KIET_KEY, bach: BACH_KEY,
+  jimmy: JIMMY_KEY, huy: HUY_KEY, chinh: CHINH_KEY, duy: DUY_KEY, chianh: CHIANH_KEY, duyd: DUYD_KEY, nam: NAM_KEY, long: LONG_KEY, kiet: KIET_KEY, bach: BACH_KEY, chau: CHAU_KEY,
 };
 /** How close (px, feet to item) you have to walk to pick up one of Kiet's things. */
 const PICKUP = 11;
@@ -242,6 +243,20 @@ export class HubScene extends Phaser.Scene {
             const ready = this.hunt.status === 'active' && allFound(this.hunt);
             bubble.setText(ready ? '!' : this.hunt.status === 'active' ? '?' : '...').setColor(ready ? '#f2c14e' : '#ffffff');
             this.tweens.add({ targets: bubble, alpha: 1, yoyo: true, hold: ready ? 1600 : 900, duration: 200 });
+          },
+        });
+      } else if (npc === 'chau') {
+        // her suitcase and a signpost of Christmas destinations on the tile beside her (blocked in the map);
+        // every few seconds she looks off into the distance, like in her photo, and a paper plane drifts away
+        this.add.image(o.x! + 15, o.y! + 1, CHAU_PROPS).setOrigin(0.5, 1).setDepth(o.y! - 0.1);
+        this.time.addEvent({
+          delay: 3600, loop: true,
+          callback: () => {
+            sprite.setFrame(1);
+            const plane = this.add.text(o.x! - 4, o.y! - 26, '✈', { fontFamily: 'monospace', fontSize: '9px', color: '#ffffff' })
+              .setOrigin(0.5).setDepth(o.y! + 1).setResolution(4);
+            this.tweens.add({ targets: plane, x: plane.x - 26, y: plane.y - 16, alpha: 0, duration: 1500, ease: 'Sine.easeOut', onComplete: () => plane.destroy() });
+            this.time.delayedCall(1500, () => sprite.setFrame(0));
           },
         });
       } else if (npc === 'bach') {

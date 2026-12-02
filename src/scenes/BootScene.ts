@@ -13,6 +13,7 @@ import { generateLong } from '../gfx/long';
 import { generateMarket } from '../gfx/market';
 import { generateKiet } from '../gfx/kiet';
 import { generateBach } from '../gfx/bach';
+import { generateChau } from '../gfx/chau';
 import { SCENES } from './keys';
 
 export class BootScene extends Phaser.Scene {
@@ -42,6 +43,7 @@ export class BootScene extends Phaser.Scene {
     generateMarket(this);
     generateKiet(this);
     generateBach(this);
+    generateChau(this);
     this.scene.start(SCENES.hub);
   }
 }

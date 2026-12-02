@@ -14,7 +14,7 @@ export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms' | 'sixA' | 'si
 export interface Look {
   skin: [string, string, string]; // light, base, shade
   hair: [string, string, string];
-  hairStyle: 'spiky' | 'santaHat' | 'messy';
+  hairStyle: 'spiky' | 'santaHat' | 'messy' | 'long';
   top: [string, string, string]; // shirt / coat
   sleeves: 'long' | 'short';
   legs: [string, string];
@@ -54,6 +54,8 @@ export interface Look {
   sleevePrint?: [string, string];
   /** Horizontal stripes on the shirt (and short sleeves): [stripe, stripe shade]. */
   stripes?: [string, string];
+  /** Rows from one stripe to the next (default 2: stripe, gap, stripe...). */
+  stripeGap?: number;
   /** Crossbody bag strap running from the right shoulder down to the left hip. */
   sling?: string;
   /** School tie down the chest: [stripe, stripe 2]. */
@@ -62,6 +64,8 @@ export interface Look {
   cuffs?: string;
   /** Confident little one-sided smirk instead of the open smile. */
   smirk?: boolean;
+  /** A single drawstring cord hanging down the chest from the neckline. */
+  cord?: string;
 }
 
 export const CHIBI_W = 24;
@@ -95,6 +99,19 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, c);
   };
   const step = pose === 'stepA' ? 1 : pose === 'stepB' ? -1 : 0;
+
+  // ---- long hair, behind everything: falls past the shoulders, framing the body ------
+  if (look.hairStyle === 'long' && dir !== 'up') {
+    const [, hb, hs] = look.hair;
+    if (dir === 'down') {
+      for (let y = 12; y <= 23; y++) {
+        const inset = y >= 22 ? 1 + (y - 22) : 0; // the ends taper a little
+        for (let x = 2 + inset; x <= 21 - inset; x++) set(x, y, x > 15 ? hs : hb);
+      }
+    } else {
+      for (let y = 10; y <= 23; y++) for (let x = 3 + (y >= 22 ? 1 : 0); x <= 10; x++) set(x, y, x < 5 ? hs : hb);
+    }
+  }
 
   // ---- legs + shoes ---------------------------------------------------------------
   const [leg, legShade] = look.legs;
@@ -130,7 +147,7 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     }
   }
   if (look.stripes) {
-    for (let y = 18; y <= 24; y += 2) for (let x = tx; x < tx + tw; x++) {
+    for (let y = 18; y <= 24; y += look.stripeGap ?? 2) for (let x = tx; x < tx + tw; x++) {
       if (!g[y][x]) continue;
       set(x, y, x >= tx + tw - 3 ? look.stripes[1] : look.stripes[0]);
     }
@@ -191,6 +208,9 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     }
     rect(11, 24, 2, 1, t1);
   }
+  if (look.cord && dir === 'down') {
+    rect(12, 17, 1, 6, look.cord); set(12, 23, look.cord); set(13, 23, look.cord);
+  }
   if (look.straps && dir !== 'up') {
     if (dir === 'down') { rect(tx, 17, 2, 7, look.straps); rect(tx + tw - 2, 17, 2, 7, look.straps); }
     else rect(tx + 1, 17, 2, 7, look.straps);
@@ -218,7 +238,7 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
   const arm = (x: number, y: number, shade: boolean) => {
     for (let j = 0; j < armLen; j++) {
       let c = j < sleeveLen ? (shade ? ss : sb) : shade ? skS : skB;
-      if (look.stripes && j < sleeveLen && (y + j) % 2 === 0) c = look.stripes[shade ? 1 : 0];
+      if (look.stripes && j < sleeveLen && (y + j - 18) % (look.stripeGap ?? 2) === 0) c = look.stripes[shade ? 1 : 0];
       if (look.cuffs && j === sleeveLen - 1) c = look.cuffs;
       rect(x, y + j, 2, 1, c);
     }
@@ -291,7 +311,9 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       if (dir === 'up') hair = y < 16;
       else if (dir === 'side') hair = y < 7 || x < 9 || (x < 12 && y < 10);
       else hair = y < 7 || ((x < 5 || x > 18) && y < 12) || (look.hairStyle === 'spiky' && y === 7 && (x === 7 || x === 10 || x === 15))
-        || (look.hairStyle === 'messy' && ((y === 7 && x > 4 && x < 19 && x !== 8 && x !== 13) || (y === 8 && (x === 6 || x === 11 || x === 16)) || ((x < 6 || x > 17) && y < 13)));
+        || (look.hairStyle === 'messy' && ((y === 7 && x > 4 && x < 19 && x !== 8 && x !== 13) || (y === 8 && (x === 6 || x === 11 || x === 16)) || ((x < 6 || x > 17) && y < 13)))
+        || (look.hairStyle === 'long' && (((x < 6 || x > 17) && y < 19) || (y === 7 && x > 3 && x < 20 && x !== 12) || (y === 8 && (x < 9 || x > 16))));
+      if (look.hairStyle === 'long' && dir === 'side') hair = hair || x < 10 || (y < 9 && x < 21);
       if (hair) {
         let hc = hb;
         if (nx > 0.45 || (dir === 'up' && ny > 0.4)) hc = hs;
@@ -347,6 +369,11 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     rect(3, 5, 18, 2, fur);
     rect(3, 6, 18, 1, furS);
     set(4, 5, fur);
+  }
+
+  if (look.hairStyle === 'long' && dir === 'up') {
+    // seen from behind: the hair covers the back down to the waist
+    for (let y = 16; y <= 23; y++) for (let x = 4 + (y >= 22 ? 1 : 0); x <= 19 - (y >= 22 ? 1 : 0); x++) set(x, y, x > 15 ? hs : hb);
   }
 
   // ---- face -----------------------------------------------------------------------
@@ -595,5 +622,21 @@ export const LOOKS = {
     tie: ['#3d5fae', '#a9c1ec'],
     cuffs: '#5b80c9',
     smirk: true,
+  },
+  chau: {
+    // from Khoi's photo: long straight black hair past the shoulders, thin wire glasses, big warm smile,
+    // loose black tee with thin white stripes and a single white drawstring cord
+    skin: ['#ffdcbc', '#f2bf98', '#d0946c'],
+    hair: ['#4a4450', '#211c24', '#110d14'],
+    hairStyle: 'long',
+    top: ['#3e3d4a', '#24232e', '#15141c'],
+    sleeves: 'short',
+    legs: ['#5b7fb8', '#43649a'],
+    shoes: ['#f4f4f8', '#bcc2d0'],
+    eyes: '#2b1b3d',
+    glasses: { rim: '#5a4038', bottom: '#6a5048', lens: '#dce9f5' },
+    stripes: ['#eef1f7', '#c3cadb'],
+    stripeGap: 3,
+    cord: '#f4f4f8',
   },
 } satisfies Record<string, Look>;

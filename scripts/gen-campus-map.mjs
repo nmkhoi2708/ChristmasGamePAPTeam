@@ -517,6 +517,19 @@ if (lake) {
   for (const [x, y] of [[lake.x, lake.y + 1], [lake.x + 1, lake.y + 1], [lake.x, lake.y + 2]]) if (!isFence(x, y)) { deco[idx(x, y)] = 0; blocked[idx(x, y)] = 0; }
 } else console.warn('no lakeside spot for Huy');
 
+// Chau (the traveller) waits just inside the main gate, past the gatehouse wing, with her suitcase, the first person you meet when you
+// arrive, and runs Christmas Postcards. Her suitcase + signpost sit on the tile to her right (blocked).
+{
+  const spot = [[AXIS + 6, GATE.y - 2], [AXIS + 7, GATE.y - 2], [AXIS - 7, GATE.y - 2], [AXIS + 6, GATE.y - 3]]
+    .find(([x, y]) => isFree(x, y) && isFree(x + 1, y) && getS(x, y) === S.LAWN && getS(x + 1, y) === S.LAWN && !deco[idx(x, y)] && !deco[idx(x + 1, y)] && !isFence(x, y) && !isFence(x + 1, y));
+  if (spot) {
+    const [x, y] = spot;
+    blocked[idx(x + 1, y)] = gid(TILE.BLOCK);
+    point('chau', 'npc', x + 0.5, y + 1, [str('scene', 'Postcards'), str('title', 'Chau'), str('npc', 'chau')]);
+    console.log(`Chau at ${x},${y} (gate at ${GATE.x},${GATE.y})`);
+  } else console.warn('no free tile inside the main gate for Chau');
+}
+
 // Kiet (the introvert) hides in the quietest corner of campus: the lawn tile beside a path that is furthest
 // from every market booth, the stage, the fountain and the other NPCs (it lands on the riverside walk in the
 // far top-right, behind the J dorm). A bench sits next to him.
