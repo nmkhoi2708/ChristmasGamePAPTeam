@@ -14,13 +14,13 @@ const hex = (c: string) => Phaser.Display.Color.HexStringToColor(c).color;
  * drops in over the results and the player tears it open; `onDone` runs once it is closed. If nothing new
  * was unlocked, `onDone` just runs after a short delay (so a late key press doesn't skip the results).
  */
-export function openPackIfEarned(scene: Phaser.Scene, onDone: () => void): void {
+export function openPackIfEarned(scene: Phaser.Scene, onDone: () => void, delay = 700): void {
   const fresh = refreshBoard(loadBoard());
   if (!fresh.length) {
-    scene.time.delayedCall(700, onDone);
+    scene.time.delayedCall(delay, onDone);
     return;
   }
-  scene.time.delayedCall(1100, () => {
+  scene.time.delayedCall(Math.max(delay, 1100), () => {
     scene.scene.launch(SCENES.pack, { cards: fresh, onDone });
     scene.scene.bringToTop(SCENES.pack);
   });

@@ -6,6 +6,7 @@ import { DUY_STORY } from '../story/duy';
 import { sfx } from '../audio/sfx';
 import { makeCanvasTexture, outlineCanvas } from '../gfx/pixels';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
+import { openPackIfEarned } from './PackOpenScene';
 
 const GAME_ID = 'snowman-dash';
 const DURATION = 30_000; // ms
@@ -409,7 +410,7 @@ export class SnowmanDashScene extends Phaser.Scene {
       txt(x0 + 86, y0 + 204, `${DUY_STORY.name}: "${verdict.line}"`, 16, '#ffffff', false).setWordWrapWidth(pw - 110);
       txt(x0 + 24, y0 + ph - 36, 'Enter: back to campus     R: run it back', 16, '#f2c14e');
 
-      this.time.delayedCall(700, () => {
+      openPackIfEarned(this, () => {
         const kb = this.input.keyboard!;
         kb.once('keydown-ENTER', () => this.backToHub());
         kb.once('keydown-R', () => this.scene.restart());

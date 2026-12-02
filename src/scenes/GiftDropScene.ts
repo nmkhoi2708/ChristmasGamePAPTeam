@@ -7,6 +7,7 @@ import { drawPixels, makeCanvasTexture, outlineCanvas } from '../gfx/pixels';
 import { BALLOON_R, GIFT_R, ICICLE_H, RopeSim } from '../game/ropeSim';
 import { ROPE_LEVELS } from '../game/ropeLevels';
 import { FONT, SCENES, TITLE_FONT, saveBest } from './keys';
+import { openPackIfEarned } from './PackOpenScene';
 
 const GAME_ID = 'gift-drop';
 const PROGRESS_KEY = 'gift-drop:levels';
@@ -319,7 +320,8 @@ export class GiftDropScene extends Phaser.Scene {
     if (isLevelBest) this.progress[this.level] = flakes;
     saveProgress(this.progress);
     saveBest(GAME_ID, total(this.progress));
-    this.time.delayedCall(1100, () => this.showWin(flakes, isLevelBest));
+    // a new snowflake total can unlock Chi Anh's polaroid: tear its pack open before the level card
+    openPackIfEarned(this, () => this.showWin(flakes, isLevelBest), 1100);
   }
 
   private lose(why: 'fell' | 'icicle'): void {

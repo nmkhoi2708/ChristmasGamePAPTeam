@@ -9,6 +9,7 @@ import {
   type Model, type Reading, type StudyResult, type Verdict,
 } from '../game/forecast';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
+import { openPackIfEarned } from './PackOpenScene';
 
 const GAME_ID = 'snow-forecast';
 
@@ -367,7 +368,7 @@ export class SnowForecastScene extends Phaser.Scene {
     txt(x0 + 24, y0 + 252, `${QUAN_STORY.name}: "${rank.line}"`, 16, '#ffffff', false).setWordWrapWidth(pw - 48);
     txt(x0 + 24, y0 + ph - 36, 'Enter: back to campus     R: new research', 16, '#f2c14e');
     this.quan.setFrame(2);
-    this.time.delayedCall(700, () => {
+    openPackIfEarned(this, () => {
       const kb = this.input.keyboard!;
       kb.once('keydown-ENTER', () => this.backToHub());
       kb.once('keydown-R', () => this.scene.restart());

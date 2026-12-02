@@ -6,6 +6,7 @@ import { sfx } from '../audio/sfx';
 import { drawIBuilding } from '../gfx/iBuilding';
 import { makeCanvasTexture, outlineCanvas } from '../gfx/pixels';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
+import { openPackIfEarned } from './PackOpenScene';
 
 const GAME_ID = 'bird-photo';
 const DURATION = 40_000; // ms
@@ -354,7 +355,7 @@ export class BirdPhotoScene extends Phaser.Scene {
       txt(x0 + 148, y0 + 370, `${CHINH_STORY.name}: "${rank.line}"`, 16, '#ffffff', false).setWordWrapWidth(pw - 180);
       txt(x0 + 148, y0 + ph - 36, 'Enter: back to campus     R: shoot again', 16, '#f2c14e');
 
-      this.time.delayedCall(700, () => {
+      openPackIfEarned(this, () => {
         const kb = this.input.keyboard!;
         kb.once('keydown-ENTER', () => this.backToHub());
         kb.once('keydown-R', () => this.scene.restart());

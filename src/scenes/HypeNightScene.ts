@@ -8,6 +8,7 @@ import { LONG_STORY } from '../story/long';
 import { sfx } from '../audio/sfx';
 import { makeCanvasTexture, outlineCanvas } from '../gfx/pixels';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
+import { openPackIfEarned } from './PackOpenScene';
 
 const GAME_ID = 'hype-night';
 const BPM = 124;
@@ -464,7 +465,7 @@ export class HypeNightScene extends Phaser.Scene {
       this.add.image(x0 + pw - 148, y0 + 26, LONG_PORTRAIT).setOrigin(0).setScale(5.1).setDepth(1203);
       txt(x0 + 24, y0 + 222, `${LONG_STORY.name}: "${rank.line}"`, 16, '#ffffff', false).setWordWrapWidth(pw - 48);
       txt(x0 + 24, y0 + ph - 36, 'Enter: back to campus     R: play again', 16, '#f2c14e');
-      this.time.delayedCall(700, () => {
+      openPackIfEarned(this, () => {
         const kb = this.input.keyboard!;
         kb.once('keydown-ENTER', () => this.backToHub());
         kb.once('keydown-R', () => this.scene.restart());

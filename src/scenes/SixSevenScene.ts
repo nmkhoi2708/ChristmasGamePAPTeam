@@ -5,6 +5,7 @@ import { HUY_STORY } from '../story/huy';
 import { sfx } from '../audio/sfx';
 import { makeCanvasTexture, outlineCanvas } from '../gfx/pixels';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
+import { openPackIfEarned } from './PackOpenScene';
 
 const GAME_ID = 'six-seven';
 const DURATION = 10_000; // ms
@@ -220,7 +221,7 @@ export class SixSevenScene extends Phaser.Scene {
       txt(x0 + 24, y0 + ph - 36, 'Enter: back to campus     R: run it back', 16, '#f2c14e');
 
       // short delay so a late 6/7 press doesn't skip the results
-      this.time.delayedCall(700, () => {
+      openPackIfEarned(this, () => {
         const kb = this.input.keyboard!;
         kb.once('keydown-ENTER', () => this.backToHub());
         kb.once('keydown-R', () => this.scene.restart());

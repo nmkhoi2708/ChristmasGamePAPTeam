@@ -399,7 +399,7 @@ export class HubScene extends Phaser.Scene {
     this.scene.launch(SCENES.hud, { hub: this });
     this.scene.bringToTop(SCENES.hud);
     this.checkNewPolaroids(900);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.scene.stop(SCENES.hud); this.scene.stop(SCENES.board); });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.scene.stop(SCENES.hud); this.scene.stop(SCENES.board); this.scene.stop(SCENES.pack); });
   }
 
   // ---- Memory Board (polaroids, beside the giant tree) -----------------------------------
@@ -631,7 +631,17 @@ export class HubScene extends Phaser.Scene {
     sfx.fanfare();
     this.events.emit('toast', KIET_STORY.thanks);
     this.events.emit('hunt', {});
-    this.checkNewPolaroids(2400);
+    // finishing a hunt unlocks Kiet's polaroid: tear its pack open right here on campus
+    const fresh = refreshBoard(loadBoard());
+    if (fresh.length) {
+      this.time.delayedCall(2000, () => {
+        this.talking = true;
+        this.player.setVelocity(0, 0);
+        this.player.anims.stop();
+        this.scene.launch(SCENES.pack, { cards: fresh, onDone: () => { this.refreshBoardBubble(); this.endTalk(undefined); } });
+        this.scene.bringToTop(SCENES.pack);
+      });
+    }
   }
 
   /** A building near one of the items still missing, for Kiet's hint (null if none is close). */
