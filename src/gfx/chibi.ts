@@ -428,4 +428,17 @@ export const LOOKS = {
     shorts: true,
     socks: '#ffffff',
   },
+  duyd: {
+    // no photo (Khoi: "quite tall", drawn 4 px taller in gfx/duyd.ts). Placeholder: messy dark hair, red scarf, green sweater, tan pants
+    skin: ['#ffdcbc', '#f2bf98', '#d0946c'],
+    hair: ['#5a4646', '#2e2224', '#181214'],
+    hairStyle: 'messy',
+    top: ['#4fb06a', '#2f8f4e', '#1f6b3a'],
+    sleeves: 'long',
+    legs: ['#c9a777', '#a3845a'],
+    shoes: ['#6b3a22', '#4a2414'],
+    eyes: '#2b1b3d',
+    scarf: ['#e23b3b', '#a8253a'],
+    grin: true,
+  },
 } satisfies Record<string, Look>;

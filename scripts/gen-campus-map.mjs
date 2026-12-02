@@ -409,6 +409,18 @@ if (Tb?.door) {
   } else console.warn('no free tile next to the T Building door for Chi Anh');
 }
 
+// The second Duy, "Duy (D)", stands just beside the D Building door and runs Doodle Noel.
+const Db = buildings.find((b) => b.key === 'D');
+if (Db?.door) {
+  const { x: dx, y: dy } = Db.door;
+  const spot = [[dx + 2, dy], [dx - 2, dy], [dx + 2, dy + 1], [dx - 2, dy + 1], [dx + 1, dy + 1], [dx, dy + 2]]
+    .find(([x, y]) => isFree(x, y) && (walk(x, y) || getS(x, y) === S.LAWN) && !deco[idx(x, y)]);
+  if (spot) {
+    const [x, y] = spot;
+    point('duyd', 'npc', x + 0.5, y + 1, [str('scene', 'DoodleNoel'), str('title', 'Duy (D)'), str('npc', 'duyd')]);
+  } else console.warn('no free tile next to the D Building door for Duy (D)');
+}
+
 // Duy stands at the stadium entrance, beside the path into the running track, and runs Snowman Dash.
 {
   const spot = [[stX + 1, stTop + 1], [stX - 1, stTop + 1], [stX + 1, stTop + 2], [stX - 1, stTop + 2], [stX + 2, stTop + 1], [stX - 2, stTop + 1]]
