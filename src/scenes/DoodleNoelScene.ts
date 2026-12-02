@@ -13,9 +13,9 @@ const HEARTS = 3;
 
 // Layout (screen px)
 const GROUND = 250; // where the snowy plaza starts (D Building above)
-const DUY = { x: 480, y: 420, scale: 5 };
+const DUY = { x: 480, y: 420, scale: 3.5 };
 /** Snowmen stop (and hit) when they get this close to Duy. */
-const REACH = 56;
+const REACH = 44;
 
 interface Snowman {
   body: Phaser.GameObjects.Container;
@@ -91,7 +91,7 @@ export class DoodleNoelScene extends Phaser.Scene {
     const bubbleBg = this.add.rectangle(0, 0, 220, 40, 0xffffff).setStrokeStyle(3, 0x0b1626);
     const tail = this.add.triangle(-20, 24, 0, 0, 16, 0, 4, 14, 0xffffff);
     this.bubbleText = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '18px', color: '#0b1626', fontStyle: 'bold', align: 'center', wordWrap: { width: 260 } }).setOrigin(0.5);
-    this.bubble = this.add.container(DUY.x + 60, DUY.y - 222, [bubbleBg, tail, this.bubbleText]).setDepth(900).setAlpha(0);
+    this.bubble = this.add.container(DUY.x + 60, DUY.y - 36 * DUY.scale - 40, [bubbleBg, tail, this.bubbleText]).setDepth(900).setAlpha(0);
 
     // HUD
     const hud = { fontFamily: TITLE_FONT, fontSize: '16px', color: '#ffffff' };
