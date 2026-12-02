@@ -1,13 +1,15 @@
 import Phaser from 'phaser';
 import { C } from './palette';
 import { makeCanvasTexture, outlineCanvas } from './pixels';
+import { RARITIES, type Rarity } from '../game/polaroids';
 
 /* The Memory Board on the campus (a cork board on two posts beside the giant tree) and the card back. */
 
 export const BOARD_KEY = 'memory-board';
 export const BOARD_W = 36;
 export const BOARD_H = 40;
-export const CARD_BACK_KEY = 'polaroid-back';
+/** Card back texture for a rarity (blue common, green rare, purple epic, yellow legendary). */
+export const cardBackKey = (r: Rarity) => `polaroid-back-${r}`;
 export const CARD_W = 96;
 export const CARD_H = 116;
 
@@ -19,7 +21,7 @@ const px = (c: Ctx, color: string, x: number, y: number, w = 1, h = 1) => {
 
 export function generatePolaroidArt(scene: Phaser.Scene): void {
   makeCanvasTexture(scene, BOARD_KEY, BOARD_W, BOARD_H, drawBoard);
-  makeCanvasTexture(scene, CARD_BACK_KEY, CARD_W, CARD_H, drawBack);
+  for (const r of Object.keys(RARITIES) as Rarity[]) makeCanvasTexture(scene, cardBackKey(r), CARD_W, CARD_H, (c) => drawBack(c, r));
 }
 
 function drawBoard(c: Ctx) {
@@ -54,29 +56,30 @@ function drawBoard(c: Ctx) {
   outlineCanvas(c, BOARD_W, BOARD_H);
 }
 
-function drawBack(c: Ctx) {
+function drawBack(c: Ctx, rarity: Rarity) {
   const W = CARD_W, H = CARD_H;
+  const col = RARITIES[rarity];
   // the polaroid frame, back side: cream card with a festive pattern panel
   px(c, '#efe7d6', 0, 0, W, H);
   px(c, '#d9ceb8', 0, H - 2, W, 2);
-  px(c, C.redDark, 6, 6, W - 12, H - 12);
+  px(c, col.back, 6, 6, W - 12, H - 12);
   // diagonal candy stripes
   for (let y = 6; y < H - 6; y++) for (let x = 6; x < W - 6; x++) {
-    if (((x + y) >> 3) % 2 === 0) px(c, C.red, x, y);
+    if (((x + y) >> 3) % 2 === 0) px(c, col.stripe, x, y);
   }
   // inner border + corner stars
-  c.strokeStyle = C.gold;
+  c.strokeStyle = col.trim;
   c.lineWidth = 2;
   c.strokeRect(10, 10, W - 20, H - 20);
   for (const [x, y] of [[14, 14], [W - 17, 14], [14, H - 17], [W - 17, H - 17]]) {
-    px(c, C.gold, x, y - 1, 1, 3); px(c, C.gold, x - 1, y, 3, 1);
+    px(c, col.trim, x, y - 1, 1, 3); px(c, col.trim, x - 1, y, 3, 1);
   }
   // round badge for the "?" (drawn as text on top in the board scene)
   c.fillStyle = '#0b1626';
   c.beginPath();
   c.arc(W / 2, H / 2, 22, 0, Math.PI * 2);
   c.fill();
-  c.strokeStyle = C.gold;
+  c.strokeStyle = col.trim;
   c.beginPath();
   c.arc(W / 2, H / 2, 22, 0, Math.PI * 2);
   c.stroke();

@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import type { HubScene } from './HubScene';
 import { FONT, SCENES, TITLE_FONT } from './keys';
-import { CARD_BACK_KEY, CARD_H, CARD_W } from '../gfx/polaroids';
+import { cardBackKey, CARD_H, CARD_W } from '../gfx/polaroids';
 import {
-  POLAROIDS, type BoardState, type Polaroid, collectedCount, isCollected, loadBoard, lockedHint, refreshBoard, saveBoard,
+  POLAROIDS, RARITIES, RARITY_ORDER, type BoardState, type Polaroid, collectedCount, isCollected, loadBoard, lockedHint, refreshBoard, saveBoard,
 } from '../game/polaroids';
 import { sfx } from '../audio/sfx';
 
@@ -83,6 +83,17 @@ export class MemoryBoardScene extends Phaser.Scene {
       .setOrigin(0.5).setShadow(2, 2, '#2b1b3d', 0, true, true);
     this.add.text(width / 2, by + 48, `${collectedCount(this.state)} / ${POLAROIDS.length} polaroids collected`, { fontFamily: FONT, fontSize: '16px', color: '#fff3d6' })
       .setOrigin(0.5).setShadow(1, 1, '#2b1b3d', 0, true, true);
+    // per-rarity tally, each in its card-back colour
+    const tallies = RARITY_ORDER.filter((r) => POLAROIDS.some((p) => p.rarity === r)).map((r) => {
+      const all = POLAROIDS.filter((p) => p.rarity === r);
+      const got = all.filter((p) => isCollected(this.state, p.id)).length;
+      return this.add.text(0, by + bh - 62, `${RARITIES[r].label} ${got}/${all.length}`, {
+        fontFamily: FONT, fontSize: '15px', color: '#ffffff', backgroundColor: RARITIES[r].back, padding: { x: 6, y: 2 },
+      }).setOrigin(0, 0.5);
+    });
+    const tw = tallies.reduce((n, t) => n + t.width, 0) + (tallies.length - 1) * 10;
+    let tx0 = (width - tw) / 2;
+    for (const t of tallies) { t.setX(tx0); tx0 += t.width + 10; }
 
     this.pageLayer = this.add.container(0, 0);
     this.hintText = this.add.text(width / 2, by + bh - 28, '', { fontFamily: FONT, fontSize: '18px', color: '#ffffff', backgroundColor: '#0b1626cc', padding: { x: 10, y: 4 } })
@@ -165,11 +176,14 @@ export class MemoryBoardScene extends Phaser.Scene {
       const title = this.add.text(0, CARD_H / 2 - 15, p.title, { fontFamily: FONT, fontSize: '15px', color: '#2b1b3d', fontStyle: 'bold' })
         .setOrigin(0.5).setResolution(big ? 3 : 1);
       // long titles shrink to fit the strip
-      for (let size = 14; title.width > CARD_W - 8 && size >= 10; size--) title.setFontSize(size);
+      for (let size = 14; title.width > CARD_W - 16 && size >= 10; size--) title.setFontSize(size);
       c.add(title);
+      // rarity gem in the corner of the white strip
+      const gem = Phaser.Display.Color.HexStringToColor(RARITIES[p.rarity].stripe).color;
+      c.add(this.add.rectangle(CARD_W / 2 - 7, CARD_H / 2 - 7, 6, 6, gem).setAngle(45).setStrokeStyle(1, 0x2b1b3d));
     } else {
-      c.add(this.add.image(0, 0, CARD_BACK_KEY));
-      c.add(this.add.text(0, 2, '?', { fontFamily: TITLE_FONT, fontSize: '24px', color: '#f2c14e' }).setOrigin(0.5).setResolution(big ? 3 : 1));
+      c.add(this.add.image(0, 0, cardBackKey(p.rarity)));
+      c.add(this.add.text(0, 2, '?', { fontFamily: TITLE_FONT, fontSize: '24px', color: RARITIES[p.rarity].trim }).setOrigin(0.5).setResolution(big ? 3 : 1));
     }
     if (!big) {
       // pushpin
@@ -225,7 +239,8 @@ export class MemoryBoardScene extends Phaser.Scene {
     this.pageLayer.sort('depth');
     const p = POLAROIDS[n];
     if (!p) return;
-    this.hintText.setText(isCollected(this.state, p.id) ? `${p.title}  (E to look closer)` : `Locked: ${lockedHint(p)}`);
+    const tier = RARITIES[p.rarity].label;
+    this.hintText.setText(isCollected(this.state, p.id) ? `${p.title} (${tier})  E to look closer` : `${tier}, locked: ${lockedHint(p)}`);
   }
 
   private move(dx: number, dy: number): void {
@@ -275,11 +290,12 @@ export class MemoryBoardScene extends Phaser.Scene {
       const tx = width / 2 + 10;
       parts.push(
         this.add.rectangle(tx - 18, height / 2 - 144, 372, 290, 0x1e3a66, 0.97).setOrigin(0).setStrokeStyle(2, 0xf2c14e),
-        this.add.text(tx, height / 2 - 120, p.title, { fontFamily: TITLE_FONT, fontSize: '16px', color: '#f2c14e', wordWrap: { width: 330 } }),
-        this.add.text(tx, height / 2 - 80, p.caption, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', wordWrap: { width: 330 }, lineSpacing: 6 }),
+        this.add.text(tx, height / 2 - 132, RARITIES[p.rarity].label.toUpperCase(), { fontFamily: TITLE_FONT, fontSize: '8px', color: '#ffffff', backgroundColor: RARITIES[p.rarity].back, padding: { x: 4, y: 3 } }),
+        this.add.text(tx, height / 2 - 112, p.title, { fontFamily: TITLE_FONT, fontSize: '16px', color: '#f2c14e', wordWrap: { width: 330 } }),
+        this.add.text(tx, height / 2 - 76, p.caption, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', wordWrap: { width: 330 }, lineSpacing: 6 }),
       );
     } else {
-      parts.push(this.add.text(width / 2, height - 40, `Locked: ${lockedHint(p)}`, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: '#0b1626cc', padding: { x: 10, y: 4 } }).setOrigin(0.5));
+      parts.push(this.add.text(width / 2, height - 40, `${RARITIES[p.rarity].label}, locked: ${lockedHint(p)}`, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: '#0b1626cc', padding: { x: 10, y: 4 } }).setOrigin(0.5));
     }
     this.zoom = this.add.container(0, 0, parts).setDepth(10);
     card.setScale(scale * 0.6).setAlpha(0);

@@ -9,16 +9,37 @@
  *   image    a photo in public/, e.g. 'assets/polaroids/bench-press.jpg' (any size, it is cropped to fit).
  *            Leave it '' to use the placeholder art (the NPC's face on snow).
  *   npc      whose face goes on the placeholder art (optional, only used while image is '')
+ *   rarity   common | rare | epic | legendary: sets the colour of the card back (see RARITIES)
  *   unlock   how the card is earned, see Unlock
  *   hint     what a locked card says (optional: game cards get "Play Jimmy's Bench Press" automatically)
  * The board lays itself out for any number of cards (pages of 14), so just keep adding entries.
+ *
+ * Rarity plan (Khoi, 2026-12-02):
+ *   common     blue    basic cards from finishing minigames
+ *   rare       green   interacting with hidden features on the map (10)
+ *   epic       purple  hidden quests and achievements (7)
+ *   legendary  yellow  earned by collecting a certain combo of other cards
+ * The rare / epic / legendary entries below are locked placeholders until those features exist.
  */
+
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
+
+/** Display name and card-back colours per rarity (the board and the card backs read these). */
+export const RARITIES: Record<Rarity, { label: string; back: string; stripe: string; trim: string }> = {
+  common: { label: 'Common', back: '#1e4a9a', stripe: '#2f6fd6', trim: '#cfe3ff' },
+  rare: { label: 'Rare', back: '#1d6b3c', stripe: '#2f9e57', trim: '#d6ffe2' },
+  epic: { label: 'Epic', back: '#4b2a86', stripe: '#7a45c9', trim: '#ecdcff' },
+  legendary: { label: 'Legendary', back: '#c98a12', stripe: '#f2c14e', trim: '#fff6c9' },
+};
+export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
 
 export type Unlock =
   /** A best score for a game (the `best:<game>` key) of at least `min` (default 1 = finished a run). */
   | { type: 'best'; game: string; min?: number }
   /** A named lore flag, set from code with setLoreFlag(). For later: tokens given to NPCs, easter eggs. */
   | { type: 'flag'; flag: string }
+  /** Owning every one of these card ids (legendary combos). */
+  | { type: 'cards'; ids: string[] }
   /** Collected from the start. */
   | { type: 'free' };
 
@@ -28,25 +49,43 @@ export interface Polaroid {
   caption: string;
   image: string;
   npc?: string;
+  rarity: Rarity;
   unlock: Unlock;
   hint?: string;
 }
 
 export const POLAROIDS: Polaroid[] = [
-  { id: 'bench-press', title: 'Gym Day', caption: 'Placeholder memory for Jimmy. Write the real story here.', image: '', npc: 'jimmy', unlock: { type: 'best', game: 'bench-press' } },
-  { id: 'six-seven', title: 'Six Seven', caption: 'Placeholder memory for Huy. Write the real story here.', image: '', npc: 'huy', unlock: { type: 'best', game: 'six-seven' } },
-  { id: 'bird-photo', title: 'Say Cheese', caption: 'Placeholder memory for Chinh. Write the real story here.', image: '', npc: 'chinh', unlock: { type: 'best', game: 'bird-photo' } },
-  { id: 'snowman-dash', title: 'Track Day', caption: 'Placeholder memory for Duy. Write the real story here.', image: '', npc: 'duy', unlock: { type: 'best', game: 'snowman-dash' } },
-  { id: 'gift-drop', title: 'Gift Wrapped', caption: 'Placeholder memory for Chi Anh. Write the real story here.', image: '', npc: 'chianh', unlock: { type: 'best', game: 'gift-drop' } },
-  { id: 'doodle-noel', title: 'Doodles', caption: 'Placeholder memory for Duy (D). Write the real story here.', image: '', npc: 'duyd', unlock: { type: 'best', game: 'doodle-noel' } },
-  { id: 'aura-farm', title: 'Main Character', caption: 'Placeholder memory for Nam. Write the real story here.', image: '', npc: 'nam', unlock: { type: 'best', game: 'aura-farm' } },
-  { id: 'hype-night', title: 'Hype Night', caption: 'Placeholder memory for Long. Write the real story here.', image: '', npc: 'long', unlock: { type: 'best', game: 'hype-night' } },
-  { id: 'kiet-hunt', title: 'Lost & Found', caption: 'Placeholder memory for Kiet. Write the real story here.', image: '', npc: 'kiet', unlock: { type: 'best', game: 'kiet-hunt' } },
-  { id: 'block-exam', title: 'Exam Season', caption: 'Placeholder memory for Bach. Write the real story here.', image: '', npc: 'bach', unlock: { type: 'best', game: 'block-exam' } },
-  { id: 'postcards', title: 'Postcards', caption: 'Placeholder memory for Chau. Write the real story here.', image: '', npc: 'chau', unlock: { type: 'best', game: 'postcards' } },
-  { id: 'snow-forecast', title: 'Lab Night', caption: 'Placeholder memory for Quan. Write the real story here.', image: '', npc: 'quan', unlock: { type: 'best', game: 'snow-forecast' } },
-  { id: 'feast-fall', title: 'Feast', caption: 'Placeholder memory for Khoi. Write the real story here.', image: '', npc: 'khoi', unlock: { type: 'best', game: 'feast-fall' } },
+  { id: 'bench-press', title: 'Gym Day', caption: 'Placeholder memory for Jimmy. Write the real story here.', image: '', rarity: 'common', npc: 'jimmy', unlock: { type: 'best', game: 'bench-press' } },
+  { id: 'six-seven', title: 'Six Seven', caption: 'Placeholder memory for Huy. Write the real story here.', image: '', rarity: 'common', npc: 'huy', unlock: { type: 'best', game: 'six-seven' } },
+  { id: 'bird-photo', title: 'Say Cheese', caption: 'Placeholder memory for Chinh. Write the real story here.', image: '', rarity: 'common', npc: 'chinh', unlock: { type: 'best', game: 'bird-photo' } },
+  { id: 'snowman-dash', title: 'Track Day', caption: 'Placeholder memory for Duy. Write the real story here.', image: '', rarity: 'common', npc: 'duy', unlock: { type: 'best', game: 'snowman-dash' } },
+  { id: 'gift-drop', title: 'Gift Wrapped', caption: 'Placeholder memory for Chi Anh. Write the real story here.', image: '', rarity: 'common', npc: 'chianh', unlock: { type: 'best', game: 'gift-drop' } },
+  { id: 'doodle-noel', title: 'Doodles', caption: 'Placeholder memory for Duy (D). Write the real story here.', image: '', rarity: 'common', npc: 'duyd', unlock: { type: 'best', game: 'doodle-noel' } },
+  { id: 'aura-farm', title: 'Main Character', caption: 'Placeholder memory for Nam. Write the real story here.', image: '', rarity: 'common', npc: 'nam', unlock: { type: 'best', game: 'aura-farm' } },
+  { id: 'hype-night', title: 'Hype Night', caption: 'Placeholder memory for Long. Write the real story here.', image: '', rarity: 'common', npc: 'long', unlock: { type: 'best', game: 'hype-night' } },
+  { id: 'kiet-hunt', title: 'Lost & Found', caption: 'Placeholder memory for Kiet. Write the real story here.', image: '', rarity: 'common', npc: 'kiet', unlock: { type: 'best', game: 'kiet-hunt' } },
+  { id: 'block-exam', title: 'Exam Season', caption: 'Placeholder memory for Bach. Write the real story here.', image: '', rarity: 'common', npc: 'bach', unlock: { type: 'best', game: 'block-exam' } },
+  { id: 'postcards', title: 'Postcards', caption: 'Placeholder memory for Chau. Write the real story here.', image: '', rarity: 'common', npc: 'chau', unlock: { type: 'best', game: 'postcards' } },
+  { id: 'snow-forecast', title: 'Lab Night', caption: 'Placeholder memory for Quan. Write the real story here.', image: '', rarity: 'common', npc: 'quan', unlock: { type: 'best', game: 'snow-forecast' } },
+  { id: 'feast-fall', title: 'Feast', caption: 'Placeholder memory for Khoi. Write the real story here.', image: '', rarity: 'common', npc: 'khoi', unlock: { type: 'best', game: 'feast-fall' } },
+
+  // ---- placeholders for features that don't exist yet (locked until their flag is set) ----
+  ...placeholders('rare', 10, 'Hidden Spot', 'Something on campus is worth a closer look...'),
+  ...placeholders('epic', 7, 'Secret', 'A hidden quest or achievement...'),
+  { id: 'legendary-1', title: 'Legendary 1', caption: 'Placeholder legendary card. Write the real story here.', image: '', rarity: 'legendary', unlock: { type: 'cards', ids: GAME_CARD_IDS() }, hint: 'Collect every common card' },
+  { id: 'legendary-2', title: 'Legendary 2', caption: 'Placeholder legendary card. Write the real story here.', image: '', rarity: 'legendary', unlock: { type: 'flag', flag: 'legendary-2' }, hint: 'Collect a certain set of cards...' },
 ];
+
+function placeholders(rarity: Rarity, n: number, title: string, hint: string): Polaroid[] {
+  return Array.from({ length: n }, (_, i) => ({
+    id: `${rarity}-${i + 1}`, title: `${title} ${i + 1}`, caption: `Placeholder ${rarity} card. Write the real story here.`,
+    image: '', rarity, unlock: { type: 'flag', flag: `${rarity}-${i + 1}` }, hint,
+  }));
+}
+/** Ids of the minigame cards (used by the first legendary placeholder). */
+function GAME_CARD_IDS(): string[] {
+  return ['bench-press', 'six-seven', 'bird-photo', 'snowman-dash', 'gift-drop', 'doodle-noel', 'aura-farm', 'hype-night', 'kiet-hunt', 'block-exam', 'postcards', 'snow-forecast', 'feast-fall'];
+}
 
 /** Names used for the automatic "Play ..." hint on locked game cards. */
 const GAME_NAMES: Record<string, string> = {
@@ -124,16 +163,21 @@ function isMet(u: Unlock, s: BoardState): boolean {
     case 'free': return true;
     case 'best': return bestScore(u.game) >= (u.min ?? 1);
     case 'flag': return s.flags.includes(u.flag);
+    case 'cards': return u.ids.every((id) => s.collected.includes(id));
   }
 }
 
 /** Collects every card whose condition is now met. Returns the newly collected ones (and saves). */
 export function refreshBoard(s: BoardState): Polaroid[] {
-  const fresh = POLAROIDS.filter((p) => !s.collected.includes(p.id) && isMet(p.unlock, s));
-  if (fresh.length) {
-    s.collected.push(...fresh.map((p) => p.id));
-    saveBoard(s);
+  const fresh: Polaroid[] = [];
+  // repeat so a combo card unlocked by cards collected in this same pass is picked up too
+  for (let more = true; more;) {
+    const next = POLAROIDS.filter((p) => !s.collected.includes(p.id) && isMet(p.unlock, s));
+    s.collected.push(...next.map((p) => p.id));
+    fresh.push(...next);
+    more = next.length > 0;
   }
+  if (fresh.length) saveBoard(s);
   return fresh;
 }
 
