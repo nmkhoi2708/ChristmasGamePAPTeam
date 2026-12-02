@@ -63,7 +63,11 @@ export const ZEREF_STORY = {
     setlist: [tbd('Huy', 'plans a crowd chant (it is 6-7)')],
     stickers: [tbd('Duy (D)', 'hides a banner as Zeref walks up')],
     sketch: [tbd('Bach', 'turns the doodle into a buildable frame')],
-    blueprint: [tbd('Jimmy', 'someone has to lift the truss')],
+    blueprint: [
+      'A stage blueprint? Say less. Someone has to lift the truss, and that someone is a professional.',
+      "Remember Wow Week? You taught me Linear Algebra. I still don't get eigenvalues, but I get this.",
+      "This truss is basically a matrix. I'm basically a transformation. Your mom would be proud.",
+    ],
     kitkat: [tbd('Duy', 'energy for the run across campus')],
     courier: ['Oh. The bag.', 'Please do not open it... It is nothing. Just letters.', 'Thank you, Zeref.'],
     postcard: [
