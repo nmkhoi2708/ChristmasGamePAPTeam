@@ -78,7 +78,11 @@ export const ZEREF_STORY = {
       'This? A banner. For nothing. Is anything really for something?',
       "Thanks for the stickers. I'd tell you a joke about paper, but it's tearable.",
     ],
-    sketch: [tbd('Bach', 'turns the doodle into a buildable frame')],
+    sketch: [
+      "Duy (D)'s banner sketch? Thanks, Zeref. I can turn this into a proper frame.",
+      'Measure twice, build once. Like checking your answers before handing in.',
+      'You taught us that in Wow Week, actually.',
+    ],
     blueprint: [
       'A stage blueprint? Say less. Someone has to lift the truss, and that someone is a professional.',
       "Remember Wow Week? You taught me Linear Algebra. I still don't get eigenvalues, but I get this.",
