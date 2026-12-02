@@ -52,7 +52,11 @@ export const ZEREF_STORY = {
       'can I borrow it real quick. I just need to check something. nothing suspicious. at all :))))))',
       'bro remember those 2am talks after the sessions... you were literally our therapist 💔',
     ],
-    banhchung: [tbd('Quan', 'remembers Zeref teaching him how to check a source')],
+    banhchung: [
+      "Banh chung from Khoi? Thank you. That's tonight's fuel.",
+      'I am finishing a report. Snow forecast for this evening. Someone needs it for... timing.',
+      'You once told us to always check the source. I still do. Every time.',
+    ],
     report: [
       "Quan's forecast? Thanks, Zeref. Now I know when the snow stops.",
       'I need the light right for... some photos. Nothing big. Probably.',

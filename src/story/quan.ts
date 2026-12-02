@@ -1,5 +1,5 @@
 /**
- * Quan's lines. PLACEHOLDER: Khoi will write the real story, so edit freely.
+ * Quan's lines. Voice (Khoi, 2026-12-02): he did not talk much in Wow Week, so a default, polite researcher voice.
  * Quan is the campus research ace: hypothesis, data, peer review, the whole thing.
  * `{best}` is replaced with the player's Snow Forecast high score.
  */
@@ -8,7 +8,7 @@ export const QUAN_STORY = {
 
   /** Shown when you talk to him in front of the S block. The last line offers the choice. */
   intro: [
-    'Ah, a fellow researcher. My question: how much snow will be on the ground on Christmas Eve?',
+    'Ah, Zeref. A fellow researcher. My question: how much snow will be on the ground on Christmas Eve?',
     'Pick a hypothesis, place 6 snow gauges on Dec 1-14, fit your model through the data, then forecast Dec 24.',
     'Drag the handles to fit. Click a dot to leave out a reading you do not trust. Set your error band with the band handle or +/-.',
     'Then the elves peer-review you. Three studies. Ready to publish?',
