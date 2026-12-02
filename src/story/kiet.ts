@@ -1,6 +1,6 @@
 /**
- * Kiet's lines. PLACEHOLDER: Khoi will write the real story, so edit freely.
- * Kiet is shy and quiet: short, polite, a bit apologetic. He hides on the riverside walk behind the J dorm.
+ * Kiet's lines. Voice (Khoi, 2026-12-02): introvert, polite (never rude or overly familiar), short, a bit apologetic.
+ * In the Zeref story he also had Zeref's old Wow Week notebook in his bag; it turns up when everything is found. He hides on the riverside walk behind the J dorm.
  * His "game" is the Lost & Found hunt on the campus map (see game/kietHunt.ts): no timer, you pick his
  * things up whenever you pass them, even while playing everyone else's games.
  * Placeholders: {n} found so far, {total} items, {place} a building near a missing item,
@@ -12,9 +12,10 @@ export const KIET_STORY = {
 
   /** First meeting. The last line offers the choice. */
   intro: [
-    '...oh. Hi.',
+    '...oh. Hi, Zeref.',
     'Sorry. I come out here because it is quiet. The market is a lot.',
     'My bag was open the whole way across campus. All my Christmas stuff fell out somewhere.',
+    'Your notebook from Wow Week was in there too. I borrowed it to study... I am so sorry.',
     'I really do not want to go ask people if they have seen it... Could you keep an eye out? No rush. Just whenever you are walking around.',
   ],
   choices: { yes: 'I will look', no: 'Later' },
@@ -37,6 +38,7 @@ export const KIET_STORY = {
   allFound: [
     'Wait. You found all of it?',
     'Even the earbuds. I was not surviving the market without those.',
+    'And your notebook was in the bag the whole time. Sorry... Khoi asked if he could borrow it next. Is that okay?',
     'Thank you. Really.',
   ],
   allFoundChoices: { yes: 'Hand it over', no: 'Not yet' },

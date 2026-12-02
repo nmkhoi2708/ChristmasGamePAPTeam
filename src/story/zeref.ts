@@ -1,14 +1,12 @@
 /**
  * Every line of the "Zeref's Last Lap" story (see game/zerefLore.ts for how it works).
  *
- * WAITING ON KHOI: character lines are placeholders in [brackets] until Khoi describes how each person talks.
- * Narration (the opening card, toasts, the quest log) is plain game text and can stay as it is.
+ * Each character's voice is from Khoi's descriptions (2026-12-02), noted above their lines.
+ * Narration (the opening card, toasts, the quest log) is plain game text.
  * All lines are in English. Zeref is "he".
  *
  * Placeholders: {token} item name, {from} / {to} NPC names.
  */
-
-const tbd = (who: string, what: string) => `[${who}: ${what}. Line coming soon.]`;
 
 export const ZEREF_STORY = {
   /** Shown once on the first visit, over the campus. Narration, not a character line. */
@@ -38,11 +36,11 @@ export const ZEREF_STORY = {
   ],
 
   /** After an NPC's game reaches the medium rank, the next time Zeref is on campus. Narration toast. */
-  gotToken: '{from} handed you the {token}. Take it to {to}!',
+  gotToken: '{from} handed you: {token}. Take it to {to}!',
   gotGuidebook: 'Chi Anh is wrapping something big... he says he will bring it to the stage himself.',
 
   /** Talking to someone Zeref is carrying a delivery for. */
-  deliverPrompt: 'You have the {token} for {to}.',
+  deliverPrompt: 'You have something for {to}: {token}.',
   deliverChoices: { yes: 'Hand it over', no: 'Not yet' },
   delivered: 'Delivered the {token} to {to}.',
   /** The lore talk each delivery unlocks, keyed by the token id. Hints at the surprise; Zeref stays oblivious. */
@@ -106,7 +104,12 @@ export const ZEREF_STORY = {
   crewDone: 'The {crew} is done! Everyone seems weirdly busy...',
 
   /** Kiet, once every crew is done (epic 7). */
-  kietAsk: [tbd('Kiet', 'is nervous about the crowd at the Christmas stage')],
+  // Kiet (Khoi, 2026-12-02): introvert, polite, short and a bit apologetic.
+  kietAsk: [
+    'Oh... hi, Zeref. Everyone is going to the stage tonight, right?',
+    'Crowds are a lot for me. I was going to stay here by the river.',
+    '...but if you think I should come, I could stand at the back. Maybe.',
+  ],
   kietChoices: { yes: 'Come with me', no: 'Never mind' },
   kietYes: 'Kiet will come to the show!',
 
