@@ -16,6 +16,7 @@ import { LONG_KEY } from '../gfx/long';
 import { KIET_KEY, itemKey } from '../gfx/kiet';
 import { BACH_KEY } from '../gfx/bach';
 import { CHAU_KEY, CHAU_PROPS } from '../gfx/chau';
+import { QUAN_KEY } from '../gfx/quan';
 import { sfx } from '../audio/sfx';
 import { KIET_STORY } from '../story/kiet';
 import {
@@ -23,7 +24,7 @@ import {
 } from '../game/kietHunt';
 
 const NPC_KEYS: Record<string, string> = {
-  jimmy: JIMMY_KEY, huy: HUY_KEY, chinh: CHINH_KEY, duy: DUY_KEY, chianh: CHIANH_KEY, duyd: DUYD_KEY, nam: NAM_KEY, long: LONG_KEY, kiet: KIET_KEY, bach: BACH_KEY, chau: CHAU_KEY,
+  jimmy: JIMMY_KEY, huy: HUY_KEY, chinh: CHINH_KEY, duy: DUY_KEY, chianh: CHIANH_KEY, duyd: DUYD_KEY, nam: NAM_KEY, long: LONG_KEY, kiet: KIET_KEY, bach: BACH_KEY, chau: CHAU_KEY, quan: QUAN_KEY,
 };
 /** How close (px, feet to item) you have to walk to pick up one of Kiet's things. */
 const PICKUP = 11;
@@ -257,6 +258,18 @@ export class HubScene extends Phaser.Scene {
               .setOrigin(0.5).setDepth(o.y! + 1).setResolution(4);
             this.tweens.add({ targets: plane, x: plane.x - 26, y: plane.y - 16, alpha: 0, duration: 1500, ease: 'Sine.easeOut', onComplete: () => plane.destroy() });
             this.time.delayedCall(1500, () => sprite.setFrame(0));
+          },
+        });
+      } else if (npc === 'quan') {
+        // throws his paper up like in his photo every few seconds, and a little chart icon floats up
+        this.time.addEvent({
+          delay: 3500, loop: true,
+          callback: () => {
+            sprite.setFrame(1);
+            const c = this.add.text(o.x! - 8, o.y! - 30, 'p<.05', { fontFamily: 'monospace', fontSize: '7px', color: '#2f6fd6', fontStyle: 'bold' })
+              .setOrigin(0.5).setDepth(o.y! + 1).setResolution(4);
+            this.tweens.add({ targets: c, y: c.y - 14, alpha: 0, delay: 300, duration: 900, onComplete: () => c.destroy() });
+            this.time.delayedCall(1300, () => sprite.setFrame(0));
           },
         });
       } else if (npc === 'bach') {

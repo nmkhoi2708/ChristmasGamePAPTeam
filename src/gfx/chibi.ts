@@ -5,7 +5,8 @@
  */
 export type Dir = 'down' | 'up' | 'side';
 /** sixA / sixB: the "6 7" hand-scale gesture, palms up, left hand high then right hand high. */
-export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms' | 'sixA' | 'sixB' | 'shoot' | 'pockets' | 'mic' | 'micHype' | 'point';
+export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms' | 'sixA' | 'sixB' | 'shoot' | 'pockets' | 'mic' | 'micHype' | 'point' | 'paper';
+// paper: left arm thrown up holding a folded sheet of paper (Quan's photo pose)
 // point: one finger at the cheek, the other hand pointing straight at you (Bach's photo pose)
 // mic: right hand holds a mic up to the mouth; micHype: same, plus the left fist punched up in the air
 // pockets: arms straight down, hands hidden in the pockets
@@ -14,7 +15,7 @@ export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms' | 'sixA' | 'si
 export interface Look {
   skin: [string, string, string]; // light, base, shade
   hair: [string, string, string];
-  hairStyle: 'spiky' | 'santaHat' | 'messy' | 'long';
+  hairStyle: 'spiky' | 'santaHat' | 'messy' | 'long' | 'quiff';
   top: [string, string, string]; // shirt / coat
   sleeves: 'long' | 'short';
   legs: [string, string];
@@ -74,8 +75,11 @@ const OUTLINE_BASE = '#2b1b3d';
 
 type Grid = (string | null)[][];
 
+/** Rows above the 32 px box that tall hair (the quiff) may grow into; drawn above `oy`. */
+export const HEADROOM = 4;
+
 function grid(): Grid {
-  return Array.from({ length: CHIBI_H }, () => Array<string | null>(CHIBI_W).fill(null));
+  return Array.from({ length: CHIBI_H + HEADROOM }, () => Array<string | null>(CHIBI_W).fill(null));
 }
 
 function hexToRgb(h: string): [number, number, number] {
@@ -92,8 +96,11 @@ function outlineOf(c: string): string {
 
 export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, pose: Pose, ox = 0, oy = 0, flipX = false): void {
   const g = grid();
+  // only the quiff may poke above the box (other spiky hair stays clipped as before)
+  const minY = look.hairStyle === 'quiff' ? -HEADROOM : 0;
+  const get = (x: number, y: number) => g[y + HEADROOM]?.[x] ?? null;
   const set = (x: number, y: number, c: string) => {
-    if (x >= 0 && y >= 0 && x < CHIBI_W && y < CHIBI_H) g[y][x] = c;
+    if (x >= 0 && y >= minY && x < CHIBI_W && y < CHIBI_H) g[y + HEADROOM][x] = c;
   };
   const rect = (x: number, y: number, w: number, h: number, c: string) => {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, c);
@@ -148,7 +155,7 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
   }
   if (look.stripes) {
     for (let y = 18; y <= 24; y += look.stripeGap ?? 2) for (let x = tx; x < tx + tw; x++) {
-      if (!g[y][x]) continue;
+      if (!get(x, y)) continue;
       set(x, y, x >= tx + tw - 3 ? look.stripes[1] : look.stripes[0]);
     }
   }
@@ -281,6 +288,10 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       arm(4, 18, false);
       if (look.sleevePrint) { set(4, 20, look.sleevePrint[0]); set(5, 21, look.sleevePrint[1]); set(4, 21, look.sleevePrint[0]); }
     }
+  } else if (pose === 'paper' && dir === 'down') {
+    // left arm thrown up in the air (the paper is drawn after the head), right arm relaxed
+    rect(3, 11, 2, 7, sb); rect(2, 8, 3, 3, skB); set(2, 8, look.skin[0]);
+    arm(18, 18, true);
   } else if (pose === 'point' && dir === 'down') {
     // left: upper arm bent up toward the cheek; right: short sleeve reaching forward (hands drawn after the face)
     rect(3, 16, 2, 3, sb); if (look.cuffs) rect(3, 16, 2, 1, look.cuffs);
@@ -339,6 +350,28 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       let top = 0;
       while (top < 10 && !inHead(x, top)) top++;
       for (let j = 1; j <= h; j++) set(x, top - j, j === h ? hl : hb);
+    }
+  }
+  if (look.hairStyle === 'quiff') {
+    // tall, voluminous hair swept up and back off the forehead
+    const lift = [0, 0, 0, 0, 1, 2, 3, 3, 4, 4, 4, 4, 4, 3, 3, 2, 2, 1, 0, 0, 0, 0, 0, 0];
+    for (let x = 0; x < CHIBI_W; x++) {
+      const x2 = x + (dir === 'side' ? -1 : 0);
+      if (!lift[x2]) continue;
+      let top = 0;
+      while (top < 10 && !inHead(x, top)) top++;
+      if (top >= 10) continue;
+      for (let j = 1; j <= lift[x2]; j++) set(x, top - j, j === lift[x2] ? (x2 < 12 ? hl : hb) : x2 > 15 ? hs : hb);
+    }
+    if (dir === 'down') {
+      // forehead showing under the swept-up front, a few strands curling down at the sides
+      for (let x = 8; x <= 15; x++) set(x, 6, x > 13 ? skS : skB);
+      for (let x = 10; x <= 13; x++) set(x, 5, skB);
+      set(7, 6, hs); set(16, 6, hs); set(9, 5, hs); set(14, 5, hs);
+      // the front lifts up and sweeps back: a taller crest on the left, light streaks running back
+      set(6, -2, hb); set(7, -3, hb); set(8, -4, hl); set(9, -4, hl); set(10, -4, hb);
+      for (const [x, y] of [[7, 0], [8, -1], [9, -2], [10, 2], [11, 1], [12, 0], [13, -1], [9, 3], [10, 4]]) set(x, y, hl);
+      for (const [x, y] of [[15, 1], [16, 2], [14, 3]]) set(x, y, hs);
     }
   }
   if (look.cap) {
@@ -402,7 +435,7 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       const lensAt = (x: number) => {
         rect(x, 9, 4, 1, rim);
         set(x - 1, 10, rim);
-        for (let i = 0; i < 4; i++) for (let j = 10; j < 13; j++) if (g[j][x + i] === skB || g[j][x + i] === skS) set(x + i, j, lens);
+        for (let i = 0; i < 4; i++) for (let j = 10; j < 13; j++) if (get(x + i, j) === skB || get(x + i, j) === skS) set(x + i, j, lens);
         rect(x, 13, 4, 1, bottom);
       };
       if (dir === 'side') { lensAt(15); rect(11, 9, 4, 1, rim); }
@@ -437,6 +470,11 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     rect(12, 14, 3, 2, '#8a93a6'); set(12, 14, '#d8dee8');
   }
 
+  if (pose === 'paper' && dir === 'down') {
+    // a folded sheet of paper in the raised fist, flapping out to the side
+    rect(0, 3, 4, 5, '#f4ead2'); rect(0, 7, 4, 1, '#d8c8a2'); set(3, 3, '#d8c8a2'); rect(1, 5, 2, 1, '#b8a88a');
+    rect(2, 8, 3, 3, skB); set(2, 8, look.skin[0]);
+  }
   if (pose === 'point' && dir === 'down') {
     // index finger resting on the cheek
     rect(3, 13, 2, 3, skB); set(4, 12, skB); set(3, 15, skS);
@@ -446,17 +484,17 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
 
   // ---- outline pass ---------------------------------------------------------------
   const out: Grid = g.map((r) => r.slice());
-  for (let y = 0; y < CHIBI_H; y++) {
+  for (let y = minY; y < CHIBI_H; y++) {
     for (let x = 0; x < CHIBI_W; x++) {
-      if (g[y][x]) continue;
-      const n = [[0, 1], [1, 0], [-1, 0], [0, -1]].map(([dx, dy]) => g[y + dy]?.[x + dx]).find((c) => c);
-      if (n) out[y][x] = outlineOf(n);
+      if (get(x, y)) continue;
+      const n = [[0, 1], [1, 0], [-1, 0], [0, -1]].map(([dx, dy]) => get(x + dx, y + dy)).find((c) => c);
+      if (n) out[y + HEADROOM][x] = outlineOf(n);
     }
   }
 
-  for (let y = 0; y < CHIBI_H; y++) {
+  for (let y = minY; y < CHIBI_H; y++) {
     for (let x = 0; x < CHIBI_W; x++) {
-      const c = out[y][x];
+      const c = out[y + HEADROOM][x];
       if (!c) continue;
       ctx.fillStyle = c;
       ctx.fillRect(ox + (flipX ? CHIBI_W - 1 - x : x), oy + y, 1, 1);
@@ -638,5 +676,21 @@ export const LOOKS = {
     stripes: ['#eef1f7', '#c3cadb'],
     stripeGap: 3,
     cord: '#f4f4f8',
+  },
+  quan: {
+    // from Khoi's photo: tall swept-up black hair, thin dark rectangular glasses, smug half-smile,
+    // black suit open over a white shirt, thin black tie
+    skin: ['#ffdcbc', '#f2bf98', '#d0946c'],
+    hair: ['#4a4450', '#211c24', '#110d14'],
+    hairStyle: 'quiff',
+    top: ['#3a3a48', '#22222c', '#14141a'],
+    sleeves: 'long',
+    legs: ['#26252e', '#15141c'],
+    shoes: ['#2b2b38', '#1a1a24'],
+    eyes: '#2b1b3d',
+    glasses: { rim: '#2b2b38', bottom: '#2b2b38', lens: '#dce9f5' },
+    openJacket: { tee: ['#ffffff', '#dfe3ec'], lining: '#ffffff', print: ['#ffffff', '#ffffff'] },
+    tie: ['#15141c', '#2b2b38'],
+    smirk: true,
   },
 } satisfies Record<string, Look>;

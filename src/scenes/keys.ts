@@ -12,6 +12,7 @@ export const SCENES = {
   hypeNight: 'HypeNight',
   blockExam: 'BlockExam',
   postcards: 'Postcards',
+  snowForecast: 'SnowForecast',
 } as const;
 
 /** Best scores live in localStorage for now; swap for a real leaderboard later. */

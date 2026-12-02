@@ -24,6 +24,8 @@ import { BACH_PORTRAIT } from '../gfx/bach';
 import { BACH_STORY } from '../story/bach';
 import { CHAU_PORTRAIT } from '../gfx/chau';
 import { CHAU_STORY } from '../story/chau';
+import { QUAN_PORTRAIT } from '../gfx/quan';
+import { QUAN_STORY } from '../story/quan';
 import { allFound, foundCount } from '../game/kietHunt';
 
 /** What every NPC's story file provides (Kiet's has more: his hunt lines are handled in hubTalk()). */
@@ -47,6 +49,7 @@ const NPCS: Record<string, { story: Story; portrait: string; game: string }> = {
   kiet: { story: KIET_STORY, portrait: KIET_PORTRAIT, game: 'kiet-hunt' },
   bach: { story: BACH_STORY, portrait: BACH_PORTRAIT, game: 'block-exam' },
   chau: { story: CHAU_STORY, portrait: CHAU_PORTRAIT, game: 'postcards' },
+  quan: { story: QUAN_STORY, portrait: QUAN_PORTRAIT, game: 'snow-forecast' },
 };
 import { sfx } from '../audio/sfx';
 

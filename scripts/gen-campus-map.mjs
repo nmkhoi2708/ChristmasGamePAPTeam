@@ -530,6 +530,23 @@ if (lake) {
   } else console.warn('no free tile inside the main gate for Chau');
 }
 
+// Quan (the researcher) stands in front of the S block, the right-hand third of the Q/R/S research complex,
+// just beside its door, and runs Snow Forecast. The S door sits at the centre of the S facade (see drawQRS).
+const QRSb = buildings.find((b) => b.key === 'QRS');
+if (QRSb) {
+  const bw = Math.floor((QRSb.w * T - T * 2) / 3); // block width in px, as drawn
+  const sDoor = Math.floor(QRSb.x + (2 * (bw + T) + bw / 2) / T);
+  const fy = QRSb.y + QRSb.h; // the walkable apron in front of the facade
+  const spot = [[sDoor + 2, fy], [sDoor - 2, fy], [sDoor + 2, fy + 1], [sDoor - 2, fy + 1], [sDoor + 1, fy + 1], [sDoor, fy + 2]]
+    .find(([x, y]) => isFree(x, y) && (walk(x, y) || getS(x, y) === S.LAWN) && !deco[idx(x, y)]);
+  console.log(`S door at ${sDoor},${fy}; Quan at ${spot}`);
+  if (spot) {
+    const [x, y] = spot;
+    blocked[idx(x, y)] = 0;
+    point('quan', 'npc', x + 0.5, y + 1, [str('scene', 'SnowForecast'), str('title', 'Quan'), str('npc', 'quan')]);
+  } else console.warn('no free tile in front of the S block for Quan');
+}
+
 // Kiet (the introvert) hides in the quietest corner of campus: the lawn tile beside a path that is furthest
 // from every market booth, the stage, the fountain and the other NPCs (it lands on the riverside walk in the
 // far top-right, behind the J dorm). A bench sits next to him.
