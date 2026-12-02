@@ -83,7 +83,9 @@ export class HudScene extends Phaser.Scene {
   } | null = null;
   private tracker!: Phaser.GameObjects.Container;
   private trackerTitle!: Phaser.GameObjects.Text;
-  private trackerSlots: Phaser.GameObjects.Image[] = [];
+  private trackerSlots: Phaser.GameObjects.GameObject[] = [];
+  private trackerHint!: Phaser.GameObjects.Text;
+  private trackerBg!: Phaser.GameObjects.Rectangle;
 
   constructor() {
     super(SCENES.hud);
@@ -277,11 +279,11 @@ export class HudScene extends Phaser.Scene {
       return { lines, choices: S.doneChoices, onYes: () => this.hub.startHunt() };
     }
     if (allFound(h)) return { lines: [...S.allFound], choices: S.allFoundChoices, onYes: () => this.hub.completeHunt() };
-    const place = this.hub.huntHint();
+    const hint = this.hub.huntHint()!;
     return {
       lines: [
         S.progress.replace('{n}', String(foundCount(h))).replace('{total}', String(h.items.length)),
-        place ? S.hint.replace('{place}', place) : S.hintAnywhere,
+        (hint.repeat ? S.hintRepeat : S.hint).replace('{item}', hint.item).replace('{place}', hint.place),
       ],
       choices: S.progressChoices,
     };
@@ -291,7 +293,10 @@ export class HudScene extends Phaser.Scene {
   private buildTracker(): void {
     this.trackerTitle = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '16px', color: '#f2c14e' }).setShadow(1, 1, '#0b1626', 0, true, true);
     const bg = this.add.rectangle(-6, -4, 10 * 26 + 10, 58, 0x0b1626, 0.6).setOrigin(0).setStrokeStyle(1, 0xf2c14e, 0.6);
-    this.tracker = this.add.container(16, 84, [bg, this.trackerTitle]);
+    this.trackerBg = bg;
+    this.trackerHint = this.add.text(0, 54, '', { fontFamily: FONT, fontSize: '15px', color: '#dbe9f7', wordWrap: { width: 10 * 26 } })
+      .setShadow(1, 1, '#0b1626', 0, true, true);
+    this.tracker = this.add.container(16, 84, [bg, this.trackerTitle, this.trackerHint]);
     this.refreshTracker();
   }
 
@@ -307,6 +312,17 @@ export class HudScene extends Phaser.Scene {
       if (it.id === found) this.tweens.add({ targets: img, scale: 3, yoyo: true, duration: 180, ease: 'Quad.easeOut' });
       return img;
     });
+    // Kiet's current hint: ring the item's slot and spell out where to look
+    const hint = this.hub.activeHint();
+    const slot = hint ? h.items.findIndex((it) => it.id === hint.id) : -1;
+    if (slot >= 0) {
+      const ring = this.add.rectangle(4 + slot * 26 + ITEM_SIZE, 34, 24, 24).setStrokeStyle(2, 0xf2c14e);
+      this.tweens.add({ targets: ring, alpha: 0.3, yoyo: true, repeat: -1, duration: 500 });
+      this.tracker.add(ring);
+      this.trackerSlots.push(ring);
+    }
+    this.trackerHint.setText(hint ? `Hint: ${hint.item}, ${hint.place}` : 'Ask Kiet for a hint');
+    this.trackerBg.setSize(10 * 26 + 10, 62 + this.trackerHint.height);
     const n = foundCount(h);
     this.trackerTitle.setText(allFound(h) ? "Kiet's things: all found! Take them to Kiet" : `Kiet's lost things: ${n}/${h.items.length}`);
   }

@@ -5,6 +5,7 @@
  * things up whenever you pass them, even while playing everyone else's games.
  * Placeholders: {n} found so far, {total} items, {place} a building near a missing item,
  * {item} the item's name, {count} hunts finished.
+ * In hints {place} reads like "north-east of the A Building" (side + closest building or landmark).
  */
 export const KIET_STORY = {
   name: 'Kiet',
@@ -22,8 +23,10 @@ export const KIET_STORY = {
 
   /** While the hunt is on. */
   progress: 'You found {n} of {total} so far. Thank you...',
-  hint: 'I think I walked past the {place}. Maybe something fell out there.',
-  hintAnywhere: 'I took the long way round. It could be anywhere, sorry.',
+  /** One item at a time: a new hint once the last hinted item is found, the same one until then. */
+  hint: 'I keep thinking about my {item}... I think it fell out {place}.',
+  hintFound: 'That was the one Kiet hinted at. Ask him for the next hint!',
+  hintRepeat: 'Still no {item}? Sorry. I am pretty sure it is {place}.',
   progressChoices: { yes: 'On it', no: 'Bye' },
 
   /** Picked up on campus. */

@@ -106,6 +106,7 @@ export class HubScene extends Phaser.Scene {
     this.prints = [];
     this.huntSprites = new Map();
     this.keepClear = [];
+    this.namedBuildings = [];
     this.hunt = loadHunt();
     if (!this.textures.exists('footprint')) {
       // a boot print: 3 px across, 5 px long (sole + heel), pressed-snow blue
@@ -176,6 +177,14 @@ export class HubScene extends Phaser.Scene {
       const bx = tree.x! - 58;
       this.addMemoryBoard(bx, tree.y!);
       solid(bx - 15, tree.y! - 6, 30, 6);
+    }
+    // Landmarks Kiet can use in his hints, alongside the buildings
+    for (const [name, title, w, h] of [['giant-tree', 'giant Christmas tree', 3, 2], ['fountain', 'fountain', 7, 4], ['gate', 'main gate', 9, 2]] as const) {
+      const o = byName(name);
+      if (o) this.namedBuildings.push({ title, rect: new Phaser.Geom.Rectangle(o.x! / 16 - w / 2, o.y! / 16 - h, w, h) });
+    }
+    for (const o of objects.filter((o) => o.type === 'stage')) {
+      this.namedBuildings.push({ title: 'Christmas stage', rect: new Phaser.Geom.Rectangle(o.x! / 16, o.y! / 16, o.width! / 16, o.height! / 16) });
     }
     // Christmas market: the red stage north of the fountain and the booths on the front lawns
     // (their tiles are already blocked in the map, so these are just the pictures)
@@ -610,6 +619,9 @@ export class HubScene extends Phaser.Scene {
       const n = foundCount(this.hunt), total = this.hunt.items.length;
       sfx.dashCoin(n);
       this.events.emit('toast', KIET_STORY.found.replace('{item}', itemDef(id).name).replace('{n}', String(n)).replace('{total}', String(total)));
+      if (id === this.hunt.hintId && !allFound(this.hunt)) {
+        this.time.delayedCall(2300, () => this.events.emit('toast', KIET_STORY.hintFound));
+      }
       if (allFound(this.hunt)) {
         sfx.good();
         this.time.delayedCall(2300, () => this.events.emit('toast', KIET_STORY.allFoundToast));
@@ -650,18 +662,49 @@ export class HubScene extends Phaser.Scene {
     }
   }
 
-  /** A building near one of the items still missing, for Kiet's hint (null if none is close). */
-  huntHint(): string | null {
+  /**
+   * Kiet's hint: one missing item at a time. He keeps hinting at the same item until it is picked up,
+   * then moves on to the missing item closest to where you are standing. Saved with the hunt.
+   */
+  huntHint(): { item: string; place: string; repeat: boolean } | null {
     const lost = this.hunt.items.filter((i) => !i.found);
     if (!lost.length) return null;
-    const it = lost[Math.floor(Math.random() * lost.length)];
-    let best: { title: string; d: number } | null = null;
+    let it = lost.find((i) => i.id === this.hunt.hintId);
+    const repeat = !!it;
+    if (!it) {
+      const px = this.player.x / 16, py = this.player.y / 16;
+      it = lost.reduce((a, b) => (Math.hypot(b.tx - px, b.ty - py) < Math.hypot(a.tx - px, a.ty - py) ? b : a));
+      this.hunt.hintId = it.id;
+      saveHunt(this.hunt);
+      this.events.emit('hunt', {});
+    }
+    return { item: itemDef(it.id).name, place: this.describeSpot(it.tx + 0.5, it.ty + 0.5), repeat };
+  }
+
+  /** Kiet's current hint without picking a new one (for the HUD tracker); null if none or already found. */
+  activeHint(): { id: string; item: string; place: string } | null {
+    const it = this.hunt.items.find((i) => i.id === this.hunt.hintId && !i.found);
+    return it ? { id: it.id, item: itemDef(it.id).name, place: this.describeSpot(it.tx + 0.5, it.ty + 0.5) } : null;
+  }
+
+  /** "north-east of the A Building", from the closest building or landmark to a tile. */
+  private describeSpot(x: number, y: number): string {
+    let best: { title: string; rect: Phaser.Geom.Rectangle; d: number } | null = null;
     for (const b of this.namedBuildings) {
       const r = b.rect;
-      const d = Math.hypot(Math.max(r.x - it.tx, 0, it.tx - r.right), Math.max(r.y - it.ty, 0, it.ty - r.bottom));
-      if (!best || d < best.d) best = { title: b.title, d };
+      const d = Math.hypot(Math.max(r.x - x, 0, x - r.right), Math.max(r.y - y, 0, y - r.bottom));
+      if (!best || d < best.d) best = { ...b, d };
     }
-    return best && best.d < 14 ? best.title : null;
+    if (!best) return 'somewhere on campus';
+    const r = best.rect;
+    // which side of it, on screen: up is north
+    const ns = y < r.y ? 'north' : y > r.bottom ? 'south' : '';
+    const ew = x < r.x ? 'west' : x > r.right ? 'east' : '';
+    if (!ns && !ew) return `right by the ${best.title}`;
+    const side = ns && ew ? `${ns}-${ew}` : ns || ew;
+    if (best.d < 3) return `${side} side of the ${best.title}, right next to it`;
+    if (best.d < 10) return `${side} of the ${best.title}`;
+    return `${side} of the ${best.title}, a fair walk out`;
   }
 
   /** Stamps a trail of footprints while walking on snowy lawn; old prints fade away. */

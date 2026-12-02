@@ -40,6 +40,8 @@ export interface HuntState {
   /** How many full hunts you have finished (the hunt can be replayed with new hiding spots). */
   completed: number;
   startedAt?: number;
+  /** The item Kiet is currently hinting at. He repeats that hint until it is found, then picks the next one. */
+  hintId?: string;
 }
 
 const KEY = 'quest:kiet-hunt';
