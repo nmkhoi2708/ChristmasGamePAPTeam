@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import type { HubScene } from './HubScene';
 import { FONT, SCENES, TITLE_FONT } from './keys';
-import { cardBackKey, CARD_H, CARD_W } from '../gfx/polaroids';
+import { CARD_H, CARD_W } from '../gfx/polaroids';
+import { polaroidCard, polaroidImageKey as imgKey } from '../gfx/polaroidCard';
 import {
   POLAROIDS, RARITIES, RARITY_ORDER, type BoardState, type Polaroid, collectedCount, isCollected, loadBoard, lockedHint, refreshBoard, saveBoard,
 } from '../game/polaroids';
@@ -12,12 +13,6 @@ const ROWS = 2;
 const PER_PAGE = COLS * ROWS;
 const GAP_X = 22;
 const GAP_Y = 26;
-/** Photo window inside a polaroid (the thick bottom strip holds the title). */
-const PHOTO = { x: 6, y: 6, w: CARD_W - 12, h: 80 };
-/** Sky colours behind the placeholder faces, so the cards don't all look the same. */
-const SKIES = [0x5ab3e8, 0x7fd18b, 0xf2c14e, 0xe88a8a, 0xb07af5, 0x6fd6d0, 0xf29e4c];
-const imgKey = (p: Polaroid) => `polaroid-img-${p.id}`;
-
 /**
  * The Memory Board view: a cork board of polaroids, opened from the board beside the giant tree.
  * Arrow keys / mouse to pick a card, E or click to look closer, Esc to close.
@@ -163,30 +158,10 @@ export class MemoryBoardScene extends Phaser.Scene {
     this.select(Phaser.Math.Clamp(this.sel, start, start + list.length - 1));
   }
 
-  /** One polaroid, centred on (0, 0): face up if collected, card back with a "?" if not. */
+  /** One polaroid on the board: the shared card plus a pushpin and, for new ones, a NEW sticker. */
   private makeCard(p: Polaroid, n: number, big = false): Phaser.GameObjects.Container {
-    const c = this.add.container(0, 0);
-    const got = isCollected(this.state, p.id);
-    const shadow = this.add.rectangle(3, 4, CARD_W, CARD_H, 0x2b1b3d, 0.35);
-    c.add(shadow);
-    if (got) {
-      const frame = this.add.rectangle(0, 0, CARD_W, CARD_H, 0xf8f6f0).setStrokeStyle(1, 0xd9ceb8);
-      c.add(frame);
-      c.add(this.photo(p, n, -CARD_W / 2 + PHOTO.x + PHOTO.w / 2, -CARD_H / 2 + PHOTO.y + PHOTO.h / 2, PHOTO.w, PHOTO.h));
-      const title = this.add.text(0, CARD_H / 2 - 15, p.title, { fontFamily: FONT, fontSize: '15px', color: '#2b1b3d', fontStyle: 'bold' })
-        .setOrigin(0.5).setResolution(big ? 3 : 1);
-      // long titles shrink to fit the strip
-      for (let size = 14; title.width > CARD_W - 16 && size >= 10; size--) title.setFontSize(size);
-      c.add(title);
-      // rarity gem in the corner of the white strip
-      const gem = Phaser.Display.Color.HexStringToColor(RARITIES[p.rarity].stripe).color;
-      c.add(this.add.rectangle(CARD_W / 2 - 7, CARD_H / 2 - 7, 6, 6, gem).setAngle(45).setStrokeStyle(1, 0x2b1b3d));
-    } else {
-      c.add(this.add.image(0, 0, cardBackKey(p.rarity)));
-      c.add(this.add.text(0, 2, '?', { fontFamily: TITLE_FONT, fontSize: '24px', color: RARITIES[p.rarity].trim }).setOrigin(0.5).setResolution(big ? 3 : 1));
-    }
+    const c = polaroidCard(this, p, n, isCollected(this.state, p.id), big);
     if (!big) {
-      // pushpin
       c.add(this.add.circle(0, -CARD_H / 2 + 3, 5, 0xd23b3b).setStrokeStyle(1, 0x2b1b3d));
       c.add(this.add.circle(-1.5, -CARD_H / 2 + 1.5, 1.5, 0xffffff, 0.8));
       if (this.fresh.has(p.id)) {
@@ -197,34 +172,6 @@ export class MemoryBoardScene extends Phaser.Scene {
       }
     }
     return c;
-  }
-
-  /** The photo: the real image cropped to fill, or placeholder art (the NPC's face on a snowy sky). */
-  private photo(p: Polaroid, n: number, x: number, y: number, w: number, h: number): Phaser.GameObjects.GameObject {
-    if (p.image && this.textures.exists(imgKey(p))) {
-      const img = this.add.image(x, y, imgKey(p));
-      const s = Math.max(w / img.width, h / img.height);
-      const cw = w / s, ch = h / s;
-      img.setScale(s).setCrop((img.width - cw) / 2, (img.height - ch) / 2, cw, ch);
-      return img;
-    }
-    const g = this.add.container(x, y);
-    g.add(this.add.rectangle(0, 0, w, h, SKIES[n % SKIES.length]));
-    g.add(this.add.rectangle(0, h / 2 - h * 0.14, w, h * 0.28, 0xe8f1fb)); // snowy ground
-    const flakes = this.add.graphics({ fillStyle: { color: 0xffffff, alpha: 0.9 } });
-    const r = new Phaser.Math.RandomDataGenerator([p.id]);
-    const dot = Math.max(1, Math.round(w / 42));
-    for (let i = 0; i < 14; i++) flakes.fillRect(r.between(-w / 2, w / 2 - dot), r.between(-h / 2, h / 4), dot, dot);
-    g.add(flakes);
-    const face = p.npc ? `${p.npc}-portrait` : '';
-    if (face && this.textures.exists(face)) {
-      const f = this.add.image(0, h / 2, face).setOrigin(0.5, 1);
-      f.setScale(Math.floor((h * 0.9) / f.height));
-      g.add(f);
-    } else {
-      g.add(this.add.text(0, 0, '*', { fontFamily: TITLE_FONT, fontSize: `${Math.round(h / 3)}px`, color: '#ffffff' }).setOrigin(0.5));
-    }
-    return g;
   }
 
   private select(n: number): void {

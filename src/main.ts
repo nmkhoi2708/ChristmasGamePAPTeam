@@ -15,6 +15,7 @@ import { PostcardsScene } from './scenes/PostcardsScene';
 import { FeastFallScene } from './scenes/FeastFallScene';
 import { HypeNightScene } from './scenes/HypeNightScene';
 import { MemoryBoardScene } from './scenes/MemoryBoardScene';
+import { PackOpenScene } from './scenes/PackOpenScene';
 
 export const GAME_W = 960;
 export const GAME_H = 540;
@@ -36,7 +37,7 @@ const game = new Phaser.Game({
   pixelArt: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { debug: false } },
-  scene: [BootScene, HubScene, HudScene, BenchPressScene, SixSevenScene, BirdPhotoScene, SnowmanDashScene, GiftDropScene, DoodleNoelScene, AuraFarmScene, HypeNightScene, BlockExamScene, PostcardsScene, SnowForecastScene, FeastFallScene, MemoryBoardScene],
+  scene: [BootScene, HubScene, HudScene, BenchPressScene, SixSevenScene, BirdPhotoScene, SnowmanDashScene, GiftDropScene, DoodleNoelScene, AuraFarmScene, HypeNightScene, BlockExamScene, PostcardsScene, SnowForecastScene, FeastFallScene, MemoryBoardScene, PackOpenScene],
 });
 
 // Handy for poking at scenes from the browser console during development

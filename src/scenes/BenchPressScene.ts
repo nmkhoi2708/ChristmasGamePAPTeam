@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { C } from '../gfx/palette';
 import { JIMMY_KEY, JIMMY_PORTRAIT } from '../gfx/jimmy';
 import { JIMMY_STORY } from '../story/jimmy';
+import { openPackIfEarned } from './PackOpenScene';
 import { sfx } from '../audio/sfx';
 import { CHIBI_W, LOOKS, drawChibi } from '../gfx/chibi';
 import { makeCanvasTexture, outlineCanvas } from '../gfx/pixels';
@@ -562,8 +563,9 @@ export class BenchPressScene extends Phaser.Scene {
       .setWordWrapWidth(pw - 48);
     txt(x0 + 24, y0 + ph - 36, 'Enter: back to campus     R: lift again', 16, '#f2c14e');
 
-    // short delay so a late Space press doesn't skip the results
-    this.time.delayedCall(700, () => {
+    // if this run unlocked a polaroid, tear open its pack first; the results keys wake up after
+    // (openPackIfEarned also waits a moment, so a late Space press doesn't skip the results)
+    openPackIfEarned(this, () => {
       const kb = this.input.keyboard!;
       kb.once('keydown-ENTER', () => this.backToHub());
       kb.once('keydown-R', () => this.scene.restart());

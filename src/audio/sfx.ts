@@ -181,5 +181,7 @@ export const sfx = {
     [N.C5, N.E5, N.G5, N.C6, N.E5 * 2, N.G5 * 2].slice(0, 1 + g).forEach((f, i) => bell(f, 0.12 + i * 0.06, 0.14, 0.5));
   },
   /** The blueprint card flips face down (closed-book question). */
+  rip: (p = 0) => { noise(0, 0.07, 0.16, 'bandpass', 1800 + p * 2400, 1.4); },
+  tear: () => { noise(0, 0.22, 0.3, 'highpass', 2200); tone(900, 0, 0.12, 0.05, 'sawtooth', 300); },
   flip: () => { noise(0, 0.15, 0.18, 'bandpass', 1800, 0.7); },
 };

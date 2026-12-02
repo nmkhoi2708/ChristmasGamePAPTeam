@@ -15,6 +15,7 @@ export const SCENES = {
   snowForecast: 'SnowForecast',
   feastFall: 'FeastFall',
   board: 'MemoryBoard',
+  pack: 'PackOpen',
 } as const;
 
 /** Best scores live in localStorage for now; swap for a real leaderboard later. */

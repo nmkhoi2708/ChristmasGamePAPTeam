@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { generateCampusTiles } from '../gfx/campusTiles';
 import { generateCampusProps } from '../gfx/campusProps';
-import { generatePolaroidArt } from '../gfx/polaroids';
+import { generatePackArt, generatePolaroidArt } from '../gfx/polaroids';
 import { generatePlayer, generateProps } from '../gfx/sprites';
 import { generateJimmy } from '../gfx/jimmy';
 import { generateHuy } from '../gfx/huy';
@@ -33,6 +33,7 @@ export class BootScene extends Phaser.Scene {
     generateCampusTiles(this);
     generateCampusProps(this);
     generatePolaroidArt(this);
+    generatePackArt(this);
     generatePlayer(this);
     generateProps(this);
     generateJimmy(this);

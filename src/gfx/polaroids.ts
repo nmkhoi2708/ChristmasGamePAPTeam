@@ -84,3 +84,71 @@ function drawBack(c: Ctx, rarity: Rarity) {
   c.arc(W / 2, H / 2, 22, 0, Math.PI * 2);
   c.stroke();
 }
+
+// ---- the card pack you tear open after a game -------------------------------------------
+export const PACK_W = 100;
+export const PACK_H = 150;
+/** Where the pack tears (px from the top, before the jagged offsets). */
+export const PACK_TEAR_Y = 20;
+export const PACK_TOP_KEY = 'pack-top';
+export const PACK_BODY_KEY = 'pack-body';
+/** Jagged rip line: extra px below PACK_TEAR_Y for each column (same for the strip and the body). */
+const RIP = Array.from({ length: PACK_W }, (_, x) => [0, 1, 2, 3, 2, 1][x % 6] + ((x * 7) % 5 === 0 ? 1 : 0));
+
+/** Draws the whole foil pack, then splits it along the rip into the strip you tear off and the body. */
+export function generatePackArt(scene: Phaser.Scene): void {
+  const full = document.createElement('canvas');
+  full.width = PACK_W; full.height = PACK_H;
+  const c = full.getContext('2d')!;
+  drawPack(c);
+  const cut = (x: number) => PACK_TEAR_Y + RIP[x];
+  makeCanvasTexture(scene, PACK_TOP_KEY, PACK_W, PACK_TEAR_Y + 4, (t) => {
+    for (let x = 0; x < PACK_W; x++) t.drawImage(full, x, 0, 1, cut(x), x, 0, 1, cut(x));
+  });
+  makeCanvasTexture(scene, PACK_BODY_KEY, PACK_W, PACK_H - PACK_TEAR_Y, (t) => {
+    for (let x = 0; x < PACK_W; x++) t.drawImage(full, x, cut(x), 1, PACK_H - cut(x), x, cut(x) - PACK_TEAR_Y, 1, PACK_H - cut(x));
+  });
+}
+
+function drawPack(c: Ctx) {
+  const W = PACK_W, H = PACK_H;
+  const RED = '#c8243a', RED_D = '#8f1527', RED_L = '#e64a5c', GOLD = '#f2c14e', GOLD_D = '#b98a1e';
+  // body foil
+  px(c, RED, 2, 8, W - 4, H - 16);
+  for (let y = 8; y < H - 8; y += 6) px(c, RED_L, 2, y, W - 4, 1); // fine foil ribs
+  px(c, RED_D, W - 8, 8, 6, H - 16); // shaded right side
+  px(c, RED_L, 2, 8, 3, H - 16);
+  // diagonal shine
+  for (let y = 8; y < H - 8; y++) {
+    const x = Math.round(70 - (y - 8) * 0.55);
+    if (x > 2 && x < W - 12) px(c, 'rgba(255,255,255,0.35)', x, y, 5, 1);
+  }
+  // crimped seals top and bottom (gold, with ridges and a zigzag edge)
+  for (const [y0, flip] of [[0, false], [H - 9, true]] as [number, boolean][]) {
+    px(c, GOLD, 0, y0 + (flip ? 0 : 2), W, 7);
+    for (let x = 0; x < W; x += 3) px(c, GOLD_D, x, y0 + (flip ? 0 : 2), 1, 7);
+    for (let x = 0; x < W; x++) {
+      const z = x % 4 < 2 ? 1 : 0;
+      if (flip) px(c, GOLD, x, y0 + 7, 1, 1 + z); else px(c, GOLD, x, y0 + 1 - z, 1, 1 + z);
+    }
+  }
+  // "tear here" dashes + little notch triangle on the left
+  for (let x = 6; x < W - 6; x += 6) px(c, '#fff6e6', x, PACK_TEAR_Y - 3, 3, 1);
+  px(c, '#fff6e6', 2, PACK_TEAR_Y - 4, 2, 3);
+  // emblem: a gold-ringed badge with a little polaroid and a snowflake
+  const cx = W / 2, cy = 74;
+  c.fillStyle = '#0b1626'; c.beginPath(); c.arc(cx, cy, 22, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = GOLD; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, 22, 0, Math.PI * 2); c.stroke();
+  px(c, '#f8f6f0', cx - 9, cy - 12, 18, 22);
+  px(c, '#5ab3e8', cx - 7, cy - 10, 14, 13);
+  px(c, '#e8f1fb', cx - 7, cy, 14, 3);
+  // a tiny Christmas tree in the photo
+  for (let i = 0; i < 4; i++) px(c, '#2f8f4e', cx - 1 - i, cy - 8 + i * 2, 2 + i * 2, 2);
+  px(c, '#6b4329', cx - 1, cy, 2, 1);
+  px(c, GOLD, cx - 1, cy - 9, 2, 1);
+  // ribbon band near the bottom (text goes on it in the scene)
+  px(c, GOLD, 2, 108, W - 4, 14);
+  px(c, GOLD_D, 2, 121, W - 4, 1);
+  // sparkles
+  for (const [x, y] of [[14, 34], [84, 46], [20, 98], [80, 96]]) { px(c, GOLD, x, y - 1, 1, 3); px(c, GOLD, x - 1, y, 3, 1); }
+}
