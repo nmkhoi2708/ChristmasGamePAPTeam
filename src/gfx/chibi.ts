@@ -5,7 +5,8 @@
  */
 export type Dir = 'down' | 'up' | 'side';
 /** sixA / sixB: the "6 7" hand-scale gesture, palms up, left hand high then right hand high. */
-export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms' | 'sixA' | 'sixB' | 'shoot';
+export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms' | 'sixA' | 'sixB' | 'shoot' | 'pockets';
+// pockets: arms straight down, hands hidden in the pockets
 // shoot: camera raised to the face with both hands (needs look.camera)
 
 export interface Look {
@@ -43,6 +44,10 @@ export interface Look {
   shorts?: boolean;
   /** Socks colour (shown above the shoes, with shorts). */
   socks?: string;
+  /** Dark sunglasses: [lens, lens highlight]. Hides the eyes. */
+  shades?: [string, string];
+  /** Calm, unbothered: small flat mouth and no blush. */
+  stoic?: boolean;
 }
 
 export const CHIBI_W = 24;
@@ -204,6 +209,10 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     // upper arms angled up toward the face; the hands are drawn on the camera after the face
     rect(3, 16, 2, 4, sb); rect(4, 14, 2, 2, sb);
     rect(19, 16, 2, 4, ss); rect(18, 14, 2, 2, ss);
+  } else if (pose === 'pockets' && dir === 'down') {
+    // straight arms, all sleeve, hands tucked into the pockets at the hips
+    rect(4, 18, 2, 6, sb); set(5, 23, ss); set(5, 24, ss);
+    rect(18, 18, 2, 6, ss); set(18, 23, ss); set(18, 24, ss);
   } else if (pose === 'noArms') {
     // arms drawn separately (e.g. the bench press lifter)
   } else if (dir === 'side') {
@@ -295,7 +304,10 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       set(ex, 10, '#ffffff');
     }
     const blush = '#ff8f9c';
-    if (dir === 'side') { set(18, 13, blush); set(19, 13, blush); set(19, 14, '#b8505a'); set(10, 11, skS); set(10, 12, skS); }
+    if (look.stoic) {
+      if (dir === 'side') set(18, 14, '#8a4a4a');
+      else { set(11, 14, '#a8605a'); set(12, 14, '#a8605a'); }
+    } else if (dir === 'side') { set(18, 13, blush); set(19, 13, blush); set(19, 14, '#b8505a'); set(10, 11, skS); set(10, 12, skS); }
     else {
       set(5, 13, blush); set(6, 13, blush); set(17, 13, blush); set(18, 13, blush);
       set(11, 14, '#b8505a'); set(12, 14, '#b8505a');
@@ -314,6 +326,15 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       else { lensAt(6); lensAt(14); rect(10, 9, 4, 1, bottom); rect(3, 9, 3, 1, rim); rect(18, 9, 3, 1, rim); }
       // re-draw pupils over the lens tint
       for (const ex of eyes) { rect(ex, 10, 2, 3, look.eyes); set(ex, 10, '#ffffff'); }
+    }
+    if (look.shades) {
+      const [lens, shine] = look.shades;
+      if (dir === 'side') { rect(14, 10, 6, 3, lens); set(15, 10, shine); rect(9, 10, 5, 1, lens); }
+      else {
+        rect(5, 10, 6, 3, lens); rect(13, 10, 6, 3, lens); rect(11, 10, 2, 1, lens);
+        rect(3, 10, 2, 1, lens); rect(19, 10, 2, 1, lens);
+        set(6, 10, shine); set(7, 10, shine); set(14, 10, shine); set(15, 10, shine);
+      }
     }
   }
 
@@ -440,5 +461,19 @@ export const LOOKS = {
     eyes: '#2b1b3d',
     scarf: ['#e23b3b', '#a8253a'],
     grin: true,
+  },
+  nam: {
+    // from Khoi's photo: thick fluffy black hair with a fringe, calm closed-mouth look, khaki shirt worn open over a white tee.
+    // The "sigma" shades are not part of his look: they only drop on when his aura hits gold (see gfx/nam.ts)
+    skin: ['#ffdcbc', '#f2bf98', '#d0946c'],
+    hair: ['#4a4450', '#211c24', '#110d14'],
+    hairStyle: 'messy',
+    top: ['#dcc890', '#bfa866', '#94804a'],
+    sleeves: 'long',
+    legs: ['#34384f', '#23263a'],
+    shoes: ['#2b2b38', '#1a1a24'],
+    eyes: '#2b1b3d',
+    stoic: true,
+    openJacket: { tee: ['#f6f6fa', '#d6dae4'], lining: '#cdb676', print: ['#f6f6fa', '#f6f6fa'] },
   },
 } satisfies Record<string, Look>;

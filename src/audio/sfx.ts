@@ -146,4 +146,20 @@ export const sfx = {
   dashCrash: () => { noise(0, 0.3, 0.55, 'lowpass', 700); tone(200, 0, 0.25, 0.18, 'triangle', 70); sleigh(0.05, 0.08); },
   dashCoin: (n = 0) => bell(N.C6 * 2 ** ((n % 8) / 12), 0, 0.09, 0.18),
   sad: () => { [N.E5, N.D5, N.C5, N.G4].forEach((f, i) => bell(f, i * 0.22, 0.18, 0.8)); },
+  /** Aura Farm: an orb absorbed (a soft whoosh + a bell climbing a pentatonic scale with the combo). */
+  auraHit: (n = 0) => {
+    const scale = [0, 2, 4, 7, 9];
+    const step = n % 10;
+    bell(N.C5 * 2 ** ((scale[step % 5] + 12 * Math.floor(step / 5)) / 12), 0, 0.12, 0.35);
+    noise(0, 0.08, 0.1, 'highpass', 4000);
+  },
+  /** An orb faded away before you got it. */
+  auraFade: () => { tone(220, 0, 0.18, 0.08, 'sine', 140); },
+  /** Clicked a yap bubble: a deflating blat. */
+  yap: () => { tone(420, 0, 0.09, 0.14, 'square', 300); tone(300, 0.1, 0.16, 0.14, 'square', 160); },
+  /** The aura reached a new tier: a rising shimmer, bigger for higher tiers. */
+  auraTier: (t = 1) => {
+    [N.C5, N.E5, N.G5, N.C6, N.E5 * 2].slice(0, 2 + t).forEach((f, i) => bell(f, i * 0.06, 0.16, 0.7));
+    noise(0, 0.4, 0.12, 'highpass', 5000);
+  },
 };

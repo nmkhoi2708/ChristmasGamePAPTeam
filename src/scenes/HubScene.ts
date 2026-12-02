@@ -11,6 +11,7 @@ import { CHINH_KEY } from '../gfx/chinh';
 import { DUY_KEY } from '../gfx/duy';
 import { CHIANH_KEY } from '../gfx/chianh';
 import { DUYD_KEY } from '../gfx/duyd';
+import { NAM_KEY } from '../gfx/nam';
 
 const ZOOM = 2;
 /** How close (px) you must be to any side of a building to see its description. */
@@ -143,7 +144,7 @@ export class HubScene extends Phaser.Scene {
     for (const o of objects.filter((o) => o.type === 'npc')) {
       const npc = String(prop(o, 'npc'));
       this.add.image(o.x!, o.y! - 1, 'shadow').setScale(0.75).setDepth(0.6);
-      const sprite = this.add.sprite(o.x!, o.y!, npc === 'huy' ? HUY_KEY : npc === 'chinh' ? CHINH_KEY : npc === 'duy' ? DUY_KEY : npc === 'chianh' ? CHIANH_KEY : npc === 'duyd' ? DUYD_KEY : JIMMY_KEY, 0).setOrigin(0.5, 1).setScale(OVERWORLD_SCALE).setDepth(o.y!);
+      const sprite = this.add.sprite(o.x!, o.y!, npc === 'huy' ? HUY_KEY : npc === 'chinh' ? CHINH_KEY : npc === 'duy' ? DUY_KEY : npc === 'chianh' ? CHIANH_KEY : npc === 'duyd' ? DUYD_KEY : npc === 'nam' ? NAM_KEY : JIMMY_KEY, 0).setOrigin(0.5, 1).setScale(OVERWORLD_SCALE).setDepth(o.y!);
       this.tweens.add({ targets: sprite, scaleY: OVERWORLD_SCALE * 1.04, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.easeInOut' });
       if (npc === 'huy') {
         // every couple of seconds: a quick "6 7" hand scale
@@ -175,6 +176,14 @@ export class HubScene extends Phaser.Scene {
             });
             this.time.delayedCall(1100, () => sprite.setFrame(0));
           },
+        });
+      } else if (npc === 'nam') {
+        // a faint purple aura breathing behind him, and every few seconds the shades go on and glint
+        const glow = this.add.image(o.x!, o.y! - 14, 'aura-glow').setTint(0xb07af5).setBlendMode(Phaser.BlendModes.ADD).setScale(0.75).setAlpha(0.35).setDepth(o.y! - 0.5);
+        this.tweens.add({ targets: glow, scale: 0.9, alpha: 0.55, yoyo: true, repeat: -1, duration: 1300, ease: 'Sine.easeInOut' });
+        this.time.addEvent({
+          delay: 3600, loop: true,
+          callback: () => { sprite.setFrame(1); this.time.delayedCall(250, () => sprite.setFrame(2)); this.time.delayedCall(650, () => sprite.setFrame(1)); this.time.delayedCall(1300, () => sprite.setFrame(0)); },
         });
       } else {
         // Jimmy flexes every few seconds

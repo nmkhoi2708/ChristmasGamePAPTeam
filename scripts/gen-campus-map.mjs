@@ -421,6 +421,18 @@ if (Db?.door) {
   } else console.warn('no free tile next to the D Building door for Duy (D)');
 }
 
+// Nam stands just beside the I Building (tower) main door, on the plaza, and runs Aura Farm.
+const Ib = buildings.find((b) => b.key === 'I');
+if (Ib?.door) {
+  const { x: dx, y: dy } = Ib.door;
+  const spot = [[dx + 2, dy], [dx - 2, dy], [dx + 2, dy + 1], [dx - 2, dy + 1], [dx + 1, dy + 1], [dx, dy + 2]]
+    .find(([x, y]) => isFree(x, y) && (walk(x, y) || getS(x, y) === S.LAWN) && !deco[idx(x, y)]);
+  if (spot) {
+    const [x, y] = spot;
+    point('nam', 'npc', x + 0.5, y + 1, [str('scene', 'AuraFarm'), str('title', 'Nam'), str('npc', 'nam')]);
+  } else console.warn('no free tile next to the I Building door for Nam');
+}
+
 // Duy stands at the stadium entrance, beside the path into the running track, and runs Snowman Dash.
 {
   const spot = [[stX + 1, stTop + 1], [stX - 1, stTop + 1], [stX + 1, stTop + 2], [stX - 1, stTop + 2], [stX + 2, stTop + 1], [stX - 2, stTop + 1]]

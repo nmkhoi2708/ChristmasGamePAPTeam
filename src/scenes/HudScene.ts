@@ -14,15 +14,18 @@ import { CHIANH_PORTRAIT } from '../gfx/chianh';
 import { CHIANH_STORY } from '../story/chianh';
 import { DUYD_PORTRAIT } from '../gfx/duyd';
 import { DUYD_STORY } from '../story/duyd';
+import { NAM_PORTRAIT } from '../gfx/nam';
+import { NAM_STORY } from '../story/nam';
 
 /** Who you can talk to on campus: their lines, portrait and which high score they quote. */
-const NPCS: Record<string, { story: typeof JIMMY_STORY | typeof HUY_STORY | typeof CHINH_STORY | typeof DUY_STORY | typeof CHIANH_STORY | typeof DUYD_STORY; portrait: string; game: string }> = {
+const NPCS: Record<string, { story: typeof JIMMY_STORY | typeof HUY_STORY | typeof CHINH_STORY | typeof DUY_STORY | typeof CHIANH_STORY | typeof DUYD_STORY | typeof NAM_STORY; portrait: string; game: string }> = {
   jimmy: { story: JIMMY_STORY, portrait: JIMMY_PORTRAIT, game: 'bench-press' },
   huy: { story: HUY_STORY, portrait: HUY_PORTRAIT, game: 'six-seven' },
   chinh: { story: CHINH_STORY, portrait: CHINH_PORTRAIT, game: 'bird-photo' },
   duy: { story: DUY_STORY, portrait: DUY_PORTRAIT, game: 'snowman-dash' },
   chianh: { story: CHIANH_STORY, portrait: CHIANH_PORTRAIT, game: 'gift-drop' },
   duyd: { story: DUYD_STORY, portrait: DUYD_PORTRAIT, game: 'doodle-noel' },
+  nam: { story: NAM_STORY, portrait: NAM_PORTRAIT, game: 'aura-farm' },
 };
 import { sfx } from '../audio/sfx';
 
