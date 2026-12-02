@@ -693,4 +693,19 @@ export const LOOKS = {
     tie: ['#15141c', '#2b2b38'],
     smirk: true,
   },
+  khoi: {
+    // from Khoi's photo: thick messy black hair with a heavy fringe, side-eye with pressed lips,
+    // black suit jacket open over a white shirt, thin black tie, black trousers
+    skin: ['#ffdcbc', '#f2bf98', '#d0946c'],
+    hair: ['#4a4450', '#211c24', '#110d14'],
+    hairStyle: 'messy',
+    top: ['#3e3d4a', '#24232e', '#15141c'],
+    sleeves: 'long',
+    legs: ['#2b2b38', '#1a1a24'],
+    shoes: ['#2b2b38', '#111118'],
+    eyes: '#2b1b3d',
+    stoic: true,
+    openJacket: { tee: ['#ffffff', '#d6dae4'], lining: '#ffffff', print: ['#ffffff', '#d6dae4'] },
+    tie: ['#15141c', '#2b2b38'],
+  },
 } satisfies Record<string, Look>;

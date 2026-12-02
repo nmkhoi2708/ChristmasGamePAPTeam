@@ -495,6 +495,24 @@ if (Ib?.door) {
   } else console.warn('no free tile next to the I Building door for Nam');
 }
 
+// Khoi stands in front of the P Building (conference centre + canteen), just beside its door, and runs Feast Fall.
+// His little food table sits on the tile to his right (blocked).
+const Pb = buildings.find((b) => b.key === 'P');
+if (Pb?.door) {
+  const { x: dx, y: dy } = Pb.door;
+  // on the lawn just below the front apron, so neither he nor the table cuts the path along the building
+  const ok = (x, y) => isFree(x, y) && getS(x, y) === S.LAWN && !deco[idx(x, y)] && !isFence(x, y);
+  const spot = [[dx + 2, dy + 1], [dx - 3, dy + 1], [dx + 3, dy + 1], [dx - 4, dy + 1], [dx + 2, dy + 2], [dx - 3, dy + 2]]
+    .find(([x, y]) => ok(x, y) && isFree(x + 1, y) && getS(x + 1, y) === S.LAWN && !isFence(x + 1, y));
+  console.log(`P door at ${dx},${dy}; Khoi at ${spot}`);
+  if (spot) {
+    const [x, y] = spot;
+    deco[idx(x + 1, y)] = 0; // a shrub may grow there: the table replaces it
+    blocked[idx(x + 1, y)] = gid(TILE.BLOCK);
+    point('khoi', 'npc', x + 0.5, y + 1, [str('scene', 'FeastFall'), str('title', 'Khoi'), str('npc', 'khoi')]);
+  } else console.warn('no free tile in front of the P Building for Khoi');
+}
+
 // Duy stands at the stadium entrance, beside the path into the running track, and runs Snowman Dash.
 {
   const spot = [[stX + 1, stTop + 1], [stX - 1, stTop + 1], [stX + 1, stTop + 2], [stX - 1, stTop + 2], [stX + 2, stTop + 1], [stX - 2, stTop + 1]]

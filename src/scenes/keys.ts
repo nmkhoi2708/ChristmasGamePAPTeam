@@ -13,6 +13,7 @@ export const SCENES = {
   blockExam: 'BlockExam',
   postcards: 'Postcards',
   snowForecast: 'SnowForecast',
+  feastFall: 'FeastFall',
 } as const;
 
 /** Best scores live in localStorage for now; swap for a real leaderboard later. */

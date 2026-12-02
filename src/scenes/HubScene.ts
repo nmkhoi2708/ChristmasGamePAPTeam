@@ -17,6 +17,7 @@ import { KIET_KEY, itemKey } from '../gfx/kiet';
 import { BACH_KEY } from '../gfx/bach';
 import { CHAU_KEY, CHAU_PROPS } from '../gfx/chau';
 import { QUAN_KEY } from '../gfx/quan';
+import { KHOI_KEY, KHOI_PROPS, foodKey } from '../gfx/khoi';
 import { sfx } from '../audio/sfx';
 import { KIET_STORY } from '../story/kiet';
 import {
@@ -24,7 +25,7 @@ import {
 } from '../game/kietHunt';
 
 const NPC_KEYS: Record<string, string> = {
-  jimmy: JIMMY_KEY, huy: HUY_KEY, chinh: CHINH_KEY, duy: DUY_KEY, chianh: CHIANH_KEY, duyd: DUYD_KEY, nam: NAM_KEY, long: LONG_KEY, kiet: KIET_KEY, bach: BACH_KEY, chau: CHAU_KEY, quan: QUAN_KEY,
+  jimmy: JIMMY_KEY, huy: HUY_KEY, chinh: CHINH_KEY, duy: DUY_KEY, chianh: CHIANH_KEY, duyd: DUYD_KEY, nam: NAM_KEY, long: LONG_KEY, kiet: KIET_KEY, bach: BACH_KEY, chau: CHAU_KEY, quan: QUAN_KEY, khoi: KHOI_KEY,
 };
 /** How close (px, feet to item) you have to walk to pick up one of Kiet's things. */
 const PICKUP = 11;
@@ -244,6 +245,21 @@ export class HubScene extends Phaser.Scene {
             const ready = this.hunt.status === 'active' && allFound(this.hunt);
             bubble.setText(ready ? '!' : this.hunt.status === 'active' ? '?' : '...').setColor(ready ? '#f2c14e' : '#ffffff');
             this.tweens.add({ targets: bubble, alpha: 1, yoyo: true, hold: ready ? 1600 : 900, duration: 200 });
+          },
+        });
+      } else if (npc === 'khoi') {
+        // a little table of Christmas food beside him (blocked in the map); every few seconds a gingerbread man
+        // drops out of the sky, he side-eyes it and catches it
+        this.add.image(o.x! + 16, o.y! + 1, KHOI_PROPS).setOrigin(0.5, 1).setDepth(o.y! - 0.1);
+        this.time.addEvent({
+          delay: 4200, loop: true,
+          callback: () => {
+            sprite.setFrame(1);
+            const food = this.add.image(o.x! + 2, o.y! - 70, foodKey('gingerbread')).setScale(0.6).setDepth(o.y! + 1);
+            this.tweens.add({
+              targets: food, y: o.y! - 30, angle: 180, duration: 700, ease: 'Quad.easeIn',
+              onComplete: () => { sprite.setFrame(2); food.destroy(); this.time.delayedCall(700, () => sprite.setFrame(0)); },
+            });
           },
         });
       } else if (npc === 'chau') {
