@@ -39,7 +39,7 @@ export const ZEREF_STORY = {
 
   /** After an NPC's game reaches the medium rank, the next time Zeref is on campus. Narration toast. */
   gotToken: '{from} handed you the {token}. Take it to {to}!',
-  gotGuidebook: 'Chi Anh is wrapping something big... He says he will bring it to the stage himself.',
+  gotGuidebook: 'Chi Anh is wrapping something big... he says he will bring it to the stage himself.',
 
   /** Talking to someone Zeref is carrying a delivery for. */
   deliverPrompt: 'You have the {token} for {to}.',
@@ -66,7 +66,11 @@ export const ZEREF_STORY = {
     blueprint: [tbd('Jimmy', 'someone has to lift the truss')],
     kitkat: [tbd('Duy', 'energy for the run across campus')],
     courier: ['Oh. The bag.', 'Please do not open it... It is nothing. Just letters.', 'Thank you, Zeref.'],
-    postcard: [tbd('Chi Anh', 'takes the postcard face down')],
+    postcard: [
+      'The postcard! The postcard! Face down, face down, do not look.',
+      'Nothing, nothing. Just wrapping something. Totally normal wrapping.',
+      'Jimmy Truong, Jimmy Truong... who taught you to be this helpful? Lay bo.',
+    ],
   } as Record<string, string[]>,
   crewDone: 'The {crew} is done! Everyone seems weirdly busy...',
 
@@ -104,7 +108,10 @@ export const ZEREF_STORY = {
       'the Christmas show was for YOU the whole time. everything you carried around today? that was your gift wtf :))))))))',
       "you looked after all of us in Wow Week. the sessions, the dinners, the 2am talks. so it's our turn now 💔",
     ],
-    gift: [tbd('Chi Anh', 'hands Zeref the guidebook')],
+    gift: [
+      'Okay, okay! Special delivery, special delivery!',
+      'Wrapped it myself. Took three tries. Lay bo. Open it, open it!',
+    ],
     // Zeref (Khoi, 2026-12-02): emotional, responsible, wins every award; hyped, short sentences, sometimes a long
     // explanation; says "em có thương anh không" and "em tệ"; always took the team out to dinner.
     reply: [
