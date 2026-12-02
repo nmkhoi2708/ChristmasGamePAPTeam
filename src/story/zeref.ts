@@ -29,7 +29,13 @@ export const ZEREF_STORY = {
     '...Even after I moved teams, you still helped me. So, um. Thank you. In advance.',
   ],
   /** Act 3: the first talk with Khoi at P: the "to-do list" (the four crews). */
-  khoiList: [tbd('Khoi', 'asks Zeref for one last tutor session and hands him a list of people who need help'), tbd('Khoi', 'tells him to pass along anything people give him')],
+  // Khoi (Khoi, 2026-12-02): talkative, TikTok slang, 💔 😭, "wtf"/"wth", long ":)))))". Deep late-night talks with Zeref.
+  khoiList: [
+    'ZEREF. perfect timing wth :))))))',
+    'okay so everyone is prepping this Christmas show thing and lowkey nobody knows what they are doing 😭',
+    "so... one last tutor session? for old times' sake? here's the list of who needs help 💔",
+    "oh and if anyone hands you stuff just pass it on. don't ask questions. trust the process :)))))))",
+  ],
 
   /** After an NPC's game reaches the medium rank, the next time Zeref is on campus. Narration toast. */
   gotToken: '{from} handed you the {token}. Take it to {to}!',
@@ -41,7 +47,11 @@ export const ZEREF_STORY = {
   delivered: 'Delivered the {token} to {to}.',
   /** The lore talk each delivery unlocks, keyed by the token id. Hints at the surprise; Zeref stays oblivious. */
   lore: {
-    notebook: [tbd('Khoi', 'takes the notebook, "just needs to check something"')],
+    notebook: [
+      "wait is that your notebook?? from Wow Week?? 😭",
+      'can I borrow it real quick. I just need to check something. nothing suspicious. at all :))))))',
+      'bro remember those 2am talks after the sessions... you were literally our therapist 💔',
+    ],
     banhchung: [tbd('Quan', 'remembers Zeref teaching him how to check a source')],
     report: [tbd('Chinh', 'needs to know when the snow stops, for "some photos"')],
     robin: [tbd('Nam', 'gets a cover photo for something he will not explain')],
@@ -78,7 +88,11 @@ export const ZEREF_STORY = {
   finale: {
     callUp: [tbd('Long', 'on the mic, calls Zeref onto the stage')],
     banner: 'THANK YOU, ZEREF',
-    reveal: [tbd('Khoi', 'reveals that the Christmas show was for Zeref all along')],
+    reveal: [
+      "okay okay OKAY. surprise?? 😭😭",
+      'the Christmas show was for YOU the whole time. everything you carried around today? that was your gift wtf :))))))))',
+      "you looked after all of us in Wow Week. the sessions, the dinners, the 2am talks. so it's our turn now 💔",
+    ],
     gift: [tbd('Chi Anh', 'hands Zeref the guidebook')],
     // Zeref (Khoi, 2026-12-02): emotional, responsible, wins every award; hyped, short sentences, sometimes a long
     // explanation; says "em có thương anh không" and "em tệ"; always took the team out to dinner.

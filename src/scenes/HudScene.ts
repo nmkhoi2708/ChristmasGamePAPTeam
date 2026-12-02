@@ -484,12 +484,13 @@ export class HudScene extends Phaser.Scene {
   private typeTalk(dt: number): void {
     const t = this.talk;
     if (!t) return;
-    const line = t.lines[t.i];
+    // by characters, not UTF-16 units, so an emoji never shows half-typed
+    const line = Array.from(t.lines[t.i]);
     if (t.shown >= line.length) return;
     const before = Math.floor(t.shown);
     t.shown = Math.min(line.length, t.shown + dt * 0.06);
     if (Math.floor(t.shown) !== before && Math.floor(t.shown) % 3 === 0) sfx.talk();
-    t.text.setText(line.slice(0, Math.floor(t.shown)));
+    t.text.setText(line.slice(0, Math.floor(t.shown)).join(''));
     if (t.shown >= line.length) this.onLineDone();
   }
 
@@ -505,8 +506,8 @@ export class HudScene extends Phaser.Scene {
     // ignore the same key press that opened the box
     if (!t || this.time.now - t.openedAt < 200) return;
     const line = t.lines[t.i];
-    if (t.shown < line.length) {
-      t.shown = line.length;
+    if (t.shown < Array.from(line).length) {
+      t.shown = Array.from(line).length;
       t.text.setText(line);
       this.onLineDone();
       return;
