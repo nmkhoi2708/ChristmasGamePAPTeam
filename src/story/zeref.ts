@@ -58,7 +58,11 @@ export const ZEREF_STORY = {
       'I need the light right for... some photos. Nothing big. Probably.',
       "You always checked on us before tests in Wow Week. It's nice to help you back, even a little.",
     ],
-    robin: [tbd('Nam', 'gets a cover photo for something he will not explain')],
+    robin: [
+      '...',
+      'Good photo. It is the cover.',
+      'Of what. You will see.',
+    ],
     shades: [
       "Nam's shades? ...Perfect. An MC needs a look.",
       'Remember the S.CECS welcome day? You and me on the mic. We carried that whole hall.',

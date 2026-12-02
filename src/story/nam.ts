@@ -1,6 +1,6 @@
 /**
- * Nam's lines. PLACEHOLDER: Khoi will write the real story, so edit freely.
- * Nam is the quiet, unbothered "sigma" type: short lines, no exclamation marks.
+ * Nam's lines. Voice (Khoi, 2026-12-02): not talkative, sigma, aura, cool.
+ * Short lines, no exclamation marks, unbothered.
  * `{best}` is replaced with the player's Aura Farm high score.
  */
 export const NAM_STORY = {
@@ -8,7 +8,7 @@ export const NAM_STORY = {
 
   /** Shown when you talk to him outside the I Building. The last line offers the choice. */
   intro: [
-    '...',
+    '...Zeref.',
     'Aura is not given. It is farmed.',
     'Orbs show up anywhere. Click them before they fade. Every hit feeds the aura. Miss one, it fades. 30 seconds.',
     'Do not click the yapping. Sigmas do not yap.',
