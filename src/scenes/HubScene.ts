@@ -12,6 +12,7 @@ import { DUY_KEY } from '../gfx/duy';
 import { CHIANH_KEY } from '../gfx/chianh';
 import { DUYD_KEY } from '../gfx/duyd';
 import { NAM_KEY } from '../gfx/nam';
+import { LONG_KEY } from '../gfx/long';
 
 const ZOOM = 2;
 /** How close (px) you must be to any side of a building to see its description. */
@@ -140,11 +141,21 @@ export class HubScene extends Phaser.Scene {
         tint: [0xf2c14e, 0xffffff], lifespan: 900, speed: { min: 4, max: 14 }, scale: { start: 1, end: 0 }, frequency: 220,
       }).setDepth(tree.y! + 1);
     }
+    // Christmas market: the red stage north of the fountain and the booths on the front lawns
+    // (their tiles are already blocked in the map, so these are just the pictures)
+    for (const o of objects.filter((o) => o.type === 'stage' || o.type === 'booth')) {
+      const bottom = o.y! + o.height!;
+      const key = o.type === 'stage' ? 'xmas-stage' : `booth-${Number(prop(o, 'kind') ?? 0)}`;
+      this.add.image(o.x! + o.width! / 2, bottom, key).setOrigin(0.5, 1).setDepth(bottom);
+    }
+
     // NPCs: a sprite, a small solid at the feet and a talk zone around them (wins over doors)
     for (const o of objects.filter((o) => o.type === 'npc')) {
       const npc = String(prop(o, 'npc'));
-      this.add.image(o.x!, o.y! - 1, 'shadow').setScale(0.75).setDepth(0.6);
-      const sprite = this.add.sprite(o.x!, o.y!, npc === 'huy' ? HUY_KEY : npc === 'chinh' ? CHINH_KEY : npc === 'duy' ? DUY_KEY : npc === 'chianh' ? CHIANH_KEY : npc === 'duyd' ? DUYD_KEY : npc === 'nam' ? NAM_KEY : JIMMY_KEY, 0).setOrigin(0.5, 1).setScale(OVERWORLD_SCALE).setDepth(o.y!);
+      // `lift` stands someone up on a raised floor (Long on the stage), drawn just over it
+      const lift = Number(prop(o, 'lift') ?? 0);
+      this.add.image(o.x!, o.y! - 1 - lift, 'shadow').setScale(0.75).setDepth(lift ? o.y! + 0.4 : 0.6);
+      const sprite = this.add.sprite(o.x!, o.y! - lift, npc === 'long' ? LONG_KEY : npc === 'huy' ? HUY_KEY : npc === 'chinh' ? CHINH_KEY : npc === 'duy' ? DUY_KEY : npc === 'chianh' ? CHIANH_KEY : npc === 'duyd' ? DUYD_KEY : npc === 'nam' ? NAM_KEY : JIMMY_KEY, 0).setOrigin(0.5, 1).setScale(OVERWORLD_SCALE).setDepth(o.y! + (lift ? 0.5 : 0));
       this.tweens.add({ targets: sprite, scaleY: OVERWORLD_SCALE * 1.04, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.easeInOut' });
       if (npc === 'huy') {
         // every couple of seconds: a quick "6 7" hand scale
@@ -175,6 +186,19 @@ export class HubScene extends Phaser.Scene {
               this.tweens.add({ targets: f, scale: 2.4, alpha: 0, duration: 260, onComplete: () => f.destroy() });
             });
             this.time.delayedCall(1100, () => sprite.setFrame(0));
+          },
+        });
+      } else if (npc === 'long') {
+        // hypes the market every few seconds: fist pumps, and a burst of music notes off the stage
+        this.time.addEvent({
+          delay: 2400, loop: true,
+          callback: () => {
+            [1, 0, 1, 0, 1, 0].forEach((f, i) => this.time.delayedCall(i * 180, () => sprite.setFrame(f)));
+            for (let i = 0; i < 3; i++) {
+              const n = this.add.text(o.x! + (i - 1) * 10, o.y! - lift - 30, '♪', { fontFamily: 'monospace', fontSize: '10px', color: ['#f2c14e', '#ff6a5c', '#7fd18b'][i] })
+                .setOrigin(0.5).setDepth(o.y! + 1).setResolution(4);
+              this.tweens.add({ targets: n, y: n.y - 22 - i * 4, x: n.x + (i - 1) * 8, alpha: 0, duration: 1100, delay: i * 150, onComplete: () => n.destroy() });
+            }
           },
         });
       } else if (npc === 'nam') {

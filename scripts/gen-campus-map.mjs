@@ -189,7 +189,9 @@ for (const b of buildings.filter((b) => NEW_BUILDINGS.some((n) => n[0] === b.key
 }
 
 // ---- 6. doors: carve a path from every door to the nearest walkable tile ------------
-const isFree = (x, y) => inMap(x, y) && bld[idx(x, y)] < 0;
+// market: Christmas stage + booth tiles (set in step 6b), they block like buildings once placed
+const market = new Uint8Array(W * H);
+const isFree = (x, y) => inMap(x, y) && bld[idx(x, y)] < 0 && !market[idx(x, y)];
 const isWalk = (x, y) => isFree(x, y) && WALKABLE.has(getS(x, y));
 function carveFrom(sx, sy) {
   // BFS over non-building, non-water, inside-map tiles to the closest walkable one
@@ -280,11 +282,48 @@ while (stY < H && !(WALKABLE.has(getS(stX, stY)) && isFree(stX, stY))) { setS(st
   });
 }
 
+// ---- 6b. Christmas market: red stage just north of the fountain, booths over the front lawns ----
+// Long stands on the stage (his Hype Night game). The stage sits across the grand walk, so people go
+// round it on the two side paths; the booths only take lawn tiles, so every path stays open.
+const STAGE = { x: AXIS - 4, y: Math.round(fountain.y) - 12, w: 9, h: 5 };
+fillRect(STAGE.x, STAGE.y, STAGE.w, STAGE.h, (x, y) => { market[idx(x, y)] = 1; });
+const BOOTH_W = 3, BOOTH_H = 2, BOOTH_KINDS = 10;
+const booths = [];
+{
+  const FRONT = { x0: 8, x1: 68, y0: 60, y1: 106 };
+  const clearOfLandmarks = (x, y) =>
+    !(x >= STAGE.x - 2 && x < STAGE.x + STAGE.w + 2 && y >= STAGE.y - 2 && y < STAGE.y + STAGE.h + 3) && // stage + crowd space
+    !(Math.abs(x + 0.5 - fountain.x) < 13 && y > fountain.y - 6) && // fountain, colonnades, gate
+    !(Math.abs(x - AXIS) < 9 && y < 77); // plaza and the giant tree
+  const okTile = (x, y) => inMap(x, y) && getS(x, y) === S.LAWN && bld[idx(x, y)] < 0 && !market[idx(x, y)]
+    && pointInPoly(x + 0.5, y + 0.5, campusPoly) && clearOfLandmarks(x, y);
+  let k = 0;
+  for (let y = FRONT.y0; y < FRONT.y1; y++) for (let x = FRONT.x0; x < FRONT.x1; x++) {
+    let ok = true;
+    for (let j = 0; j < BOOTH_H && ok; j++) for (let i = 0; i < BOOTH_W && ok; i++) if (!okTile(x + i, y + j)) ok = false;
+    if (!ok) continue;
+    // the counter faces a path (at least 2 walkable tiles right in front)
+    let front = 0;
+    for (let i = 0; i < BOOTH_W; i++) if (WALKABLE.has(getS(x + i, y + BOOTH_H)) && bld[idx(x + i, y + BOOTH_H)] < 0) front++;
+    if (front < 2) continue;
+    // booths may stand shoulder to shoulder in a row, but keep a tile clear above them and off building walls
+    let crowded = false;
+    for (let j = -1; j <= BOOTH_H && !crowded; j++) for (let i = -1; i <= BOOTH_W; i++) {
+      if (!inMap(x + i, y + j)) continue;
+      const k2 = idx(x + i, y + j);
+      if (bld[k2] >= 0 || (market[k2] && (j < 0 || j >= BOOTH_H || market[k2] === 1))) { crowded = true; break; }
+    }
+    if (crowded) continue;
+    fillRect(x, y, BOOTH_W, BOOTH_H, (a, b) => { market[idx(a, b)] = 2; });
+    booths.push({ x, y, kind: k++ % BOOTH_KINDS });
+  }
+}
+
 // ---- 7. trees and shrubs on the lawns -----------------------------------------------
 let seed = 20261201; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const nearBuilding = (x, y, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (inMap(x + i, y + j) && bld[idx(x + i, y + j)] >= 0) return true; return false; };
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-  if (getS(x, y) !== S.LAWN || bld[idx(x, y)] >= 0 || nearBuilding(x, y, 1)) continue;
+  if (getS(x, y) !== S.LAWN || bld[idx(x, y)] >= 0 || market[idx(x, y)] || nearBuilding(x, y, 1)) continue;
   // stay clear of the fountain, gate and colonnades
   if (Math.abs(x - AXIS) < 9 && y > fountain.y - 6) continue;
   const nextToPath = [[0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => WALKABLE.has(getS(x + dx, y + dy)));
@@ -294,7 +333,7 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
 }
 // Cypress rows along the grand walk (they line the real plaza)
 for (let y = 76; y < Math.round(fountain.y) - 5; y += 2) {
-  for (const x of [AXIS - 2, AXIS + 2]) if (getS(x, y) === S.LAWN && !nearBuilding(x, y, 0)) deco[idx(x, y)] = gid(TILE.CYPRESS);
+  for (const x of [AXIS - 2, AXIS + 2]) if (getS(x, y) === S.LAWN && !market[idx(x, y)] && y < STAGE.y - 1 && !nearBuilding(x, y, 0)) deco[idx(x, y)] = gid(TILE.CYPRESS);
 }
 // Lamp posts along the plaza edge
 for (let x = AXIS - 6; x <= AXIS + 6; x += 4) for (const y of [66]) if (getS(x, y) === S.LAWN && bld[idx(x, y)] < 0) deco[idx(x, y)] = gid(TILE.LAMP);
@@ -339,7 +378,7 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   else { const r = rnd(); t = r < 0.08 ? TILE.LAWN_TUFT : r < 0.13 ? TILE.LAWN_SPARKLE : r < 0.2 ? TILE.LAWN_SHADE : TILE.LAWN; }
   ground[i] = gid(t);
   // Snowy lawn is walkable now; trees, shrubs, lamps and the fence on it still block
-  if ((!WALKABLE.has(s) && s !== S.LAWN) || bld[i] >= 0 || deco[i]) blocked[i] = gid(TILE.BLOCK);
+  if ((!WALKABLE.has(s) && s !== S.LAWN) || bld[i] >= 0 || deco[i] || market[i]) blocked[i] = gid(TILE.BLOCK);
 }
 
 // ---- 9. objects -----------------------------------------------------------------------
@@ -356,6 +395,11 @@ point('fountain', 'landmark', fountain.x, fountain.y);
 point('giant-tree', 'landmark', AXIS + 0.5, 74);
 point('colonnade-left', 'landmark', AXIS - 7.5, fountain.y + 3);
 point('colonnade-right', 'landmark', AXIS + 8.5, fountain.y + 3);
+
+rect('xmas-stage', 'stage', STAGE.x, STAGE.y, STAGE.w, STAGE.h);
+booths.forEach((b, i) => rect(`booth-${i}`, 'booth', b.x, b.y, BOOTH_W, BOOTH_H, [{ name: 'kind', type: 'int', value: b.kind }]));
+// Long stands at the front of the stage, mic in hand. `lift` raises the sprite onto the stage floor.
+point('long', 'npc', AXIS + 0.5, STAGE.y + STAGE.h, [str('scene', 'HypeNight'), str('title', 'Long'), str('npc', 'long'), { name: 'lift', type: 'int', value: 12 }]);
 
 for (const b of buildings) {
   rect(b.key === 'LINK' ? 'link' : b.key, 'building', b.x, b.y, b.w, b.h, [str('key', b.key), str('title', b.name), str('info', b.info)]);
@@ -459,7 +503,7 @@ let placed = 0; seed = 99;
 const snowmen = [];
 for (let n = 0; n < 4000 && placed < 9; n++) {
   const x = 6 + Math.floor(rnd() * (W - 12)), y = 6 + Math.floor(rnd() * (H - 12));
-  if (getS(x, y) !== S.LAWN || bld[idx(x, y)] >= 0 || deco[idx(x, y)] || nearBuilding(x, y, 2)) continue;
+  if (getS(x, y) !== S.LAWN || bld[idx(x, y)] >= 0 || deco[idx(x, y)] || market[idx(x, y)] || nearBuilding(x, y, 2)) continue;
   if (!pointInPoly(x + 0.5, y + 0.5, campusPoly)) continue;
   if (![[0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => walk(x + dx, y + dy))) continue;
   if (snowmen.some(([sx, sy]) => Math.hypot(sx - x, sy - y) < 14)) continue;
@@ -486,4 +530,4 @@ const map = {
   }],
 };
 writeFileSync(new URL('../public/assets/maps/campus.json', import.meta.url), JSON.stringify(map));
-console.log(`wrote public/assets/maps/campus.json (${W}x${H} tiles, ${buildings.length} buildings, door-less: ${buildings.filter((b) => !b.door && b.key !== 'LINK' && b.key !== 'STAND').map((b) => b.key).join(',') || 'none'})`);
+console.log(`wrote public/assets/maps/campus.json (${W}x${H} tiles, ${buildings.length} buildings, ${booths.length} booths, door-less: ${buildings.filter((b) => !b.door && b.key !== 'LINK' && b.key !== 'STAND').map((b) => b.key).join(',') || 'none'})`);

@@ -162,4 +162,14 @@ export const sfx = {
     [N.C5, N.E5, N.G5, N.C6, N.E5 * 2].slice(0, 2 + t).forEach((f, i) => bell(f, i * 0.06, 0.16, 0.7));
     noise(0, 0.4, 0.12, 'highpass', 5000);
   },
+  /** Hype Night: a hit note (the melody only plays when you hit it), the backing band, a miss and the crowd. */
+  hypeNote: (freq: number, perfect = true) => { bell(freq, 0, perfect ? 0.22 : 0.16, 0.6); tone(freq, 0, 0.16, 0.05, 'triangle'); },
+  hypeMiss: () => { tone(150, 0, 0.16, 0.12, 'sawtooth', 95); },
+  kick: () => { tone(140, 0, 0.14, 0.32, 'sine', 45); },
+  hat: (vol = 0.05) => { noise(0, 0.035, vol, 'highpass', 7500); },
+  snare: () => { noise(0, 0.14, 0.16, 'bandpass', 1900, 0.8); tone(220, 0, 0.06, 0.06, 'triangle', 160); },
+  bass: (freq: number) => { tone(freq, 0, 0.32, 0.14, 'triangle'); },
+  bells: (vol = 0.08) => sleigh(0, vol),
+  cheer: (level = 1) => { noise(0, 0.9, 0.04 + level * 0.04, 'bandpass', 1100, 0.5); noise(0.05, 0.7, 0.02 + level * 0.03, 'bandpass', 2600, 0.7); },
+  firework: () => { tone(300, 0, 0.35, 0.05, 'sine', 1400); noise(0.35, 0.6, 0.28, 'lowpass', 900); noise(0.4, 0.5, 0.08, 'highpass', 6000); },
 };

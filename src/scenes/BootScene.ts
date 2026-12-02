@@ -9,6 +9,8 @@ import { generateDuy } from '../gfx/duy';
 import { generateChiAnh } from '../gfx/chianh';
 import { generateDuyD } from '../gfx/duyd';
 import { generateNam, makeAuraTextures } from '../gfx/nam';
+import { generateLong } from '../gfx/long';
+import { generateMarket } from '../gfx/market';
 import { SCENES } from './keys';
 
 export class BootScene extends Phaser.Scene {
@@ -34,6 +36,8 @@ export class BootScene extends Phaser.Scene {
     generateDuyD(this);
     generateNam(this);
     makeAuraTextures(this);
+    generateLong(this);
+    generateMarket(this);
     this.scene.start(SCENES.hub);
   }
 }

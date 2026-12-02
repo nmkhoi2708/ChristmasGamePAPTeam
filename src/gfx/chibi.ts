@@ -5,7 +5,8 @@
  */
 export type Dir = 'down' | 'up' | 'side';
 /** sixA / sixB: the "6 7" hand-scale gesture, palms up, left hand high then right hand high. */
-export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms' | 'sixA' | 'sixB' | 'shoot' | 'pockets';
+export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms' | 'sixA' | 'sixB' | 'shoot' | 'pockets' | 'mic' | 'micHype';
+// mic: right hand holds a mic up to the mouth; micHype: same, plus the left fist punched up in the air
 // pockets: arms straight down, hands hidden in the pockets
 // shoot: camera raised to the face with both hands (needs look.camera)
 
@@ -48,6 +49,8 @@ export interface Look {
   shades?: [string, string];
   /** Calm, unbothered: small flat mouth and no blush. */
   stoic?: boolean;
+  /** Small two-colour print on the left sleeve (e.g. a cloud motif): [main, accent]. */
+  sleevePrint?: [string, string];
 }
 
 export const CHIBI_W = 24;
@@ -213,6 +216,17 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     // straight arms, all sleeve, hands tucked into the pockets at the hips
     rect(4, 18, 2, 6, sb); set(5, 23, ss); set(5, 24, ss);
     rect(18, 18, 2, 6, ss); set(18, 23, ss); set(18, 24, ss);
+  } else if (pose === 'mic' || pose === 'micHype') {
+    // right arm bent up to the mouth (the hand + mic are drawn after the face)
+    rect(18, 17, 2, 4, ss); rect(17, 15, 2, 2, ss);
+    if (pose === 'micHype') {
+      // left fist up in the air
+      rect(3, 11, 2, 7, sb); rect(2, 8, 3, 3, skB); set(2, 8, look.skin[0]);
+      if (look.sleevePrint) { set(3, 13, look.sleevePrint[0]); set(4, 14, look.sleevePrint[1]); }
+    } else {
+      arm(4, 18, false);
+      if (look.sleevePrint) { set(4, 20, look.sleevePrint[0]); set(5, 21, look.sleevePrint[1]); set(4, 21, look.sleevePrint[0]); }
+    }
   } else if (pose === 'noArms') {
     // arms drawn separately (e.g. the bench press lifter)
   } else if (dir === 'side') {
@@ -220,6 +234,7 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
   } else {
     arm(4, 18 + (step > 0 ? -1 : 0), false);
     arm(18, 18 + (step < 0 ? -1 : 0), true);
+    if (look.sleevePrint) { const y0 = 20 + (step > 0 ? -1 : 0); set(4, y0, look.sleevePrint[0]); set(5, y0 + 1, look.sleevePrint[1]); set(4, y0 + 1, look.sleevePrint[0]); }
   }
 
   // ---- head -----------------------------------------------------------------------
@@ -345,6 +360,13 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     rect(7, 8, 3, 1, cs); rect(15, 8, 3, 1, '#d8dee8');
     rect(10, 9, 5, 5, '#15141c'); rect(11, 10, 3, 3, lens); set(11, 10, '#ffffff');
     rect(3, 11, 2, 3, skB); rect(19, 11, 2, 3, skS); // hands gripping the sides
+  }
+
+  if ((pose === 'mic' || pose === 'micHype') && dir === 'down') {
+    // hand gripping a black mic, the grille right under the mouth
+    rect(14, 15, 3, 2, skB); set(16, 16, skS);
+    rect(13, 16, 1, 3, '#15141c'); set(14, 17, '#15141c');
+    rect(12, 14, 3, 2, '#8a93a6'); set(12, 14, '#d8dee8');
   }
 
   // ---- outline pass ---------------------------------------------------------------
@@ -475,5 +497,20 @@ export const LOOKS = {
     eyes: '#2b1b3d',
     stoic: true,
     openJacket: { tee: ['#f6f6fa', '#d6dae4'], lining: '#cdb676', print: ['#f6f6fa', '#f6f6fa'] },
+  },
+  long: {
+    // from Khoi's photo: short black hair, black rectangular glasses, round face with a calm little smile,
+    // black zip hoodie with white drawstrings and a pink-and-white cloud print on the sleeve
+    skin: ['#ffdcbc', '#f2bf98', '#d0946c'],
+    hair: ['#45424f', '#1c1b24', '#0e0d14'],
+    hairStyle: 'messy',
+    top: ['#3e3d4a', '#24232e', '#15141c'],
+    sleeves: 'long',
+    legs: ['#34384f', '#23263a'],
+    shoes: ['#2b2b38', '#1a1a24'],
+    eyes: '#2b1b3d',
+    glasses: { rim: '#15141c', bottom: '#15141c', lens: '#d6e8f4' },
+    hood: { strings: '#f4f4f8' },
+    sleevePrint: ['#f2a6b8', '#ffffff'],
   },
 } satisfies Record<string, Look>;
