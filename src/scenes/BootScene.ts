@@ -12,6 +12,7 @@ import { generateNam, makeAuraTextures } from '../gfx/nam';
 import { generateLong } from '../gfx/long';
 import { generateMarket } from '../gfx/market';
 import { generateKiet } from '../gfx/kiet';
+import { generateBach } from '../gfx/bach';
 import { SCENES } from './keys';
 
 export class BootScene extends Phaser.Scene {
@@ -40,6 +41,7 @@ export class BootScene extends Phaser.Scene {
     generateLong(this);
     generateMarket(this);
     generateKiet(this);
+    generateBach(this);
     this.scene.start(SCENES.hub);
   }
 }

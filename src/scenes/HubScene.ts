@@ -14,6 +14,7 @@ import { DUYD_KEY } from '../gfx/duyd';
 import { NAM_KEY } from '../gfx/nam';
 import { LONG_KEY } from '../gfx/long';
 import { KIET_KEY, itemKey } from '../gfx/kiet';
+import { BACH_KEY } from '../gfx/bach';
 import { sfx } from '../audio/sfx';
 import { KIET_STORY } from '../story/kiet';
 import {
@@ -21,7 +22,7 @@ import {
 } from '../game/kietHunt';
 
 const NPC_KEYS: Record<string, string> = {
-  jimmy: JIMMY_KEY, huy: HUY_KEY, chinh: CHINH_KEY, duy: DUY_KEY, chianh: CHIANH_KEY, duyd: DUYD_KEY, nam: NAM_KEY, long: LONG_KEY, kiet: KIET_KEY,
+  jimmy: JIMMY_KEY, huy: HUY_KEY, chinh: CHINH_KEY, duy: DUY_KEY, chianh: CHIANH_KEY, duyd: DUYD_KEY, nam: NAM_KEY, long: LONG_KEY, kiet: KIET_KEY, bach: BACH_KEY,
 };
 /** How close (px, feet to item) you have to walk to pick up one of Kiet's things. */
 const PICKUP = 11;
@@ -241,6 +242,18 @@ export class HubScene extends Phaser.Scene {
             const ready = this.hunt.status === 'active' && allFound(this.hunt);
             bubble.setText(ready ? '!' : this.hunt.status === 'active' ? '?' : '...').setColor(ready ? '#f2c14e' : '#ffffff');
             this.tweens.add({ targets: bubble, alpha: 1, yoyo: true, hold: ready ? 1600 : 900, duration: 200 });
+          },
+        });
+      } else if (npc === 'bach') {
+        // strikes his photo pose every few seconds (finger on the cheek, pointing at you), and an A+ floats up
+        this.time.addEvent({
+          delay: 3300, loop: true,
+          callback: () => {
+            sprite.setFrame(1);
+            const a = this.add.text(o.x! + 8, o.y! - 26, 'A+', { fontFamily: 'monospace', fontSize: '8px', color: '#e23b3b', fontStyle: 'bold' })
+              .setOrigin(0.5).setDepth(o.y! + 1).setResolution(4);
+            this.tweens.add({ targets: a, y: a.y - 14, alpha: 0, delay: 300, duration: 900, onComplete: () => a.destroy() });
+            this.time.delayedCall(1300, () => sprite.setFrame(0));
           },
         });
       } else if (npc === 'nam') {

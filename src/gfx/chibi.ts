@@ -5,7 +5,8 @@
  */
 export type Dir = 'down' | 'up' | 'side';
 /** sixA / sixB: the "6 7" hand-scale gesture, palms up, left hand high then right hand high. */
-export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms' | 'sixA' | 'sixB' | 'shoot' | 'pockets' | 'mic' | 'micHype';
+export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms' | 'sixA' | 'sixB' | 'shoot' | 'pockets' | 'mic' | 'micHype' | 'point';
+// point: one finger at the cheek, the other hand pointing straight at you (Bach's photo pose)
 // mic: right hand holds a mic up to the mouth; micHype: same, plus the left fist punched up in the air
 // pockets: arms straight down, hands hidden in the pockets
 // shoot: camera raised to the face with both hands (needs look.camera)
@@ -55,6 +56,12 @@ export interface Look {
   stripes?: [string, string];
   /** Crossbody bag strap running from the right shoulder down to the left hip. */
   sling?: string;
+  /** School tie down the chest: [stripe, stripe 2]. */
+  tie?: [string, string];
+  /** Coloured trim on the edge of short sleeves. */
+  cuffs?: string;
+  /** Confident little one-sided smirk instead of the open smile. */
+  smirk?: boolean;
 }
 
 export const CHIBI_W = 24;
@@ -174,6 +181,16 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     rect(8, 17, 3, 1, look.collar); rect(13, 17, 3, 1, look.collar);
     if (dir === 'down') { set(9, 18, look.collar); set(14, 18, look.collar); rect(11, 17, 2, 3, look.top[2]); }
   }
+  if (look.tie && dir === 'down') {
+    const [t1, t2] = look.tie;
+    // knot, then a slightly widening blade with diagonal stripes, pointed tip
+    rect(11, 17, 2, 1, t1);
+    for (let y = 18; y <= 23; y++) {
+      const x0 = y >= 21 ? 10 : 11, w = y >= 21 ? 4 : 2;
+      for (let x = x0; x < x0 + w; x++) set(x, y, (x + y) % 3 === 0 ? t2 : t1);
+    }
+    rect(11, 24, 2, 1, t1);
+  }
   if (look.straps && dir !== 'up') {
     if (dir === 'down') { rect(tx, 17, 2, 7, look.straps); rect(tx + tw - 2, 17, 2, 7, look.straps); }
     else rect(tx + 1, 17, 2, 7, look.straps);
@@ -202,6 +219,7 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     for (let j = 0; j < armLen; j++) {
       let c = j < sleeveLen ? (shade ? ss : sb) : shade ? skS : skB;
       if (look.stripes && j < sleeveLen && (y + j) % 2 === 0) c = look.stripes[shade ? 1 : 0];
+      if (look.cuffs && j === sleeveLen - 1) c = look.cuffs;
       rect(x, y + j, 2, 1, c);
     }
   };
@@ -243,6 +261,10 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       arm(4, 18, false);
       if (look.sleevePrint) { set(4, 20, look.sleevePrint[0]); set(5, 21, look.sleevePrint[1]); set(4, 21, look.sleevePrint[0]); }
     }
+  } else if (pose === 'point' && dir === 'down') {
+    // left: upper arm bent up toward the cheek; right: short sleeve reaching forward (hands drawn after the face)
+    rect(3, 16, 2, 3, sb); if (look.cuffs) rect(3, 16, 2, 1, look.cuffs);
+    rect(18, 17, 2, 2, ss); if (look.cuffs) rect(17, 18, 2, 1, look.cuffs);
   } else if (pose === 'noArms') {
     // arms drawn separately (e.g. the bench press lifter)
   } else if (dir === 'side') {
@@ -338,6 +360,9 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     if (look.stoic) {
       if (dir === 'side') set(18, 14, '#8a4a4a');
       else { set(11, 14, '#a8605a'); set(12, 14, '#a8605a'); }
+    } else if (look.smirk && dir === 'down') {
+      set(5, 13, blush); set(17, 13, blush);
+      set(11, 14, '#a8605a'); set(12, 14, '#a8605a'); set(13, 13, '#a8605a');
     } else if (dir === 'side') { set(18, 13, blush); set(19, 13, blush); set(19, 14, '#b8505a'); set(10, 11, skS); set(10, 12, skS); }
     else {
       set(5, 13, blush); set(6, 13, blush); set(17, 13, blush); set(18, 13, blush);
@@ -383,6 +408,13 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     rect(14, 15, 3, 2, skB); set(16, 16, skS);
     rect(13, 16, 1, 3, '#15141c'); set(14, 17, '#15141c');
     rect(12, 14, 3, 2, '#8a93a6'); set(12, 14, '#d8dee8');
+  }
+
+  if (pose === 'point' && dir === 'down') {
+    // index finger resting on the cheek
+    rect(3, 13, 2, 3, skB); set(4, 12, skB); set(3, 15, skS);
+    // fist pointed at the viewer, finger tip toward us
+    rect(15, 17, 3, 3, skB); set(17, 19, skS); set(16, 18, look.skin[0]); set(15, 17, skS);
   }
 
   // ---- outline pass ---------------------------------------------------------------
@@ -547,5 +579,21 @@ export const LOOKS = {
     glasses: { rim: '#15141c', bottom: '#15141c', lens: '#d6e8f4' },
     hood: { strings: '#f4f4f8' },
     sleevePrint: ['#f2a6b8', '#ffffff'],
+  },
+  bach: {
+    // from Khoi's photo: short black side-swept hair, smug smirk, white short-sleeve school shirt with
+    // blue-striped collar and sleeve trim, blue-and-white striped tie, navy trousers
+    skin: ['#ffdcbc', '#f2bf98', '#d0946c'],
+    hair: ['#4a4450', '#211c24', '#110d14'],
+    hairStyle: 'messy',
+    top: ['#ffffff', '#eef1f7', '#c3cadb'],
+    sleeves: 'short',
+    legs: ['#2f3a62', '#1f2746'],
+    shoes: ['#2b2b38', '#1a1a24'],
+    eyes: '#2b1b3d',
+    collar: '#5b80c9',
+    tie: ['#3d5fae', '#a9c1ec'],
+    cuffs: '#5b80c9',
+    smirk: true,
   },
 } satisfies Record<string, Look>;

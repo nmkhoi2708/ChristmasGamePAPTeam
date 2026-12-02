@@ -10,6 +10,7 @@ export const SCENES = {
   doodleNoel: 'DoodleNoel',
   auraFarm: 'AuraFarm',
   hypeNight: 'HypeNight',
+  blockExam: 'BlockExam',
 } as const;
 
 /** Best scores live in localStorage for now; swap for a real leaderboard later. */

@@ -172,4 +172,14 @@ export const sfx = {
   bells: (vol = 0.08) => sleigh(0, vol),
   cheer: (level = 1) => { noise(0, 0.9, 0.04 + level * 0.04, 'bandpass', 1100, 0.5); noise(0.05, 0.7, 0.02 + level * 0.03, 'bandpass', 2600, 0.7); },
   firework: () => { tone(300, 0, 0.35, 0.05, 'sine', 1400); noise(0.35, 0.6, 0.28, 'lowpass', 900); noise(0.4, 0.5, 0.08, 'highpass', 6000); },
+  /** Block Exam: a block clunks into place (pitch varies by block type). */
+  blockPlace: (k = 0) => { noise(0, 0.05, 0.22, 'lowpass', 900 + k * 160); tone(220 + k * 40, 0, 0.06, 0.08, 'triangle', 150 + k * 30); },
+  blockErase: () => { noise(0, 0.08, 0.12, 'highpass', 2500); },
+  /** A grade stamped on the blueprint: thump, then a jingle that brightens with the grade (0 = F .. 5 = A+). */
+  stamp: (g = 3) => {
+    noise(0, 0.12, 0.4, 'lowpass', 500); tone(120, 0, 0.12, 0.25, 'sine', 60);
+    [N.C5, N.E5, N.G5, N.C6, N.E5 * 2, N.G5 * 2].slice(0, 1 + g).forEach((f, i) => bell(f, 0.12 + i * 0.06, 0.14, 0.5));
+  },
+  /** The blueprint card flips face down (closed-book question). */
+  flip: () => { noise(0, 0.15, 0.18, 'bandpass', 1800, 0.7); },
 };

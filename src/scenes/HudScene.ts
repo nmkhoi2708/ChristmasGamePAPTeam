@@ -20,6 +20,8 @@ import { LONG_PORTRAIT } from '../gfx/long';
 import { LONG_STORY } from '../story/long';
 import { KIET_PORTRAIT, ITEM_SIZE, itemKey } from '../gfx/kiet';
 import { KIET_STORY } from '../story/kiet';
+import { BACH_PORTRAIT } from '../gfx/bach';
+import { BACH_STORY } from '../story/bach';
 import { allFound, foundCount } from '../game/kietHunt';
 
 /** What every NPC's story file provides (Kiet's has more: his hunt lines are handled in hubTalk()). */
@@ -41,6 +43,7 @@ const NPCS: Record<string, { story: Story; portrait: string; game: string }> = {
   nam: { story: NAM_STORY, portrait: NAM_PORTRAIT, game: 'aura-farm' },
   long: { story: LONG_STORY, portrait: LONG_PORTRAIT, game: 'hype-night' },
   kiet: { story: KIET_STORY, portrait: KIET_PORTRAIT, game: 'kiet-hunt' },
+  bach: { story: BACH_STORY, portrait: BACH_PORTRAIT, game: 'block-exam' },
 };
 import { sfx } from '../audio/sfx';
 

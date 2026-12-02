@@ -295,8 +295,11 @@ const booths = [];
     !(x >= STAGE.x - 2 && x < STAGE.x + STAGE.w + 2 && y >= STAGE.y - 2 && y < STAGE.y + STAGE.h + 3) && // stage + crowd space
     !(Math.abs(x + 0.5 - fountain.x) < 13 && y > fountain.y - 6) && // fountain, colonnades, gate
     !(Math.abs(x - AXIS) < 9 && y < 77); // plaza and the giant tree
+  // keep the ground in front of every building door free (NPCs stand there, e.g. Bach at the F door)
+  const doorSpots = buildings.filter((b) => b.door).map((b) => b.door);
+  const clearOfDoors = (x, y) => !doorSpots.some((d) => Math.abs(x - d.x) <= 3 && y - d.y >= -1 && y - d.y <= 3);
   const okTile = (x, y) => inMap(x, y) && getS(x, y) === S.LAWN && bld[idx(x, y)] < 0 && !market[idx(x, y)]
-    && pointInPoly(x + 0.5, y + 0.5, campusPoly) && clearOfLandmarks(x, y);
+    && pointInPoly(x + 0.5, y + 0.5, campusPoly) && clearOfLandmarks(x, y) && clearOfDoors(x, y);
   let k = 0;
   for (let y = FRONT.y0; y < FRONT.y1; y++) for (let x = FRONT.x0; x < FRONT.x1; x++) {
     let ok = true;
@@ -463,6 +466,21 @@ if (Db?.door) {
     const [x, y] = spot;
     point('duyd', 'npc', x + 0.5, y + 1, [str('scene', 'DoodleNoel'), str('title', 'Duy (D)'), str('npc', 'duyd')]);
   } else console.warn('no free tile next to the D Building door for Duy (D)');
+}
+
+// Bach stands just beside the F Building door and runs Block Exam.
+const Fb = buildings.find((b) => b.key === 'F');
+if (Fb?.door) {
+  const { x: dx, y: dy } = Fb.door;
+  // the market booths crowd this lawn: keep a tile of space round him so no awning hides him
+  const clearOfBooths = (x, y) => { for (let j = -1; j <= 2; j++) for (let i = -1; i <= 1; i++) if (inMap(x + i, y + j) && market[idx(x + i, y + j)]) return false; return true; };
+  const spot = [[dx + 2, dy], [dx - 2, dy], [dx + 2, dy + 1], [dx - 2, dy + 1], [dx + 1, dy + 1], [dx - 1, dy + 1], [dx, dy + 2], [dx + 3, dy + 1], [dx - 3, dy + 1]]
+    .find(([x, y]) => isFree(x, y) && (walk(x, y) || getS(x, y) === S.LAWN) && !deco[idx(x, y)] && clearOfBooths(x, y));
+  console.log(`F door at ${dx},${dy}; Bach at ${spot}`);
+  if (spot) {
+    const [x, y] = spot;
+    point('bach', 'npc', x + 0.5, y + 1, [str('scene', 'BlockExam'), str('title', 'Bach'), str('npc', 'bach')]);
+  } else console.warn('no free tile next to the F Building door for Bach');
 }
 
 // Nam stands just beside the I Building (tower) main door, on the plaza, and runs Aura Farm.
