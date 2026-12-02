@@ -60,7 +60,11 @@ export const ZEREF_STORY = {
       'Remember the S.CECS welcome day? You and me on the mic. We carried that whole hall.',
       "Tonight's show is a sequel. Don't worry about it. You'll see.",
     ],
-    setlist: [tbd('Huy', 'plans a crowd chant (it is 6-7)')],
+    setlist: [
+      "Long's setlist? Bet. I'm running the crowd tonight. Leader of the front row.",
+      "Chant's already decided. Six... SEVEN. Every song. Are u down?",
+      "Don't ask what the show is for. Your mom asked too. She's coming.",
+    ],
     stickers: [tbd('Duy (D)', 'hides a banner as Zeref walks up')],
     sketch: [tbd('Bach', 'turns the doodle into a buildable frame')],
     blueprint: [
