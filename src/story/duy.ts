@@ -1,34 +1,34 @@
 /**
- * Duy's lines. PLACEHOLDER: Khoi will write the real story, so edit freely.
- * `{best}` is replaced with the player's Snowman Dash high score.
+ * Duy's lines. `{best}` is replaced with the player's Snowman Dash high score.
+ * Voice (Khoi, 2026-12-02): very chill, doesn't care too much about anything. Laughs a lot, but softly ("hehe").
  */
 export const DUY_STORY = {
   name: 'Duy',
 
   /** Shown when you talk to him at the stadium. The last line offers the choice. */
   intro: [
-    'Bleh. *tongue out* Somebody built snowmen all over my running track.',
-    "30 seconds. Grab every point on the track. Up/Down to switch lanes, Space to hop the small snowmen.",
-    "Tall ones you can't jump, go round them. Crash into one and you slow right down, so less points.",
+    'Oh, Zeref. Hehe. Somebody built snowmen all over the running track. Whatever.',
+    "30 seconds. Grab the points. Up/Down to switch lanes, Space to hop the small snowmen.",
+    "Tall ones you can't jump, just go round. Crash and you slow down. No big deal. Hehe.",
   ],
-  introWithBest: 'Your best is {best}. Think you can get an A this time?',
+  introWithBest: 'Your best is {best}. Wanna try for an A? Or not. Up to you.',
   choices: { yes: 'Run!', no: 'Later' },
-  declined: "Alright. I'll keep warming up. *jogs on the spot*",
+  declined: "Sure. I'll be here. *jogs on the spot, kind of*",
 
   /** Bubble lines when you crash into a snowman. */
-  hit: ['Ouch!', 'Snowface!', 'Eyes on the track!', 'Bonk!', 'Who put that there??'],
+  hit: ['Hehe. Bonk.', 'Snowface.', 'Oops. Whatever.', 'Bonk.', 'He was standing there.'],
   /** Bubble lines when your combo multiplier goes up. */
-  combo: ['Nice streak!', "Now you're running!", 'Speed demon!', 'Keep it going!'],
+  combo: ['Nice.', 'Okay, running.', 'Hehe, fast.', 'Keep going, I guess.'],
   /** Said when a gold star shows up. */
-  star: 'Gold star! Jump for it!',
-  lastSeconds: 'Last 5 seconds, SPRINT!',
+  star: 'Gold star. Jump, maybe.',
+  lastSeconds: 'Last 5 seconds. Sprint if you want.',
 
   /** Final verdict by grade (score thresholds are set in the scene after playtesting). */
   grades: [
-    { grade: 'F', title: 'Snowed In', line: 'Bro you hugged every snowman. Retake next semester.' },
-    { grade: 'D', title: 'Jogger', line: 'A pass is a pass. Barely.' },
-    { grade: 'C', title: 'Sprinter', line: "Decent! Now stop crashing and you're there." },
-    { grade: 'B', title: 'Track Star', line: 'Clean running. One more push for the A.' },
-    { grade: 'A', title: 'Snow Bolt', line: 'A!! Okay you can have my spot on the team.' },
+    { grade: 'F', title: 'Snowed In', line: 'Hehe. You hugged every snowman. It\'s fine.' },
+    { grade: 'D', title: 'Jogger', line: 'A pass is a pass. Hehe.' },
+    { grade: 'C', title: 'Sprinter', line: 'Decent. Crash less and you\'re there. Or don\'t.' },
+    { grade: 'B', title: 'Track Star', line: 'Clean running. A is right there. No pressure.' },
+    { grade: 'A', title: 'Snow Bolt', line: 'An A. Hehe. Okay, that was actually cool.' },
   ],
 };

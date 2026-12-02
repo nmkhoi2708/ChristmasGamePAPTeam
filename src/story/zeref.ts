@@ -76,7 +76,10 @@ export const ZEREF_STORY = {
       "Remember Wow Week? You taught me Linear Algebra. I still don't get eigenvalues, but I get this.",
       "This truss is basically a matrix. I'm basically a transformation. Your mom would be proud.",
     ],
-    kitkat: [tbd('Duy', 'energy for the run across campus')],
+    kitkat: [
+      "Matcha KitKat? Hehe. Thanks.",
+      "I'm supposed to carry a bag across campus later. Don't know what's in it. Don't really care. Hehe.",
+    ],
     courier: ['Oh. The bag.', 'Please do not open it... It is nothing. Just letters.', 'Thank you, Zeref.'],
     postcard: [
       'The postcard! The postcard! Face down, face down, do not look.',
