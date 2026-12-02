@@ -21,7 +21,7 @@
  *   rare       green   interacting with hidden features on the map (10)
  *   epic       purple  hidden quests and achievements (7)
  *   legendary  yellow  earned by collecting a certain combo of other cards
- * The rare / epic / legendary entries below are locked placeholders until those features exist.
+ * Rare and epic cards are earned through the story layer (game/zerefLore.ts, HubScene secrets).
  */
 
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
@@ -40,8 +40,8 @@ export type Unlock =
   | { type: 'best'; game: string; min?: number }
   /** A named lore flag, set from code with setLoreFlag(). For later: tokens given to NPCs, easter eggs. */
   | { type: 'flag'; flag: string }
-  /** Owning every one of these card ids (legendary combos). */
-  | { type: 'cards'; ids: string[] }
+  /** Owning every one of these card ids (legendary combos), plus a lore flag if `flag` is set. */
+  | { type: 'cards'; ids: string[]; flag?: string }
   /** Collected from the start. */
   | { type: 'free' };
 
@@ -71,18 +71,41 @@ export const POLAROIDS: Polaroid[] = [
   { id: 'snow-forecast', title: 'Lab Night', caption: 'Placeholder memory for Quan. Write the real story here.', image: '', rarity: 'common', npc: 'quan', unlock: { type: 'best', game: 'snow-forecast', min: 1000 } }, // medium rank: Research Assistant
   { id: 'feast-fall', title: 'Feast', caption: 'Placeholder memory for Khoi. Write the real story here.', image: '', rarity: 'common', npc: 'khoi', unlock: { type: 'best', game: 'feast-fall', min: 700 } }, // medium rank: Hungry Elf
 
-  // ---- placeholders for features that don't exist yet (locked until their flag is set) ----
-  ...placeholders('rare', 10, 'Hidden Spot', 'Something on campus is worth a closer look...'),
-  ...placeholders('epic', 7, 'Secret', 'A hidden quest or achievement...'),
-  { id: 'legendary-1', title: 'Legendary 1', caption: 'Placeholder legendary card. Write the real story here.', image: '', rarity: 'legendary', unlock: { type: 'cards', ids: GAME_CARD_IDS() }, hint: 'Collect every common card' },
-  { id: 'legendary-2', title: 'Legendary 2', caption: 'Placeholder legendary card. Write the real story here.', image: '', rarity: 'legendary', unlock: { type: 'flag', flag: 'legendary-2' }, hint: 'Collect a certain set of cards...' },
+  // ---- rare: "Zeref's facts", hidden spots on the map (HubScene.SECRETS sets rare-N) ----
+  rare(1, 'The Gate', 'Move-In Day started here. The main gate is a triumphal arch.'),
+  rare(2, 'Library Window', 'Through the A Building window: the whole team, hunched over one book. Everyone ducked. The library has a roof garden up top.'),
+  rare(3, 'Apollo', 'The fountain in front of the gate has an Apollo statue in the middle.'),
+  rare(4, 'The Tower', 'The I Building tower is 108 m tall. You can see it from almost anywhere on campus.'),
+  rare(5, 'Usual Order', "There's a Highlands cafe inside the I Building. The team's usual order: [PLACEHOLDER]."),
+  rare(6, 'Auditorium', 'The Wow Week 26 auditorium sessions happened here, in the B Building. It seats about 1,500.'),
+  rare(7, 'Ice-Cream Night', 'Ice-Cream Night, Wow Week 26. [PLACEHOLDER: a real moment from that night]'),
+  rare(8, 'Club Fair', "The team's own Club Fair booth. [PLACEHOLDER: what the booth was like]"),
+  rare(9, 'The Round Hall', 'JC, the round hall of the J dorm.'),
+  rare(10, 'Pinned Note', "A note pinned to the back of the Memory Board: [PLACEHOLDER: Zeref's favourite fact about VinUni]"),
+
+  // ---- epic: hidden quests and achievements (game/zerefLore.ts) ----
+  epic(1, 'The Notebook', 'The Research crew finished their deliveries. [PLACEHOLDER: real memory]', 'Finish every Research crew delivery'),
+  epic(2, 'Cover Shot', 'The Pages crew finished their deliveries. [PLACEHOLDER: real memory]', 'Finish every Pages crew delivery'),
+  epic(3, 'Stage Build', 'The Stage crew finished their deliveries. [PLACEHOLDER: real memory]', 'Finish every Stage crew delivery'),
+  epic(4, 'Signed by Everyone', 'The Messages crew finished their deliveries. [PLACEHOLDER: real memory]', 'Finish every Messages crew delivery'),
+  epic(5, 'Top of the Class', "Zeref's last tutor session, on the Auditorium steps. The freshmen asked the questions this time.", 'Find hidden spots, then visit the Auditorium steps'),
+  epic(6, 'All-Nighter', 'Top rank in five games. Nobody slept.', 'Reach the top rank in 5 games'),
+  epic(7, "Introvert's Encore", 'Kiet came to the show. He even stood near the front.', 'Convince someone quiet to come to the show'),
+
+  { id: 'legendary-1', title: 'The Full Guidebook', caption: 'Every page of the guidebook. [PLACEHOLDER]', image: '', rarity: 'legendary', unlock: { type: 'cards', ids: GAME_CARD_IDS() }, hint: 'Collect every common card' },
+  { id: 'legendary-2', title: 'Thank You, Zeref', caption: 'The whole team. [PLACEHOLDER: real team photo]', image: '', rarity: 'legendary', unlock: { type: 'cards', ids: [...range('rare', 10), ...range('epic', 7)], flag: 'finale' }, hint: 'Every rare and epic card, then the show' },
 ];
 
-function placeholders(rarity: Rarity, n: number, title: string, hint: string): Polaroid[] {
-  return Array.from({ length: n }, (_, i) => ({
-    id: `${rarity}-${i + 1}`, title: `${title} ${i + 1}`, caption: `Placeholder ${rarity} card. Write the real story here.`,
-    image: '', rarity, unlock: { type: 'flag', flag: `${rarity}-${i + 1}` }, hint,
-  }));
+/** A rare card: a hidden spot on the map; unlocked by the lore flag `rare-N`. */
+function rare(n: number, title: string, caption: string): Polaroid {
+  return { id: `rare-${n}`, title, caption, image: '', rarity: 'rare', unlock: { type: 'flag', flag: `rare-${n}` }, hint: 'Something on campus is worth a closer look...' };
+}
+/** An epic card: a hidden quest or achievement; unlocked by the lore flag `epic-N`. */
+function epic(n: number, title: string, caption: string, hint: string): Polaroid {
+  return { id: `epic-${n}`, title, caption, image: '', rarity: 'epic', unlock: { type: 'flag', flag: `epic-${n}` }, hint };
+}
+function range(prefix: string, n: number): string[] {
+  return Array.from({ length: n }, (_, i) => `${prefix}-${i + 1}`);
 }
 /** Ids of the minigame cards (used by the first legendary placeholder). */
 function GAME_CARD_IDS(): string[] {
@@ -165,7 +188,7 @@ function isMet(u: Unlock, s: BoardState): boolean {
     case 'free': return true;
     case 'best': return bestScore(u.game) >= (u.min ?? 1);
     case 'flag': return s.flags.includes(u.flag);
-    case 'cards': return u.ids.every((id) => s.collected.includes(id));
+    case 'cards': return u.ids.every((id) => s.collected.includes(id)) && (!u.flag || s.flags.includes(u.flag));
   }
 }
 

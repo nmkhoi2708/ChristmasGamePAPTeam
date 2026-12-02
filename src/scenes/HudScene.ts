@@ -29,6 +29,12 @@ import { QUAN_STORY } from '../story/quan';
 import { KHOI_PORTRAIT } from '../gfx/khoi';
 import { KHOI_STORY } from '../story/khoi';
 import { allFound, foundCount } from '../game/kietHunt';
+import { ZEREF_PORTRAIT } from '../gfx/sprites';
+import { ZEREF_STORY } from '../story/zeref';
+import {
+  CREWS, DELIVERIES, NPC_NAMES, QUIZ_NEEDS_RARES, type TokenDef, allCrewsDone, bag, crewDone, crewTokens, deliveredCount, tokenFor,
+} from '../game/zerefLore';
+import { loadBoard } from '../game/polaroids';
 
 /** What every NPC's story file provides (Kiet's has more: his hunt lines are handled in hubTalk()). */
 interface Story {
@@ -78,9 +84,23 @@ export class HudScene extends Phaser.Scene {
     scene: string;
     npc: string;
     openedAt: number;
-    /** Instead of starting a minigame, "yes" runs this (Kiet's hunt). */
-    onYes?: () => void;
+    /**
+     * Instead of starting a minigame, "yes" runs this. Return 'keep' when it replaced the dialogue's lines
+     * (the box stays open), 'handled' when it already let go of the player itself.
+     */
+    onYes?: () => void | 'keep' | 'handled';
+    /** No "declined" toast when closed (story dialogue, narration). */
+    quiet?: boolean;
+    /** Esc counts as "yes" (a lore talk whose follow-up must run either way). */
+    escIsYes?: boolean;
+    face: Phaser.GameObjects.Image;
+    name: Phaser.GameObjects.Text;
+    /** Labels of the two buttons; the second one is hidden when `no` is empty. */
+    yesText: Phaser.GameObjects.Text;
+    noBtn: Phaser.GameObjects.GameObject[];
+    noText: Phaser.GameObjects.Text;
   } | null = null;
+  private questLog: Phaser.GameObjects.Container | null = null;
   private tracker!: Phaser.GameObjects.Container;
   private trackerTitle!: Phaser.GameObjects.Text;
   private trackerSlots: Phaser.GameObjects.GameObject[] = [];
@@ -113,7 +133,7 @@ export class HudScene extends Phaser.Scene {
       .setShadow(2, 2, '#0b1626', 0, true, true);
     const best = loadBest('bench-press');
     this.add
-      .text(16, 38, `Arrows/WASD or tap to walk · Shift to run · M for map\nBench press PR: ${best}`, {
+      .text(16, 38, `Arrows/WASD or tap to walk · Shift to run · M for map · Q for quests\nBench press PR: ${best}`, {
         fontFamily: FONT, fontSize: '16px', color: '#dbe9f7',
       })
       .setShadow(1, 1, '#0b1626', 0, true, true);
@@ -139,17 +159,22 @@ export class HudScene extends Phaser.Scene {
     this.buildMinimap();
     this.buildTracker();
     this.input.keyboard!.on('keydown-M', () => this.mapLayer.setVisible(!this.mapLayer.visible));
+    this.input.keyboard!.on('keydown-Q', () => this.toggleQuestLog());
 
     this.hub.events.on('prompt', this.onPrompt, this);
     this.hub.events.on('toast', this.onToast, this);
     this.hub.events.on('talk', this.onTalk, this);
     this.hub.events.on('hunt', this.onHunt, this);
+    this.hub.events.on('narrate', this.onNarrate, this);
+    this.hub.events.on('story', this.onStory, this);
     const kb = this.input.keyboard!;
     for (const k of ['E', 'SPACE', 'ENTER']) kb.on(`keydown-${k}`, () => this.advanceTalk());
-    kb.on('keydown-ESC', () => this.closeTalk());
+    kb.on('keydown-ESC', () => { if (this.questLog) this.toggleQuestLog(); else this.closeTalk(); });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.hub.events.off('talk', this.onTalk, this);
       this.hub.events.off('hunt', this.onHunt, this);
+      this.hub.events.off('narrate', this.onNarrate, this);
+      this.hub.events.off('story', this.onStory, this);
       this.hub.events.off('prompt', this.onPrompt, this);
       this.hub.events.off('toast', this.onToast, this);
     });
@@ -209,6 +234,8 @@ export class HudScene extends Phaser.Scene {
     if (evt.kind === 'info') text = `${evt.title}\n${evt.info}`;
     else if (evt.kind === 'npc') text = `[E] Talk to ${evt.title}`;
     else if (evt.kind === 'board') text = `[E] Look at the ${evt.title}`;
+    else if (evt.kind === 'secret') text = `[E] ${evt.title}`;
+    else if (evt.kind === 'quiz') text = `[E] ${evt.title}`;
     else text = evt.ready ? `[E] Play ${evt.title}` : `${evt.title}: coming soon`;
     this.promptText.setText(text);
     this.promptBg.setSize(Math.max(320, this.promptText.width + 32), this.promptText.height + 18);
@@ -225,9 +252,32 @@ export class HudScene extends Phaser.Scene {
   // ---- NPC dialogue ------------------------------------------------------------------
   private onTalk(evt: TalkEvent): void {
     sfx.unlock();
-    this.prompt.setVisible(false);
+    this.closeQuestLog();
     const npc = NPCS[evt.npc] ?? NPCS.jimmy;
     const story = npc.story;
+    const base = { name: story.name, portrait: npc.portrait, scene: evt.scene, npc: evt.npc };
+    const lore = this.hub.lore;
+
+    // Zeref's story comes first when it has something for this person (game/zerefLore.ts)
+    const token = tokenFor(lore, evt.npc);
+    if (token) {
+      this.openDialogue({
+        ...base, quiet: true,
+        lines: [ZEREF_STORY.deliverPrompt.replace('{token}', token.name).replace('{to}', story.name)],
+        choices: ZEREF_STORY.deliverChoices,
+        onYes: () => this.deliverTalk(token),
+      });
+      return;
+    }
+    if (evt.npc === 'long' && this.hub.finaleReady()) {
+      this.openDialogue({ ...base, quiet: true, lines: [...ZEREF_STORY.longFinale], choices: ZEREF_STORY.longFinaleChoices, onYes: () => { this.hub.startFinale(); return 'handled'; } });
+      return;
+    }
+    if (evt.npc === 'kiet' && allCrewsDone(lore) && !lore.kietComing && this.hub.hunt.status !== 'active') {
+      this.openDialogue({ ...base, quiet: true, lines: [...ZEREF_STORY.kietAsk], choices: ZEREF_STORY.kietChoices, onYes: () => { this.hub.kietComes(); return 'handled'; } });
+      return;
+    }
+
     let lines = [...story.intro];
     let choiceLabels = story.choices;
     let onYes: (() => void) | undefined;
@@ -237,14 +287,44 @@ export class HudScene extends Phaser.Scene {
       const best = loadBest(npc.game);
       if (best > 0 && story.introWithBest) lines.push(story.introWithBest.replace('{best}', String(best)));
     }
+    // Act 1 and Act 3: Chau's cover story at the gate, Khoi's to-do list at P (once, before their usual lines)
+    if (evt.npc === 'chau' && !lore.metChau) { lines = [...ZEREF_STORY.chauCover, ...lines]; this.hub.markMet('chau'); }
+    if (evt.npc === 'khoi' && !lore.metKhoi) { lines = [...ZEREF_STORY.khoiList, ...lines]; this.hub.markMet('khoi'); }
+    this.openDialogue({ ...base, lines, choices: choiceLabels, onYes });
+  }
 
+  /** Zeref handed something over: the box turns into that person's lore talk, then any crew epic. */
+  private deliverTalk(token: TokenDef): 'keep' {
+    const lines = this.hub.deliver(token);
+    this.onToast(ZEREF_STORY.delivered.replace('{token}', token.name).replace('{to}', NPC_NAMES[token.to!]));
+    this.replaceTalk(lines.length ? lines : ['...'], { yes: 'OK', no: '' }, () => { this.hub.afterDelivery(token); return 'handled'; });
+    return 'keep';
+  }
+
+  /** Narration over the campus (the opening card). */
+  private onNarrate(evt: { lines: string[]; after?: string }): void {
+    if (this.talk) return;
+    this.hub.talking = true;
+    this.hub.player.setVelocity(0, 0);
+    this.hub.player.anims.stop();
+    this.openDialogue({
+      name: 'Zeref', portrait: ZEREF_PORTRAIT, lines: evt.lines, choices: { yes: 'Start', no: '' }, scene: '', npc: 'zeref', quiet: true,
+      onYes: () => { if (evt.after) this.time.delayedCall(400, () => this.onToast(evt.after!)); },
+    });
+  }
+
+  private openDialogue(o: {
+    name: string; portrait: string; lines: string[]; choices: { yes: string; no: string }; scene: string; npc: string;
+    onYes?: () => void | 'keep' | 'handled'; quiet?: boolean;
+  }): void {
+    this.prompt.setVisible(false);
     const { width, height } = this.scale;
     const bw = Math.min(760, width - 40), bh = 150;
     const x0 = (width - bw) / 2, y0 = height - bh - 16;
     const bg = this.add.rectangle(0, 0, bw, bh, 0x0b1626, 0.92).setOrigin(0).setStrokeStyle(3, 0xf2c14e);
     const frame = this.add.rectangle(14, 14, 124, 124, 0x1e3a66).setOrigin(0).setStrokeStyle(2, 0xffffff);
-    const face = this.add.image(16, 16, npc.portrait).setOrigin(0).setScale(5);
-    const name = this.add.text(152, 14, story.name, { fontFamily: TITLE_FONT, fontSize: '16px', color: '#f2c14e' });
+    const face = this.add.image(16, 16, o.portrait).setOrigin(0).setScale(5);
+    const name = this.add.text(152, 14, o.name, { fontFamily: TITLE_FONT, fontSize: '16px', color: '#f2c14e' });
     const text = this.add.text(152, 42, '', { fontFamily: FONT, fontSize: '18px', color: '#ffffff', wordWrap: { width: bw - 170 } });
     const more = this.add.triangle(bw - 22, bh - 18, 0, 0, 12, 0, 6, 8, 0xf2c14e);
     this.tweens.add({ targets: more, alpha: 0.2, yoyo: true, repeat: -1, duration: 350 });
@@ -253,19 +333,89 @@ export class HudScene extends Phaser.Scene {
       const r = this.add.rectangle(bx, 0, 170, 34, 0x2f8f4e).setOrigin(0).setStrokeStyle(2, 0xffffff).setInteractive({ useHandCursor: true });
       const t = this.add.text(bx + 85, 17, label, { fontFamily: FONT, fontSize: '16px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
       r.on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => { e.stopPropagation(); onClick(); });
-      return [r, t];
+      return [r, t] as const;
     };
-    const choices = this.add.container(152, bh - 48, [
-      ...btn(`[E] ${choiceLabels.yes}`, 0, () => this.finishTalk(true)),
-      ...btn(`[Esc] ${choiceLabels.no}`, 186, () => this.closeTalk()),
-    ]);
-    (choices.list[2] as Phaser.GameObjects.Rectangle).setFillStyle(0x9e2a2a);
+    const yes = btn(`[E] ${o.choices.yes}`, 0, () => this.finishTalk(true));
+    const no = btn(`[Esc] ${o.choices.no}`, 186, () => this.closeTalk());
+    no[0].setFillStyle(0x9e2a2a);
+    const choices = this.add.container(152, bh - 48, [...yes, ...no]);
     choices.setVisible(false);
+    for (const g of no) g.setVisible(!!o.choices.no);
 
     bg.setInteractive().on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => { e.stopPropagation(); this.advanceTalk(true); });
     const box = this.add.container(x0, y0, [bg, frame, face, name, text, more, choices]).setDepth(50);
     box.setData('more', more);
-    this.talk = { box, text, choices, lines, i: 0, shown: 0, scene: evt.scene, npc: evt.npc, openedAt: this.time.now, onYes };
+    this.talk = {
+      box, text, choices, lines: o.lines, i: 0, shown: 0, scene: o.scene, npc: o.npc, openedAt: this.time.now, onYes: o.onYes, quiet: o.quiet,
+      face, name, yesText: yes[1], noBtn: [...no], noText: no[1],
+    };
+  }
+
+  /** Swaps the open dialogue's lines and buttons (e.g. a delivery turning into its lore talk). */
+  private replaceTalk(lines: string[], choices: { yes: string; no: string }, onYes?: () => void | 'keep' | 'handled'): void {
+    const t = this.talk;
+    if (!t) return;
+    t.lines = lines;
+    t.i = 0;
+    t.shown = 0;
+    t.text.setText('');
+    t.onYes = onYes;
+    t.quiet = true;
+    t.escIsYes = !choices.no;
+    t.openedAt = this.time.now;
+    t.yesText.setText(`[E] ${choices.yes}`);
+    t.noText.setText(`[Esc] ${choices.no}`);
+    for (const g of t.noBtn) (g as Phaser.GameObjects.Rectangle).setVisible(!!choices.no);
+    t.choices.setVisible(false);
+  }
+
+  // ---- Quest log (Q) ---------------------------------------------------------------------
+  private onStory(): void {
+    if (this.questLog) { this.closeQuestLog(); this.toggleQuestLog(); }
+  }
+
+  private closeQuestLog(): void {
+    this.questLog?.destroy();
+    this.questLog = null;
+  }
+
+  private toggleQuestLog(): void {
+    if (this.questLog) { this.closeQuestLog(); return; }
+    if (this.talk) return;
+    const lore = this.hub.lore;
+    const board = loadBoard();
+    const has = (id: string) => board.collected.includes(id);
+    const tick = (b: boolean) => (b ? '[x]' : '[ ]');
+    const out: string[] = [];
+    out.push(`${tick(lore.metChau)} Move-In Day: say hi to Chau at the main gate`);
+    out.push(`${tick(this.hub.hunt.completed > 0)} Ice-Cream Night: help Kiet on the riverside walk behind J`);
+    out.push(`${tick(lore.metKhoi)} Auditorium Session: see Khoi at the P Building`);
+    out.push(`${tick(deliveredCount(lore) === DELIVERIES)} Club Fair: deliveries ${deliveredCount(lore)}/${DELIVERIES}`);
+    for (const c of CREWS) {
+      const done = crewTokens(c.id).filter((t) => lore.delivered.includes(t.id)).length;
+      out.push(`      ${crewDone(lore, c.id) ? '*' : '-'} ${c.name} ${done}/3`);
+    }
+    const carrying = bag(lore);
+    if (carrying.length) {
+      out.push('', 'Carrying:');
+      for (const t of carrying) out.push(`      ${t.name}${t.to ? `  ->  ${NPC_NAMES[t.to]}` : '  (Chi Anh keeps it for the show)'}`);
+    } else if (deliveredCount(lore) < DELIVERIES) {
+      out.push('', 'Help people out (play their games) and they will give you things to pass on.');
+    }
+    out.push('', `${tick(has('legendary-2') || lore.finaleSeen)} Christmas Stage: ${this.hub.finaleReady() ? 'talk to Long, the stage is ready!' : 'not ready yet'}`);
+    const rares = board.collected.filter((id) => id.startsWith('rare-')).length;
+    const epics = board.collected.filter((id) => id.startsWith('epic-')).length;
+    out.push('', `Hidden spots ${rares}/10 · Secrets ${epics}/7${rares >= QUIZ_NEEDS_RARES && !has('epic-5') ? ' · the Auditorium steps are calling...' : ''}`);
+
+    const { width, height } = this.scale;
+    const w = 600, h = 400;
+    const bg = this.add.rectangle(0, 0, w, h, 0x0b1626, 0.94).setOrigin(0).setStrokeStyle(3, 0xf2c14e);
+    const title = this.add.text(20, 16, "ZEREF'S LAST LAP", { fontFamily: TITLE_FONT, fontSize: '16px', color: '#f2c14e' });
+    const close = this.add.text(w - 16, 18, '[Q] close', { fontFamily: FONT, fontSize: '16px', color: '#dbe9f7' }).setOrigin(1, 0);
+    const body = this.add.text(20, 50, out.join('\n'), { fontFamily: FONT, fontSize: '17px', color: '#ffffff', lineSpacing: 2, wordWrap: { width: w - 40 } });
+    bg.setInteractive().on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => { e.stopPropagation(); this.closeQuestLog(); });
+    bg.setSize(w, Math.max(h, body.height + 70));
+    this.questLog = this.add.container((width - w) / 2, Math.max(10, (height - bg.height) / 2), [bg, title, close, body]).setDepth(60);
   }
 
   /** Kiet's lines depend on where his Lost & Found hunt is at. */
@@ -373,8 +523,9 @@ export class HudScene extends Phaser.Scene {
 
   private closeTalk(): void {
     if (!this.talk) return;
+    if (this.talk.escIsYes) { this.finishTalk(true); return; }
     const { story } = NPCS[this.talk.npc] ?? NPCS.jimmy;
-    const keepQuiet = this.talk.npc === 'kiet' && this.hub.hunt.status !== 'idle';
+    const keepQuiet = this.talk.quiet || (this.talk.npc === 'kiet' && this.hub.hunt.status !== 'idle');
     this.finishTalk(false);
     if (keepQuiet) return;
     this.onToast(`${story.name}: "${story.declined}"`);
@@ -383,10 +534,17 @@ export class HudScene extends Phaser.Scene {
   private finishTalk(play: boolean): void {
     const t = this.talk;
     if (!t) return;
+    if (play && t.onYes) {
+      const r = t.onYes();
+      if (r === 'keep') return;
+      this.talk = null;
+      t.box.destroy();
+      if (r !== 'handled') this.hub.endTalk(undefined);
+      return;
+    }
     this.talk = null;
     t.box.destroy();
-    if (play && t.onYes) {
-      t.onYes();
+    if (!play && t.quiet && !t.scene) {
       this.hub.endTalk(undefined);
       return;
     }

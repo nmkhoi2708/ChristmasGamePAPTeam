@@ -1,0 +1,105 @@
+/**
+ * Every line of the "Zeref's Last Lap" story (see game/zerefLore.ts for how it works).
+ *
+ * WAITING ON KHOI: character lines are placeholders in [brackets] until Khoi describes how each person talks.
+ * Narration (the opening card, toasts, the quest log) is plain game text and can stay as it is.
+ * All lines are in English. Zeref is "he".
+ *
+ * Placeholders: {token} item name, {from} / {to} NPC names.
+ */
+
+const tbd = (who: string, what: string) => `[${who}: ${what}. Line coming soon.]`;
+
+export const ZEREF_STORY = {
+  /** Shown once on the first visit, over the campus. Narration, not a character line. */
+  opening: [
+    'Christmas Eve, VinUni.',
+    "It's Zeref's last Christmas on campus before he graduates.",
+    'Back in Wow Week 26 he was the one who knew every building, every fact and every shortcut.',
+    'Tonight the snow is falling, and everyone he tutored seems to need him one more time...',
+  ],
+  openingHint: 'Walk around and talk to people. Press Q for your quest log.',
+
+  /** Act 1: the first talk with Chau at the gate (prepended to her usual lines). */
+  chauCover: [tbd('Chau', 'greets Zeref at the gate and gives the cover story: everyone is prepping a Christmas show'), tbd('Chau', 'sends Zeref to Khoi at the P Building')],
+  /** Act 3: the first talk with Khoi at P: the "to-do list" (the four crews). */
+  khoiList: [tbd('Khoi', 'asks Zeref for one last tutor session and hands him a list of people who need help'), tbd('Khoi', 'tells him to pass along anything people give him')],
+
+  /** After an NPC's game reaches the medium rank, the next time Zeref is on campus. Narration toast. */
+  gotToken: '{from} handed you the {token}. Take it to {to}!',
+  gotGuidebook: 'Chi Anh is wrapping something big... He says he will bring it to the stage himself.',
+
+  /** Talking to someone Zeref is carrying a delivery for. */
+  deliverPrompt: 'You have the {token} for {to}.',
+  deliverChoices: { yes: 'Hand it over', no: 'Not yet' },
+  delivered: 'Delivered the {token} to {to}.',
+  /** The lore talk each delivery unlocks, keyed by the token id. Hints at the surprise; Zeref stays oblivious. */
+  lore: {
+    notebook: [tbd('Khoi', 'takes the notebook, "just needs to check something"')],
+    banhchung: [tbd('Quan', 'remembers Zeref teaching him how to check a source')],
+    report: [tbd('Chinh', 'needs to know when the snow stops, for "some photos"')],
+    robin: [tbd('Nam', 'gets a cover photo for something he will not explain')],
+    shades: [tbd('Long', 'needs a look for tonight\'s MC job')],
+    setlist: [tbd('Huy', 'plans a crowd chant (it is 6-7)')],
+    stickers: [tbd('Duy (D)', 'hides a banner as Zeref walks up')],
+    sketch: [tbd('Bach', 'turns the doodle into a buildable frame')],
+    blueprint: [tbd('Jimmy', 'someone has to lift the truss')],
+    kitkat: [tbd('Duy', 'energy for the run across campus')],
+    courier: [tbd('Chau', '"Don\'t open it"')],
+    postcard: [tbd('Chi Anh', 'takes the postcard face down')],
+  } as Record<string, string[]>,
+  crewDone: 'The {crew} is done! Everyone seems weirdly busy...',
+
+  /** Kiet, once every crew is done (epic 7). */
+  kietAsk: [tbd('Kiet', 'is nervous about the crowd at the Christmas stage')],
+  kietChoices: { yes: 'Come with me', no: 'Never mind' },
+  kietYes: 'Kiet will come to the show!',
+
+  /** Long, once the finale is ready. */
+  longFinale: [tbd('Long', 'calls Zeref up to help with "the last act" on the stage')],
+  longFinaleChoices: { yes: 'Go on stage', no: 'Not yet' },
+  /** Long, before the finale is ready but after the to-do list (a nudge). */
+  longNotYet: 'The stage is not ready yet. Keep helping everyone.',
+
+  /** Hidden spots and secrets. */
+  secretPrompt: 'Look closer',
+  secretFound: 'Hidden spot found!',
+  quizPrompt: "Zeref's last tutor session",
+  quizLocked: 'Find {n} more hidden spots first.',
+  wrapParty: 'Top rank in {n} games. Wrap party!',
+
+  /** The finale (FinaleScene). */
+  finale: {
+    callUp: [tbd('Long', 'on the mic, calls Zeref onto the stage')],
+    banner: 'THANK YOU, ZEREF',
+    reveal: [tbd('Khoi', 'reveals that the Christmas show was for Zeref all along')],
+    gift: [tbd('Chi Anh', 'hands Zeref the guidebook')],
+    // Zeref (Khoi, 2026-12-02): emotional, responsible, wins every award; hyped, short sentences, sometimes a long
+    // explanation; says "em có thương anh không" and "em tệ"; always took the team out to dinner.
+    reply: [
+      'Wait. WAIT. This is for me?',
+      'I carried half of this across campus myself and had no idea. Em tệ. All of you. Em tệ.',
+      'Wow Week was the most tiring week of my life. Every session, every late night, every dinner after... I would do all of it again. Every single one.',
+      "I'm graduating, okay, but I'm not done buying you dinner.",
+      'One question. Em có thương anh không?',
+      '...Yeah. I can tell. Thank you, everyone.',
+    ],
+    /** Credits: [role, names]. PLACEHOLDER: the team's real names and roles. */
+    credits: [
+      ['Wow Week 26 Publicity Team', '[team member names]'],
+      ['Team leader', 'Zeref'],
+      ['Game', '[credits coming soon]'],
+    ] as [string, string][],
+    closing: 'Thank you, Zeref, for showing us VinUni.',
+  },
+};
+
+/** Zeref's last tutor session (epic 5): the freshmen quiz him on the facts he finds at the hidden spots. */
+export const QUIZ: { q: string; options: string[]; answer: number }[] = [
+  { q: 'How tall is the I Building tower?', options: ['72 m', '108 m', '150 m'], answer: 1 },
+  { q: 'What stands at the fountain?', options: ['An Apollo statue', 'A clock tower', 'A reindeer'], answer: 0 },
+  { q: 'What is on top of the library (A Building)?', options: ['A helipad', 'A swimming pool', 'A roof garden'], answer: 2 },
+  { q: 'About how many people fit in the Auditorium?', options: ['1,500', '300', '5,000'], answer: 0 },
+  { q: 'What shape is the main gate?', options: ['A pagoda', 'A triumphal arch', 'A dome'], answer: 1 },
+];
+export const QUIZ_PASS = 4;

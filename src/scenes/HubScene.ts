@@ -24,7 +24,32 @@ import {
   HUNT_ITEMS, type HuntState, allFound, foundCount, itemDef, loadHunt, newHunt, pickSpots, saveHunt,
 } from '../game/kietHunt';
 import { BOARD_KEY } from '../gfx/polaroids';
-import { loadBoard, refreshBoard, unseenCount } from '../game/polaroids';
+import { type Polaroid, loadBoard, refreshBoard, setLoreFlag, unseenCount } from '../game/polaroids';
+import { ICECREAM_CART_KEY, TRIPOD_KEY } from '../gfx/zeref';
+import { ZEREF_STORY } from '../story/zeref';
+import {
+  CREWS, NPC_NAMES, QUIZ_NEEDS_RARES, TOKENS, type TokenDef, WRAP_PARTY_GAMES, crewDone, finaleReady, isEarned, loadZeref, saveZeref, topRankCount,
+  type ZerefState,
+} from '../game/zerefLore';
+
+/**
+ * Hidden spots (rare polaroids, "Zeref's facts"). `at` is a rough world point; the spot snaps to the nearest
+ * walkable tile. Pressing E there sets the lore flag `rare-N` and tears open its pack.
+ */
+const SECRETS: { n: number; at: [number, number]; prop?: string }[] = [
+  { n: 1, at: [600, 1780] }, // just outside the main gate arch
+  { n: 2, at: [730, 830] }, // A Building (library), east windows
+  { n: 3, at: [600, 1540] }, // the fountain's Apollo statue, from the stage side of the basin
+  { n: 4, at: [536, 1086] }, // foot of the I tower, left of the door
+  { n: 5, at: [684, 1000] }, // I Building east side: the cafe
+  { n: 6, at: [904, 700] }, // B Building (Auditorium), east side
+  { n: 7, at: [1448, 690], prop: ICECREAM_CART_KEY }, // T dorm: Ice-Cream Night cart
+  { n: 8, at: [760, 1134], prop: TRIPOD_KEY }, // the team's Club Fair booth
+  { n: 9, at: [1494, 300] }, // J dorm, by the round hall
+  { n: 10, at: [542, 1150] }, // behind the Memory Board
+];
+/** The Auditorium steps, where Zeref's last tutor session (the quiz, epic 5) happens. */
+const QUIZ_AT: [number, number] = [792, 812];
 
 const NPC_KEYS: Record<string, string> = {
   jimmy: JIMMY_KEY, huy: HUY_KEY, chinh: CHINH_KEY, duy: DUY_KEY, chianh: CHIANH_KEY, duyd: DUYD_KEY, nam: NAM_KEY, long: LONG_KEY, kiet: KIET_KEY, bach: BACH_KEY, chau: CHAU_KEY, quan: QUAN_KEY, khoi: KHOI_KEY,
@@ -41,7 +66,9 @@ const PRINT_LIFE = 20000; // ms a footprint stays before fading
 
 interface Portal {
   zone: Phaser.GameObjects.Zone;
-  kind: 'game' | 'info' | 'npc' | 'board';
+  kind: 'game' | 'info' | 'npc' | 'board' | 'secret' | 'quiz';
+  /** For hidden spots: which rare card. */
+  secret?: number;
   scene?: string;
   npc?: string;
   title: string;
@@ -53,7 +80,7 @@ interface Portal {
   footprint?: Phaser.Geom.Rectangle;
 }
 
-export type PromptEvent = { kind: 'game' | 'info' | 'npc' | 'board'; title: string; info: string; ready: boolean } | null;
+export type PromptEvent = { kind: 'game' | 'info' | 'npc' | 'board' | 'secret' | 'quiz'; title: string; info: string; ready: boolean } | null;
 export type TalkEvent = { npc: string; scene: string };
 /** Emitted whenever Kiet's hunt changes; `found` is set when an item was just picked up. */
 export type HuntEvent = { found?: string };
@@ -92,6 +119,8 @@ export class HubScene extends Phaser.Scene {
   private namedBuildings: { title: string; rect: Phaser.Geom.Rectangle }[] = [];
   private blockedLayer!: Phaser.Tilemaps.TilemapLayer;
   private boardBubble: Phaser.GameObjects.Text | null = null;
+  /** Zeref's story progress (game/zerefLore.ts). */
+  lore: ZerefState = loadZeref();
 
   constructor() {
     super(SCENES.hub);
@@ -108,6 +137,7 @@ export class HubScene extends Phaser.Scene {
     this.keepClear = [];
     this.namedBuildings = [];
     this.hunt = loadHunt();
+    this.lore = loadZeref();
     if (!this.textures.exists('footprint')) {
       // a boot print: 3 px across, 5 px long (sole + heel), pressed-snow blue
       makeCanvasTexture(this, 'footprint', 3, 5, (c) => {
@@ -384,6 +414,7 @@ export class HubScene extends Phaser.Scene {
     this.playerShadow = this.add.image(this.player.x, this.player.y, 'shadow').setScale(0.75).setDepth(0.6);
     this.physics.add.collider(this.player, blocked);
     this.physics.add.collider(this.player, solids);
+    this.addSecrets();
 
     this.minimap = {
       width: map.width,
@@ -408,13 +439,14 @@ export class HubScene extends Phaser.Scene {
     this.scene.launch(SCENES.hud, { hub: this });
     this.scene.bringToTop(SCENES.hud);
     this.checkNewPolaroids(900);
+    this.storyOnArrival();
     // a message left by whatever restarted the campus (e.g. the Memory Board's reset)
     const note = this.registry.get('hubToast') as string | undefined;
     if (note) {
       this.registry.remove('hubToast');
       this.time.delayedCall(600, () => this.events.emit('toast', note));
     }
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.scene.stop(SCENES.hud); this.scene.stop(SCENES.board); this.scene.stop(SCENES.pack); });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.scene.stop(SCENES.hud); this.scene.stop(SCENES.board); this.scene.stop(SCENES.pack); this.scene.stop(SCENES.quiz); });
   }
 
   // ---- Memory Board (polaroids, beside the giant tree) -----------------------------------
@@ -470,6 +502,14 @@ export class HubScene extends Phaser.Scene {
     if (!portal || this.entering || this.talking || portal.kind === 'info') return;
     if (portal.kind === 'board') {
       this.openBoard();
+      return;
+    }
+    if (portal.kind === 'secret') {
+      this.findSecret(portal);
+      return;
+    }
+    if (portal.kind === 'quiz') {
+      this.openQuiz();
       return;
     }
     if (portal.kind === 'npc') {
@@ -543,6 +583,187 @@ export class HubScene extends Phaser.Scene {
       const evt: PromptEvent = hit ? { kind: hit.kind, title: hit.title, info: hit.info, ready: hit.ready } : null;
       this.events.emit('prompt', evt);
     }
+  }
+
+  // ---- Zeref's story (game/zerefLore.ts) ----------------------------------------------
+
+  /** Nearest walkable tile centre to a world point (for hidden spots and props). */
+  private snapToWalkable(x: number, y: number): { x: number; y: number } {
+    const W = this.ground.layer.width, H = this.ground.layer.height;
+    const tx0 = Math.floor(x / 16), ty0 = Math.floor(y / 16);
+    for (let r = 0; r < 12; r++) {
+      let best: { x: number; y: number; d: number } | null = null;
+      for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+        const tx = tx0 + i, ty = ty0 + j;
+        if (tx < 0 || ty < 0 || tx >= W || ty >= H || this.blockedLayer.getTileAt(tx, ty)) continue;
+        const d = Math.hypot(i, j);
+        if (!best || d < best.d) best = { x: tx * 16 + 8, y: ty * 16 + 12, d };
+      }
+      if (best) return best;
+    }
+    return { x, y };
+  }
+
+  /** Props for the hidden spots, a zone for each spot not found yet, and the quiz zone on the Auditorium steps. */
+  private addSecrets(): void {
+    const board = loadBoard();
+    for (const sct of SECRETS) {
+      const at = this.snapToWalkable(sct.at[0], sct.at[1]);
+      if (sct.prop) {
+        this.add.image(at.x + 12, at.y + 2, 'shadow').setDepth(0.6);
+        this.add.image(at.x + 12, at.y + 4, sct.prop).setOrigin(0.5, 1).setScale(0.75).setDepth(at.y + 4);
+      }
+      if (board.collected.includes(`rare-${sct.n}`)) continue;
+      const zone = this.add.zone(at.x, at.y, 22, 22);
+      this.portals.push({ zone, kind: 'secret', secret: sct.n, title: ZEREF_STORY.secretPrompt, info: '', ready: true, priority: -2 });
+      // a faint glint now and then, so a sharp eye can spot it
+      this.time.addEvent({
+        delay: 3000 + Math.random() * 2500, loop: true,
+        callback: () => {
+          if (!zone.active) return;
+          const s = this.add.image(at.x + Phaser.Math.Between(-4, 4), at.y - 6, 'aura-spark').setTint(0xd6ffe2).setDepth(at.y + 1).setScale(0.5).setAlpha(0.8);
+          this.tweens.add({ targets: s, scale: 1.3, alpha: 0, angle: 45, duration: 700, onComplete: () => s.destroy() });
+        },
+      });
+    }
+    if (!board.collected.includes('epic-5')) {
+      const q = this.snapToWalkable(QUIZ_AT[0], QUIZ_AT[1]);
+      this.portals.push({ zone: this.add.zone(q.x, q.y, 30, 24), kind: 'quiz', title: ZEREF_STORY.quizPrompt, info: '', ready: true, priority: -2 });
+    }
+  }
+
+  private findSecret(portal: Portal): void {
+    const fresh = setLoreFlag(`rare-${portal.secret}`);
+    this.portals = this.portals.filter((p) => p !== portal);
+    portal.zone.destroy();
+    this.activePortal = null;
+    this.events.emit('prompt', null);
+    sfx.good();
+    this.events.emit('toast', ZEREF_STORY.secretFound);
+    this.openPackHere(fresh);
+  }
+
+  private openQuiz(): void {
+    const rares = loadBoard().collected.filter((id) => id.startsWith('rare-')).length;
+    if (rares < QUIZ_NEEDS_RARES) {
+      this.events.emit('toast', ZEREF_STORY.quizLocked.replace('{n}', String(QUIZ_NEEDS_RARES - rares)));
+      return;
+    }
+    this.talking = true;
+    this.player.setVelocity(0, 0);
+    this.player.anims.stop();
+    this.events.emit('prompt', null);
+    this.scene.launch(SCENES.quiz, { hub: this });
+    this.scene.bringToTop(SCENES.quiz);
+  }
+
+  /** Called by the quiz when it closes; `passed` unlocks epic 5. */
+  closeQuiz(passed: boolean): void {
+    if (passed) {
+      const fresh = setLoreFlag('epic-5');
+      this.portals = this.portals.filter((p) => { if (p.kind !== 'quiz') return true; p.zone.destroy(); return false; });
+      if (fresh.length) { this.openPackHere(fresh, 300); return; }
+    }
+    this.endTalk(undefined);
+  }
+
+  /** Tears open a pack of freshly unlocked cards right on campus (no-op if empty). */
+  openPackHere(fresh: Polaroid[], delay = 900): void {
+    this.refreshBoardBubble();
+    if (!fresh.length) return;
+    this.talking = true;
+    this.player.setVelocity(0, 0);
+    this.player.anims.stop();
+    this.time.delayedCall(delay, () => {
+      // (a dialogue closing in the meantime may have let go of the player: hold them again)
+      this.talking = true;
+      this.player.setVelocity(0, 0);
+      this.player.anims.stop();
+      this.events.emit('prompt', null);
+      this.scene.launch(SCENES.pack, { cards: fresh, onDone: () => { this.refreshBoardBubble(); this.endTalk(undefined); } });
+      this.scene.bringToTop(SCENES.pack);
+    });
+  }
+
+  /** Every time Zeref is back on campus: the opening card once, new tokens, the Wrap Party achievement. */
+  private storyOnArrival(): void {
+    const s = this.lore;
+    if (!s.introSeen) {
+      s.introSeen = true;
+      saveZeref(s);
+      this.time.delayedCall(700, () => this.events.emit('narrate', { lines: ZEREF_STORY.opening, after: ZEREF_STORY.openingHint }));
+    }
+    const fresh = TOKENS.filter((t) => isEarned(t) && !s.announced.includes(t.id) && !s.delivered.includes(t.id));
+    if (fresh.length) {
+      s.announced.push(...fresh.map((t) => t.id));
+      saveZeref(s);
+      fresh.forEach((t, i) => this.time.delayedCall(3600 + i * 2600, () => {
+        sfx.good();
+        this.events.emit('toast', t.to
+          ? ZEREF_STORY.gotToken.replace('{from}', NPC_NAMES[t.from]).replace('{token}', t.name).replace('{to}', NPC_NAMES[t.to])
+          : ZEREF_STORY.gotGuidebook);
+        this.events.emit('story', {});
+      }));
+    }
+    // catch up on crew epics (e.g. after a polaroid reset while the deliveries stayed done)
+    for (const c of CREWS) if (crewDone(s, c.id) && !loadBoard().flags.includes(c.epic)) this.openPackHere(setLoreFlag(c.epic), 2600);
+    const board = loadBoard();
+    if (!board.collected.includes('epic-6') && topRankCount() >= WRAP_PARTY_GAMES) {
+      const cards = setLoreFlag('epic-6');
+      this.time.delayedCall(1600, () => this.events.emit('toast', ZEREF_STORY.wrapParty.replace('{n}', String(WRAP_PARTY_GAMES))));
+      this.openPackHere(cards, 2600);
+    }
+  }
+
+  /** Zeref hands over a token. Returns the lore talk it unlocks. Crew epics open after the talk (afterDelivery). */
+  deliver(t: TokenDef): string[] {
+    const s = this.lore;
+    if (!s.delivered.includes(t.id)) s.delivered.push(t.id);
+    saveZeref(s);
+    sfx.good();
+    this.events.emit('story', {});
+    return ZEREF_STORY.lore[t.id] ?? [];
+  }
+
+  /** After a delivery's lore talk: if that finished a crew, its epic pack. */
+  afterDelivery(t: TokenDef): void {
+    const crew = CREWS.find((c) => c.id === t.crew);
+    if (crew && crewDone(this.lore, crew.id)) {
+      const fresh = setLoreFlag(crew.epic);
+      if (fresh.length) {
+        this.events.emit('toast', ZEREF_STORY.crewDone.replace('{crew}', crew.name));
+        this.openPackHere(fresh, 1200);
+        return;
+      }
+    }
+    this.endTalk(undefined);
+  }
+
+  /** Kiet agrees to come to the show (epic 7). */
+  kietComes(): void {
+    this.lore.kietComing = true;
+    saveZeref(this.lore);
+    this.events.emit('toast', ZEREF_STORY.kietYes);
+    const fresh = setLoreFlag('epic-7');
+    if (fresh.length) this.openPackHere(fresh, 1200);
+    else this.endTalk(undefined);
+  }
+
+  /** Marks an act's talk as done (Chau's cover story, Khoi's to-do list). */
+  markMet(who: 'chau' | 'khoi'): void {
+    if (who === 'chau') this.lore.metChau = true; else this.lore.metKhoi = true;
+    saveZeref(this.lore);
+    this.events.emit('story', {});
+  }
+
+  finaleReady(): boolean {
+    return finaleReady(this.lore);
+  }
+
+  /** Long calls Zeref up: the Christmas Stage finale. */
+  startFinale(): void {
+    this.startMinigame(SCENES.finale, { x: this.player.x, y: this.player.y });
   }
 
   // ---- Kiet's Lost & Found ------------------------------------------------------------
@@ -650,16 +871,8 @@ export class HubScene extends Phaser.Scene {
     this.events.emit('toast', KIET_STORY.thanks);
     this.events.emit('hunt', {});
     // finishing a hunt unlocks Kiet's polaroid: tear its pack open right here on campus
-    const fresh = refreshBoard(loadBoard());
-    if (fresh.length) {
-      this.time.delayedCall(2000, () => {
-        this.talking = true;
-        this.player.setVelocity(0, 0);
-        this.player.anims.stop();
-        this.scene.launch(SCENES.pack, { cards: fresh, onDone: () => { this.refreshBoardBubble(); this.endTalk(undefined); } });
-        this.scene.bringToTop(SCENES.pack);
-      });
-    }
+    this.openPackHere(refreshBoard(loadBoard()), 2000);
+    this.storyOnArrival(); // Kiet's notebook token
   }
 
   /**

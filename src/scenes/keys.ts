@@ -16,6 +16,8 @@ export const SCENES = {
   feastFall: 'FeastFall',
   board: 'MemoryBoard',
   pack: 'PackOpen',
+  quiz: 'TutorQuiz',
+  finale: 'Finale',
 } as const;
 
 /** Best scores live in localStorage for now; swap for a real leaderboard later. */

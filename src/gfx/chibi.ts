@@ -504,18 +504,16 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
 
 export const LOOKS = {
   player: {
-    skin: ['#ffe2c4', '#ffcfa3', '#eaa47c'],
-    hair: ['#a8673a', '#7a4524', '#57301a'],
-    hairStyle: 'santaHat',
-    top: ['#ff6a5c', '#e23b3b', '#a8253a'],
-    sleeves: 'long',
-    legs: ['#3b3f6b', '#2a2c52'],
-    shoes: ['#6b3a22', '#4a2414'],
+    // Zeref (the player), from Khoi's photo: straight black hair with a long fringe, warm grin,
+    // black crew-neck tee with a lime "anh Zeref" print on the chest (drawn on top in sprites.ts)
+    skin: ['#ffdcbc', '#f2bf98', '#d0946c'],
+    hair: ['#4a4450', '#211c24', '#110d14'],
+    hairStyle: 'messy',
+    top: ['#3a3a46', '#22222c', '#15141c'],
+    sleeves: 'short',
+    legs: ['#3b4a6b', '#2a3552'],
+    shoes: ['#ffffff', '#cdd5e3'],
     eyes: '#2b1b3d',
-    scarf: ['#2fa35a', '#1f7a43'],
-    hat: { red: ['#ff6a5c', '#e23b3b', '#a8253a'], fur: ['#ffffff', '#cdd9ee'] },
-    coatTrim: '#ffffff',
-    belt: ['#2b1b3d', '#f2c14e'],
   },
   jimmy: {
     skin: ['#ffd9b5', '#f2bd92', '#d8956a'],
