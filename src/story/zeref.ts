@@ -69,7 +69,11 @@ export const ZEREF_STORY = {
       "Chant's already decided. Six... SEVEN. Every song. Are u down?",
       "Don't ask what the show is for. Your mom asked too. She's coming.",
     ],
-    stickers: [tbd('Duy (D)', 'hides a banner as Zeref walks up')],
+    stickers: [
+      '...oh. Zeref. *hides a big rolled-up banner behind his back*',
+      'This? A banner. For nothing. Is anything really for something?',
+      "Thanks for the stickers. I'd tell you a joke about paper, but it's tearable.",
+    ],
     sketch: [tbd('Bach', 'turns the doodle into a buildable frame')],
     blueprint: [
       'A stage blueprint? Say less. Someone has to lift the truss, and that someone is a professional.',
