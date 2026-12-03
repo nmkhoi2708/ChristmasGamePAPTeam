@@ -4,7 +4,6 @@ import { CAMPUS_TILES_KEY } from '../gfx/campusTiles';
 import { buildingTexture } from '../gfx/buildings';
 import { GATE } from '../gfx/campusProps';
 import { SCENES, saveBest } from './keys';
-import { markCleared } from '../game/levels';
 import { makeCanvasTexture } from '../gfx/pixels';
 import { JIMMY_KEY } from '../gfx/jimmy';
 import { HUY_KEY } from '../gfx/huy';
@@ -697,13 +696,19 @@ export class HubScene extends Phaser.Scene {
     }
     const fresh = TOKENS.filter((t) => isEarned(t) && !s.announced.includes(t.id) && !s.delivered.includes(t.id));
     if (fresh.length) {
-      s.announced.push(...fresh.map((t) => t.id));
-      saveZeref(s);
-      fresh.forEach((t, i) => this.time.delayedCall(3600 + i * 2600, () => {
+      // marked as announced only once it actually shows (the hub can restart before a delayed call fires)
+      fresh.forEach((t, i) => this.time.delayedCall(1200 + i * 2600, () => {
+        if (s.announced.includes(t.id)) return;
+        s.announced.push(t.id);
+        saveZeref(s);
         sfx.good();
-        this.events.emit('toast', t.to
+        const toast = t.to
           ? ZEREF_STORY.gotToken.replace('{from}', NPC_NAMES[t.from]).replace('{token}', t.name).replace('{to}', NPC_NAMES[t.to])
-          : ZEREF_STORY.gotGuidebook);
+          : ZEREF_STORY.gotGuidebook;
+        // the giver hands it over in their own words (Kiet's notebook is part of his hunt talk)
+        const lines = ZEREF_STORY.handoff[t.id];
+        if (lines && i === 0 && !this.talking) this.events.emit('handoff', { npc: t.from, lines, after: toast });
+        else this.events.emit('toast', toast);
         this.events.emit('story', {});
       }));
     }
@@ -867,12 +872,11 @@ export class HubScene extends Phaser.Scene {
     this.hunt.status = 'done';
     this.hunt.completed++;
     saveHunt(this.hunt);
-    saveBest('kiet-hunt', this.hunt.completed); // first hunt = level 1 (his notebook token)
-    if (this.hunt.completed >= 2) markCleared('kiet-hunt', 2); // second hunt = level 2 (his polaroid)
+    saveBest('kiet-hunt', this.hunt.completed); // first hunt = level 1 (his notebook token); level 2 is BackpackScene
     sfx.fanfare();
     this.events.emit('toast', KIET_STORY.thanks);
     this.events.emit('hunt', {});
-    // the second hunt unlocks Kiet's polaroid: tear its pack open right here on campus
+    // (a pack only opens here if the hunt completes a card combo)
     this.openPackHere(refreshBoard(loadBoard()), 2000);
     this.storyOnArrival(); // Kiet's notebook token
   }

@@ -51,4 +51,14 @@ export const KIET_STORY = {
   ],
   doneWithCount: 'That would be {count} times you have saved me. Sorry. And thank you.',
   doneChoices: { yes: 'Help again', no: 'Bye' },
+
+  /** Level 2, once Zeref has brought him the team postcard: packing his backpack (scenes/BackpackScene.ts). */
+  packAsk: [
+    'If I am going to the stage tonight... my bag has to close properly this time.',
+    'Could you help me pack it? I am really bad at this. Sorry.',
+  ],
+  packAskDone: 'You packed it perfectly last time. If you want to do it again... I can unpack it. Sorry, that is weird.',
+  packChoices: { yes: 'Pack the bag', no: 'Later' },
+  packStart: 'Everything has to fit. Sorry it is so much.',
+  packDone: 'It all fits. I can actually go now. Thank you, Zeref.',
 };

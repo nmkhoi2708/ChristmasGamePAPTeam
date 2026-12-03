@@ -5,7 +5,9 @@
  *   Level 2  a harder version, open once level 1 is cleared. Clearing both unlocks their polaroid.
  *
  * A level is cleared by finishing a run at or above CLEAR_SCORE (the game's medium rank, the same bar the
- * polaroids used before). Kiet's Lost & Found has no score: level 1 = the first hunt, level 2 = a second hunt.
+ * polaroids used before). Kiet's Lost & Found has no score: level 1 = the first hunt, level 2 = his own game,
+ * packing his backpack (scenes/BackpackScene.ts).
+ * Level 2 also stays locked until Zeref has delivered that person's item to them (zerefLore.level2Open).
  *
  * The hub sets the level right before it starts a game (setPlayLevel); scenes read it with playLevel(game) to
  * tune themselves, and saveBest() reports each run here (noteRun), so scenes don't track clears themselves.
@@ -30,7 +32,7 @@ export const LEVEL2_TWIST: Record<string, string> = {
   'doodle-noel': 'faster snowmen with more signs',
   'aura-farm': 'faster orbs, more yapping',
   'hype-night': 'faster notes',
-  'kiet-hunt': 'a second hunt, new hiding spots',
+  'kiet-hunt': 'a new game, pack his backpack (3 bags)',
   'block-exam': 'every question closed-book, 25 seconds',
   postcards: '12 seconds per card',
   'snow-forecast': 'noisier gauges, a snowplow every study',

@@ -39,6 +39,77 @@ export const ZEREF_STORY = {
   gotToken: 'Level 1 cleared! {from} handed you: {token}. Take it to {to}!',
   gotGuidebook: 'Level 1 cleared! Chi Anh is wrapping something big... he says he will bring it to the stage himself.',
 
+  /**
+   * Said by the giver right after Zeref clears level 1 of their game: they hand over their item and say who it is
+   * for (keyed by token id). Kiet's notebook is handed over inside his hunt lines, so it has none here.
+   */
+  handoff: {
+    // Khoi: talkative, TikTok slang, 💔 😭, "wtf"/"wth", long ":)))))"
+    banhchung: [
+      'LEVEL 1 DONE?? ok you ate that :))))))))',
+      "here, a banh chung box. take it to Quan at the S block, he's been running on zero sleep 😭",
+      "don't open it. it's literally just food. trust 💔",
+    ],
+    // Quan: default, polite researcher
+    report: [
+      'Thanks, Zeref. That helped a lot.',
+      "Could you take this field report to Chinh by the A Building? He needs to know when the snow stops.",
+    ],
+    // Chinh: kind, chill, encouraging
+    robin: [
+      'You got it! Nice work.',
+      "Here, a print of the Santa Robin. Could you give it to Nam by the I Building? He'll know what it's for. No rush.",
+    ],
+    // Nam: few words, no exclamation marks
+    shades: ['...Not bad.', 'Shades. For Long. On the stage.', 'Go.'],
+    // Long: confident, chill, anime energy
+    setlist: [
+      'Clean run. You still got it, Zeref.',
+      "Here's the setlist. Get it to Huy by the lake, he's running the crowd tonight.",
+      'Main character move. Go.',
+    ],
+    // Huy: bold, mom jokes, 67, "are u down"
+    stickers: [
+      "W. Okay, you're him.",
+      '67 sticker pack. Take it to Duy (D) at the D Building. Are u down?',
+      'Your mom already said yes.',
+    ],
+    // Duy (D): introverted, weird, philosophical, dad jokes
+    sketch: [
+      '...You finished. Like a snowflake finishes falling.',
+      'This sketch is for Bach, at the F Building. Do not look too closely. Or do. Meaning is a construct.',
+      'I would make a joke about drawing, but I do not know where to draw the line.',
+    ],
+    // Bach: kind, chill test ace
+    blueprint: [
+      'Passed. Nicely done, Zeref.',
+      'Could you take this stage blueprint to Jimmy at the K gym? He is doing the heavy lifting. Literally.',
+    ],
+    // Jimmy: larping show-off (not rich), mom jokes, taught Linear Algebra
+    kitkat: [
+      'Look at that form. I trained you well. Spiritually.',
+      "Matcha KitKat. Take it to Duy at the stadium. Tell him it's from a professional.",
+      'Your mom already had two.',
+    ],
+    // Duy: very chill, soft "hehe"
+    courier: ['Hehe. Nice.', "Can you take this bag to Chau at the main gate? It's sealed. I didn't look. Didn't care. Hehe."],
+    // Chau: quiet, gentle
+    postcard: [
+      'Thank you, Zeref...',
+      'Could you bring this postcard to Kiet, on the riverside walk behind J?',
+      'He does not come out much. I think it would make him happy.',
+    ],
+    // Chi Anh: funny, repeats phrases, "lay bo"
+    guidebook: [
+      'Jimmy Truong, Jimmy Truong! You did it!',
+      'Now go away, go away. I have something big to wrap. Lay bo.',
+      "I'll bring it to the stage myself. Don't peek. Don't peek.",
+    ],
+  } as Record<string, string[]>,
+  /** Talking to someone whose level 2 is still locked: who has their item. */
+  level2Locked: '(Level 2 opens once you bring {name} the {token} from {from}.)',
+  level2LockedChianh: '(Level 2 opens after {n} deliveries. Done so far: {done}.)',
+
   /** Talking to someone Zeref is carrying a delivery for. */
   deliverPrompt: 'You have something for {to}: {token}.',
   deliverChoices: { yes: 'Hand it over', no: 'Not yet' },
@@ -95,10 +166,11 @@ export const ZEREF_STORY = {
       "I'm supposed to carry a bag across campus later. Don't know what's in it. Don't really care. Hehe.",
     ],
     courier: ['Oh. The bag.', 'Please do not open it... It is nothing. Just letters.', 'Thank you, Zeref.'],
+    // Kiet (Khoi, 2026-12-02): introvert, polite, short and a bit apologetic.
     postcard: [
-      'The postcard! The postcard! Face down, face down, do not look.',
-      'Nothing, nothing. Just wrapping something. Totally normal wrapping.',
-      'Jimmy Truong, Jimmy Truong... who taught you to be this helpful? Lay bo.',
+      '...a postcard? For me?',
+      'Everyone signed it. Even people I have never really talked to... "See you at the stage."',
+      'Sorry. I just need a minute. ...Thank you, Zeref.',
     ],
   } as Record<string, string[]>,
   crewDone: 'The {crew} is done! Everyone seems weirdly busy...',

@@ -40,7 +40,7 @@ export const TOKENS: TokenDef[] = [
   { id: 'blueprint', name: 'Stage Blueprint', from: 'bach', game: 'block-exam', to: 'jimmy', crew: 'stage' },
   { id: 'kitkat', name: 'Matcha KitKat', from: 'jimmy', game: 'bench-press', to: 'duy', crew: 'messages' },
   { id: 'courier', name: 'Sealed Courier Bag', from: 'duy', game: 'snowman-dash', to: 'chau', crew: 'messages' },
-  { id: 'postcard', name: 'Team Postcard', from: 'chau', game: 'postcards', to: 'chianh', crew: 'messages' },
+  { id: 'postcard', name: 'Team Postcard', from: 'chau', game: 'postcards', to: 'kiet', crew: 'messages' },
   { id: 'guidebook', name: 'Wrapped Guidebook', from: 'chianh', game: 'gift-drop', to: null, crew: null },
 ];
 
@@ -126,4 +126,13 @@ export const allCrewsDone = (s: ZerefState) => CREWS.every((c) => crewDone(s, c.
 export const deliveredCount = (s: ZerefState) => s.delivered.length;
 export const DELIVERIES = TOKENS.filter((t) => t.to).length;
 export const finaleReady = (s: ZerefState) => allCrewsDone(s) && isEarned(tokenDef('guidebook'));
+/** Chi Anh is last in the chain and nobody brings him anything: his level 2 opens after this many deliveries. */
+export const CHIANH_LEVEL2_DELIVERIES = 6;
+/** The item someone is waiting for (what opens their level 2), or undefined for Chi Anh. */
+export const incomingFor = (npc: string) => TOKENS.find((t) => t.to === npc);
+/** Level 2 of a person's game opens once Zeref has delivered their item to them (Khoi, 2026-12-03). */
+export function level2Open(s: ZerefState, npc: string): boolean {
+  const t = incomingFor(npc);
+  return t ? s.delivered.includes(t.id) : s.delivered.length >= CHIANH_LEVEL2_DELIVERIES;
+}
 export const topRankCount = () => Object.entries(TOP_SCORES).filter(([g, min]) => best(g) >= min).length;

@@ -34,6 +34,7 @@ export function resetPolaroids(): void {
   for (const p of POLAROIDS) if (p.unlock.type === 'best' || p.unlock.type === 'level') remove(`best:${p.unlock.game}`);
   remove('gift-drop:levels'); // Chi Anh's best is the sum of these, so it would come back otherwise
   remove('gift-drop:levels2');
+  remove('kiet-pack:solved'); // Kiet's backpack bags (his level 2)
   for (const k of keysStartingWith('level:')) remove(k); // cleared levels (game/levels.ts) unlock cards too
 }
 
