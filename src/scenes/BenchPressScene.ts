@@ -7,6 +7,7 @@ import { sfx } from '../audio/sfx';
 import { CHIBI_W, LOOKS, drawChibi } from '../gfx/chibi';
 import { makeCanvasTexture, outlineCanvas } from '../gfx/pixels';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
+import { levelTag, playLevel } from '../game/levels';
 
 const GAME_ID = 'bench-press';
 const REPS = 10;
@@ -52,6 +53,8 @@ function repTuning(i: number) {
 
 /** Bench press: stop the sweeping pointer in the best zone, 10 reps, 3 fails and you're out. */
 export class BenchPressScene extends Phaser.Scene {
+  /** Level 2 = the harder version (game/levels.ts). */
+  private lv2 = false;
   private rep = 0;
   private score = 0;
   private fails = 0;
@@ -89,6 +92,8 @@ export class BenchPressScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.lv2 = playLevel(GAME_ID) === 2;
+    levelTag(this, GAME_ID);
     this.rep = 0;
     this.score = 0;
     this.fails = 0;
@@ -158,7 +163,8 @@ export class BenchPressScene extends Phaser.Scene {
   private startRep(): void {
     if (this.phase === 'over') return;
     const tune = repTuning(this.rep);
-    this.speed = tune.speed;
+    this.speed = tune.speed * (this.lv2 ? 1.25 : 1);
+    if (this.lv2) { tune.normal *= 0.85; tune.good *= 0.8; tune.excellent *= 0.8; }
     this.widths = { normal: tune.normal, good: tune.good, excellent: tune.excellent };
     this.excellentMode = 'base';
     this.center = Phaser.Math.FloatBetween(tune.normal / 2 + 6, BAR_W - tune.normal / 2 - 6);
@@ -529,7 +535,7 @@ export class BenchPressScene extends Phaser.Scene {
 
   private updateHud(): void {
     const tune = repTuning(Math.min(this.rep, REPS - 1));
-    this.repText.setText(`REP ${Math.min(this.rep + 1, REPS)}/${REPS}  ${tune.kg}KG`);
+    this.repText.setText(`REP ${Math.min(this.rep + 1, REPS)}/${REPS}  ${tune.kg + (this.lv2 ? 20 : 0)}KG`);
     this.scoreText.setText(`SCORE ${this.score}`);
     this.failText.setText(`FAILS ${this.fails}/${MAX_FAILS}`).setColor(this.fails ? '#ff9c7a' : '#ffffff');
     const mult = Math.min(3, 1 + 0.5 * (this.streak - 1));

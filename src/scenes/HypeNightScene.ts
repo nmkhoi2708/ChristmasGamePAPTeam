@@ -9,6 +9,7 @@ import { sfx } from '../audio/sfx';
 import { makeCanvasTexture, outlineCanvas } from '../gfx/pixels';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
 import { openPackIfEarned } from './PackOpenScene';
+import { levelTag, playLevel } from '../game/levels';
 
 const GAME_ID = 'hype-night';
 const BPM = 124;
@@ -82,6 +83,9 @@ function buildChart(): Note[] {
 
 /** Hype Night: Long hypes the Christmas market crowd; hit the notes to fill the Hype meter and light the party up. */
 export class HypeNightScene extends Phaser.Scene {
+  /** Level 2 = the harder version (game/levels.ts). */
+  private lv2 = false;
+  private get travel() { return this.lv2 ? 1_050 : TRAVEL; }
   private phase: 'countdown' | 'play' | 'over' = 'countdown';
   private songStart = 0;
   private notes: Note[] = [];
@@ -123,6 +127,8 @@ export class HypeNightScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.lv2 = playLevel(GAME_ID) === 2;
+    levelTag(this, GAME_ID);
     this.phase = 'countdown';
     this.notes = buildChart();
     this.hype = 0;
@@ -258,12 +264,12 @@ export class HypeNightScene extends Phaser.Scene {
     for (const n of this.notes) {
       if (n.done) continue;
       const dt = n.t - pos;
-      if (dt > TRAVEL) break;
+      if (dt > this.travel) break;
       if (!n.sprite) {
         n.sprite = this.add.image(LANES[n.lane], TOP_Y, `hype-note-${n.lane}`).setScale(3).setDepth(820);
       }
-      n.sprite.setY(HIT_Y - (dt / TRAVEL) * (HIT_Y - TOP_Y));
-      n.sprite.setAlpha(Math.min(1, (TRAVEL - dt) / 200));
+      n.sprite.setY(HIT_Y - (dt / this.travel) * (HIT_Y - TOP_Y));
+      n.sprite.setAlpha(Math.min(1, (this.travel - dt) / 200));
       if (dt < -GOOD) this.miss(n);
     }
     // keep the Long animation on the beat: a fist pump every beat once it's lively

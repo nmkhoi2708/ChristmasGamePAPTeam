@@ -16,7 +16,7 @@ export const ZEREF_STORY = {
     'Back in Wow Week 26 he was the one who knew every building, every fact and every shortcut.',
     'Tonight the snow is falling, and everyone he tutored seems to need him one more time...',
   ],
-  openingHint: 'Walk around and talk to people. Press Q for your quest log.',
+  openingHint: 'Talk to people. Level 1 of their game gets you something to deliver, level 2 their polaroid. Q: quest log.',
 
   /** Act 1: the first talk with Chau at the gate (prepended to her usual lines). */
   // Chau (Khoi, 2026-12-02): quiet, gentle. Moved to another team during Wow Week, but Zeref still helped her a lot.
@@ -36,8 +36,8 @@ export const ZEREF_STORY = {
   ],
 
   /** After an NPC's game reaches the medium rank, the next time Zeref is on campus. Narration toast. */
-  gotToken: '{from} handed you: {token}. Take it to {to}!',
-  gotGuidebook: 'Chi Anh is wrapping something big... he says he will bring it to the stage himself.',
+  gotToken: 'Level 1 cleared! {from} handed you: {token}. Take it to {to}!',
+  gotGuidebook: 'Level 1 cleared! Chi Anh is wrapping something big... he says he will bring it to the stage himself.',
 
   /** Talking to someone Zeref is carrying a delivery for. */
   deliverPrompt: 'You have something for {to}: {token}.',

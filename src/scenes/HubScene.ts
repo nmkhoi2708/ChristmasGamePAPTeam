@@ -4,6 +4,7 @@ import { CAMPUS_TILES_KEY } from '../gfx/campusTiles';
 import { buildingTexture } from '../gfx/buildings';
 import { GATE } from '../gfx/campusProps';
 import { SCENES, saveBest } from './keys';
+import { markCleared } from '../game/levels';
 import { makeCanvasTexture } from '../gfx/pixels';
 import { JIMMY_KEY } from '../gfx/jimmy';
 import { HUY_KEY } from '../gfx/huy';
@@ -866,11 +867,12 @@ export class HubScene extends Phaser.Scene {
     this.hunt.status = 'done';
     this.hunt.completed++;
     saveHunt(this.hunt);
-    saveBest('kiet-hunt', this.hunt.completed);
+    saveBest('kiet-hunt', this.hunt.completed); // first hunt = level 1 (his notebook token)
+    if (this.hunt.completed >= 2) markCleared('kiet-hunt', 2); // second hunt = level 2 (his polaroid)
     sfx.fanfare();
     this.events.emit('toast', KIET_STORY.thanks);
     this.events.emit('hunt', {});
-    // finishing a hunt unlocks Kiet's polaroid: tear its pack open right here on campus
+    // the second hunt unlocks Kiet's polaroid: tear its pack open right here on campus
     this.openPackHere(refreshBoard(loadBoard()), 2000);
     this.storyOnArrival(); // Kiet's notebook token
   }

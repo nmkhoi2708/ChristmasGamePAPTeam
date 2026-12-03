@@ -1,5 +1,5 @@
 // Checks every level of Chi Anh's gift drop is winnable with all 3 snowflakes, by random search
-// over cut / pop timings. Usage: node scripts/solve-ropes.mjs [levelNumber] [runs]
+// over cut / pop timings. Usage: node scripts/solve-ropes.mjs [hard] [levelNumber] [runs]
 import { buildSync } from 'esbuild';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,7 +8,12 @@ import { pathToFileURL } from 'node:url';
 
 const out = join(mkdtempSync(join(tmpdir(), 'ropes-')), 'sim.mjs');
 buildSync({ entryPoints: ['src/game/ropeLevels.ts'], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error' });
-const { RopeSim, ROPE_LEVELS } = await import(pathToFileURL(out).href);
+const mod = await import(pathToFileURL(out).href);
+const { RopeSim } = mod;
+// node scripts/solve-ropes.mjs hard [levelNumber] [runs]: the level 2 rooms
+const HARD = process.argv[2] === 'hard';
+if (HARD) process.argv.splice(2, 1);
+const ROPE_LEVELS = HARD ? mod.ROPE_LEVELS_HARD : mod.ROPE_LEVELS;
 
 const only = process.argv[2] ? Number(process.argv[2]) : 0;
 const RUNS = Number(process.argv[3] ?? 3000);

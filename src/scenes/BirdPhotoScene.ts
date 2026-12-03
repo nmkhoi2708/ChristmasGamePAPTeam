@@ -7,6 +7,7 @@ import { drawIBuilding } from '../gfx/iBuilding';
 import { makeCanvasTexture, outlineCanvas } from '../gfx/pixels';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
 import { openPackIfEarned } from './PackOpenScene';
+import { levelTag, playLevel } from '../game/levels';
 
 const GAME_ID = 'bird-photo';
 const DURATION = 40_000; // ms
@@ -68,6 +69,9 @@ interface Photo {
 
 /** Bird photo: aim the viewfinder at birds flying past the library and snap. 40 seconds, 8 shots. */
 export class BirdPhotoScene extends Phaser.Scene {
+  /** Level 2 = the harder version (game/levels.ts). */
+  private lv2 = false;
+  private get film() { return this.lv2 ? 6 : FILM; }
   private phase: 'countdown' | 'play' | 'over' = 'countdown';
   private birds: Bird[] = [];
   private photos: Photo[] = [];
@@ -100,11 +104,13 @@ export class BirdPhotoScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.lv2 = playLevel(GAME_ID) === 2;
+    levelTag(this, GAME_ID);
     this.phase = 'countdown';
     this.birds = [];
     this.photos = [];
     this.filmIcons = [];
-    this.shots = FILM;
+    this.shots = this.film;
     this.score = 0;
     this.robinSpawned = false;
     this.lastSecond = 0;
@@ -138,7 +144,7 @@ export class BirdPhotoScene extends Phaser.Scene {
     this.add.text(20, 18, `BEST ${loadBest(GAME_ID)}`, hud).setDepth(70).setShadow(2, 2, C.night, 0, true, true);
     this.add.text(20, 44, 'Esc to leave', { fontFamily: FONT, fontSize: '14px', color: '#0b1626' }).setDepth(70);
     this.add.text(width - 20, 50, 'FILM', { ...hud, fontSize: '8px' }).setOrigin(1, 0).setDepth(70).setShadow(1, 1, C.night, 0, true, true);
-    for (let i = 0; i < FILM; i++) {
+    for (let i = 0; i < this.film; i++) {
       this.filmIcons.push(this.add.image(width - 28 - i * 22, 74, 'film').setScale(2).setDepth(70));
     }
 
@@ -404,7 +410,7 @@ export class BirdPhotoScene extends Phaser.Scene {
     const baseY = Phaser.Math.Between(SKY.top + 20, SKY.bottom - 20);
     const sprite = this.add.sprite(x, baseY, `bird-${s.key}`, 0).setScale(scale).setFlipX(dir < 0).setDepth(32 + scale); // over Chinh so a shot never hides the bird
     const b: Bird = {
-      s, sprite, vx: dir * Phaser.Math.Between(s.speed[0], s.speed[1]), vy: 0, baseY,
+      s, sprite, vx: dir * Phaser.Math.Between(s.speed[0], s.speed[1]) * (this.lv2 && s !== ROBIN ? 1.3 : 1), vy: 0, baseY,
       amp: Phaser.Math.Between(s.amp[0], s.amp[1]), freq: Phaser.Math.FloatBetween(1.6, 3), phase: Math.random() * Math.PI * 2, t: 0, startled: false,
     };
     if (s === ROBIN) {

@@ -5,12 +5,15 @@ import { CHIANH_STORY } from '../story/chianh';
 import { sfx } from '../audio/sfx';
 import { drawPixels, makeCanvasTexture, outlineCanvas } from '../gfx/pixels';
 import { BALLOON_R, GIFT_R, ICICLE_H, RopeSim } from '../game/ropeSim';
-import { ROPE_LEVELS } from '../game/ropeLevels';
+import { ROPE_LEVELS as EASY_ROOMS, ROPE_LEVELS_HARD } from '../game/ropeLevels';
 import { FONT, SCENES, TITLE_FONT, saveBest } from './keys';
 import { openPackIfEarned } from './PackOpenScene';
+import { levelTag, playLevel } from '../game/levels';
 
 const GAME_ID = 'gift-drop';
-const PROGRESS_KEY = 'gift-drop:levels';
+/** The rooms being played and where their snowflakes are saved: level 2 (game/levels.ts) swaps in the hard rooms. */
+let ROPE_LEVELS = EASY_ROOMS;
+let PROGRESS_KEY = 'gift-drop:levels';
 const STEP_MS = 1000 / 60;
 const PX = 3; // art scale
 const CHI_X = 70; // Chi Anh stands bottom-left, watching
@@ -42,6 +45,8 @@ const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
  * swings / falls into Chi Anh's stocking, collecting snowflakes. 3 levels, 3 snowflakes each.
  */
 export class GiftDropScene extends Phaser.Scene {
+  /** Level 2 = the harder version (game/levels.ts). */
+  private lv2 = false;
   private progress: number[] = [];
   private level = 0;
   private sim!: RopeSim;
@@ -70,6 +75,10 @@ export class GiftDropScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.lv2 = playLevel(GAME_ID) === 2;
+    levelTag(this, GAME_ID);
+    ROPE_LEVELS = this.lv2 ? ROPE_LEVELS_HARD : EASY_ROOMS;
+    PROGRESS_KEY = this.lv2 ? 'gift-drop:levels2' : 'gift-drop:levels';
     this.progress = loadProgress();
     this.phase = 'menu';
     makeTextures(this);

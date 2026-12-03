@@ -7,6 +7,7 @@ import { sfx } from '../audio/sfx';
 import { makeCanvasTexture, outlineCanvas } from '../gfx/pixels';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
 import { openPackIfEarned } from './PackOpenScene';
+import { levelTag, playLevel } from '../game/levels';
 
 const GAME_ID = 'aura-farm';
 const DURATION = 30_000;
@@ -49,6 +50,8 @@ function difficulty(t: number): { gap: number; life: number; max: number; yap: n
 
 /** Aura Farm: click the aura orbs popping up all over the screen to make Nam's aura bigger and brighter. */
 export class AuraFarmScene extends Phaser.Scene {
+  /** Level 2 = the harder version (game/levels.ts). */
+  private lv2 = false;
   private phase: 'countdown' | 'play' | 'over' = 'countdown';
   private startedAt = 0;
   private nextSpawn = 0;
@@ -86,6 +89,8 @@ export class AuraFarmScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.lv2 = playLevel(GAME_ID) === 2;
+    levelTag(this, GAME_ID);
     this.phase = 'countdown';
     this.aura = 0;
     this.tier = 0;
@@ -196,6 +201,7 @@ export class AuraFarmScene extends Phaser.Scene {
     if (this.tier === TIERS.length - 1) this.maxMs += dtMs;
 
     const d = difficulty(elapsed);
+    if (this.lv2) { d.gap *= 0.78; d.life *= 0.8; d.max += 1; d.yap = Math.min(0.35, d.yap + 0.1); }
     const live = this.targets.filter((t) => !t.dead && t.kind === 'orb').length;
     if (this.time.now >= this.nextSpawn && live < d.max) {
       this.spawn(Math.random() < d.yap ? 'yap' : 'orb', d.life);

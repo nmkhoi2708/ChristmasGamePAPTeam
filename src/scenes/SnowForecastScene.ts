@@ -10,6 +10,7 @@ import {
 } from '../game/forecast';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
 import { openPackIfEarned } from './PackOpenScene';
+import { levelTag, playLevel } from '../game/levels';
 
 const GAME_ID = 'snow-forecast';
 
@@ -35,6 +36,8 @@ const VERDICT: Record<Verdict, { label: string; color: number }> = {
 
 /** Snow Forecast: hypothesis, experiment, data, conclusion, peer review. Three studies, no timer. */
 export class SnowForecastScene extends Phaser.Scene {
+  /** Level 2 = the harder version (game/levels.ts). */
+  private lv2 = false;
   private phase: Phase = 'intro';
   private s = 0;
   private r: () => number = Math.random;
@@ -69,6 +72,8 @@ export class SnowForecastScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.lv2 = playLevel(GAME_ID) === 2;
+    levelTag(this, GAME_ID);
     this.phase = 'intro';
     this.s = 0;
     this.score = 0;
@@ -128,7 +133,11 @@ export class SnowForecastScene extends Phaser.Scene {
   }
 
   // ---- flow ----------------------------------------------------------------------------
-  private get study() { return STUDIES[this.s]; }
+  /** Level 2: noisier gauges and a snowplow pile in every study. */
+  private get study() {
+    const st = STUDIES[this.s];
+    return this.lv2 ? { ...st, noise: st.noise * 1.7, plowGauge: st.plowGauge ?? 3 } : st;
+  }
 
   private startStudy(s: number): void {
     const { height } = this.scale;

@@ -31,12 +31,15 @@ function keysStartingWith(prefix: string): string[] {
 /** Every collected polaroid, lore flag and NEW sticker, plus the minigame best scores that unlock cards. */
 export function resetPolaroids(): void {
   remove('lore:polaroids');
-  for (const p of POLAROIDS) if (p.unlock.type === 'best') remove(`best:${p.unlock.game}`);
+  for (const p of POLAROIDS) if (p.unlock.type === 'best' || p.unlock.type === 'level') remove(`best:${p.unlock.game}`);
   remove('gift-drop:levels'); // Chi Anh's best is the sum of these, so it would come back otherwise
+  remove('gift-drop:levels2');
+  for (const k of keysStartingWith('level:')) remove(k); // cleared levels (game/levels.ts) unlock cards too
 }
 
 /** Every quest (any `quest:*` key, e.g. Kiet's Lost & Found) back to "not started", with its completion count. */
 export function resetQuests(): void {
   for (const k of keysStartingWith('quest:')) remove(k);
   remove('best:kiet-hunt');
+  remove('level:kiet-hunt');
 }

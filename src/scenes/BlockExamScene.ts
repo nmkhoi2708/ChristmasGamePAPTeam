@@ -10,6 +10,7 @@ import {
 } from '../game/blueprints';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
 import { openPackIfEarned } from './PackOpenScene';
+import { levelTag, playLevel } from '../game/levels';
 
 const GAME_ID = 'block-exam';
 const BUILD_MS = 30_000;
@@ -33,6 +34,9 @@ interface Result { name: string; marking: Marking; grade: number; points: number
 
 /** Block Exam: rebuild Bach's blueprint block by block. 3 builds, the last one closed-book. */
 export class BlockExamScene extends Phaser.Scene {
+  /** Level 2 = the harder version (game/levels.ts). */
+  private lv2 = false;
+  private get buildMs() { return this.lv2 ? 25_000 : BUILD_MS; }
   private phase: 'intro' | 'build' | 'marking' | 'over' = 'intro';
   private q = 0;
   private bp!: Blueprint;
@@ -71,6 +75,8 @@ export class BlockExamScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.lv2 = playLevel(GAME_ID) === 2;
+    levelTag(this, GAME_ID);
     this.phase = 'intro';
     this.q = 0;
     this.score = 0;
@@ -130,7 +136,7 @@ export class BlockExamScene extends Phaser.Scene {
   private startBuild(q: number): void {
     const { height } = this.scale;
     this.q = q;
-    this.bp = BLUEPRINTS[q];
+    this.bp = this.lv2 ? { ...BLUEPRINTS[q], closedBook: true } : BLUEPRINTS[q];
     this.build = emptyBuild();
     this.warned = false;
     this.lastSecond = 0;
@@ -155,16 +161,16 @@ export class BlockExamScene extends Phaser.Scene {
       sfx.countdown(true);
       this.phase = 'build';
       this.buildStart = this.time.now;
-      this.memoUntil = this.bp.closedBook ? this.time.now + MEMO_MS : 0;
+      this.memoUntil = this.bp.closedBook ? this.time.now + (this.lv2 ? 4_000 : MEMO_MS) : 0;
       this.handIn.setAlpha(1);
     });
   }
 
   update(): void {
     if (this.phase !== 'build') return;
-    const left = Math.max(0, BUILD_MS - (this.time.now - this.buildStart));
+    const left = Math.max(0, this.buildMs - (this.time.now - this.buildStart));
     this.timeText.setText(String(Math.ceil(left / 1000)));
-    this.timeBar.setSize(292 * (left / BUILD_MS), 14);
+    this.timeBar.setSize(292 * (left / this.buildMs), 14);
     this.timeBar.setFillStyle(left < 10_000 ? 0xd23b3b : left < 20_000 ? 0xf1c40f : 0x2ecc71);
     const sec = Math.ceil(left / 1000);
     if (sec <= 5 && sec !== this.lastSecond && left > 0) sfx.tick();
@@ -185,7 +191,7 @@ export class BlockExamScene extends Phaser.Scene {
     this.painting = null;
     this.hover.setVisible(false);
     this.handIn.setAlpha(0.4);
-    const secondsLeft = Math.max(0, (BUILD_MS - (this.time.now - this.buildStart)) / 1000);
+    const secondsLeft = Math.max(0, (this.buildMs - (this.time.now - this.buildStart)) / 1000);
     const m = mark(this.bp, this.build);
     const grade = gradeOf(m.accuracy);
     const s = buildScore(m, secondsLeft);

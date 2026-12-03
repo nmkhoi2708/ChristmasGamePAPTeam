@@ -1,3 +1,5 @@
+import { noteRun } from '../game/levels';
+
 export const SCENES = {
   boot: 'Boot',
   hub: 'Hub',
@@ -29,6 +31,7 @@ export function loadBest(game: string): number {
   }
 }
 export function saveBest(game: string, score: number): boolean {
+  noteRun(game, score); // a run past the bar clears the level being played (game/levels.ts)
   if (score <= loadBest(game)) return false;
   try {
     localStorage.setItem(`best:${game}`, String(score));

@@ -9,6 +9,7 @@ import {
 } from '../game/postcards';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
 import { openPackIfEarned } from './PackOpenScene';
+import { levelTag, playLevel } from '../game/levels';
 
 const GAME_ID = 'postcards';
 
@@ -31,6 +32,9 @@ const fmtKm = (km: number) => `${Math.round(km).toLocaleString('en-US')} km`;
 
 /** Christmas Postcards: Chau shows a postcard from a Christmas trip, you pin where it came from. */
 export class PostcardsScene extends Phaser.Scene {
+  /** Level 2 = the harder version (game/levels.ts). */
+  private lv2 = false;
+  private get roundMs() { return this.lv2 ? 12_000 : ROUND_MS; }
   private phase: 'intro' | 'pin' | 'reveal' | 'over' = 'intro';
   private hand: Postcard[] = [];
   private round = 0;
@@ -63,6 +67,8 @@ export class PostcardsScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.lv2 = playLevel(GAME_ID) === 2;
+    levelTag(this, GAME_ID);
     this.phase = 'intro';
     this.round = 0;
     this.score = 0;
@@ -148,9 +154,9 @@ export class PostcardsScene extends Phaser.Scene {
 
   update(): void {
     if (this.phase !== 'pin') return;
-    const left = Math.max(0, ROUND_MS - (this.time.now - this.roundStart));
+    const left = Math.max(0, this.roundMs - (this.time.now - this.roundStart));
     this.timeText.setText(String(Math.ceil(left / 1000)));
-    this.timeBar.setSize(292 * (left / ROUND_MS), 14);
+    this.timeBar.setSize(292 * (left / this.roundMs), 14);
     this.timeBar.setFillStyle(left < 5_000 ? 0xd23b3b : left < 10_000 ? 0xf1c40f : 0x2ecc71);
     const sec = Math.ceil(left / 1000);
     if (sec <= 5 && sec !== this.lastSecond && left > 0) sfx.tick();

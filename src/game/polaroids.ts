@@ -9,8 +9,8 @@
  *   image    a photo in public/, e.g. 'assets/polaroids/bench-press.jpg' (any size, it is cropped to fit).
  *            Leave it '' to use the placeholder art (the NPC's face on snow).
  *   npc      whose face goes on the placeholder art (optional, only used while image is '')
- * Minigame cards (common) unlock when the player's best score reaches that game's MEDIUM rank (the second of
- * its four ranks; grade C in Snowman Dash). That is the `min` on each line: change it to make a card easier or harder.
+ * Minigame cards (common) unlock when BOTH levels of that game are cleared (game/levels.ts: level 1 gives the
+ * character's item for Zeref to deliver, level 2 is the harder version). The score that clears a level is CLEAR_SCORE there.
  *   rarity   common | rare | epic | legendary: sets the colour of the card back (see RARITIES)
  *   unlock   how the card is earned, see Unlock
  *   hint     what a locked card says (optional: game cards get "Play Jimmy's Bench Press" automatically)
@@ -23,6 +23,8 @@
  *   legendary  yellow  earned by collecting a certain combo of other cards
  * Rare and epic cards are earned through the story layer (game/zerefLore.ts, HubScene secrets).
  */
+
+import { clearedLevel } from './levels';
 
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
 
@@ -38,6 +40,8 @@ export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
 export type Unlock =
   /** A best score for a game (the `best:<game>` key) of at least `min` (default 1 = finished a run). */
   | { type: 'best'; game: string; min?: number }
+  /** Both levels of a game cleared (game/levels.ts): the minigame cards. */
+  | { type: 'level'; game: string }
   /** A named lore flag, set from code with setLoreFlag(). For later: tokens given to NPCs, easter eggs. */
   | { type: 'flag'; flag: string }
   /** Owning every one of these card ids (legendary combos), plus a lore flag if `flag` is set. */
@@ -57,19 +61,19 @@ export interface Polaroid {
 }
 
 export const POLAROIDS: Polaroid[] = [
-  { id: 'bench-press', title: 'Gym Day', caption: 'Placeholder memory for Jimmy. Write the real story here.', image: '', rarity: 'common', npc: 'jimmy', unlock: { type: 'best', game: 'bench-press', min: 500 } }, // medium rank: Reindeer
-  { id: 'six-seven', title: 'Six Seven', caption: 'Placeholder memory for Huy. Write the real story here.', image: '', rarity: 'common', npc: 'huy', unlock: { type: 'best', game: 'six-seven', min: 30 } }, // medium rank: 6-7
-  { id: 'bird-photo', title: 'Say Cheese', caption: 'Placeholder memory for Chinh. Write the real story here.', image: '', rarity: 'common', npc: 'chinh', unlock: { type: 'best', game: 'bird-photo', min: 800 } }, // medium rank: Hobbyist
-  { id: 'snowman-dash', title: 'Track Day', caption: 'Placeholder memory for Duy. Write the real story here.', image: '', rarity: 'common', npc: 'duy', unlock: { type: 'best', game: 'snowman-dash', min: 2200 } }, // medium rank: grade C
-  { id: 'gift-drop', title: 'Gift Wrapped', caption: 'Placeholder memory for Chi Anh. Write the real story here.', image: '', rarity: 'common', npc: 'chianh', unlock: { type: 'best', game: 'gift-drop', min: 3 } }, // medium rank: Helper, 3 snowflakes
-  { id: 'doodle-noel', title: 'Doodles', caption: 'Placeholder memory for Duy (D). Write the real story here.', image: '', rarity: 'common', npc: 'duyd', unlock: { type: 'best', game: 'doodle-noel', min: 2500 } }, // medium rank: Doodler
-  { id: 'aura-farm', title: 'Main Character', caption: 'Placeholder memory for Nam. Write the real story here.', image: '', rarity: 'common', npc: 'nam', unlock: { type: 'best', game: 'aura-farm', min: 5000 } }, // medium rank: Lowkey Cool
-  { id: 'hype-night', title: 'Hype Night', caption: 'Placeholder memory for Long. Write the real story here.', image: '', rarity: 'common', npc: 'long', unlock: { type: 'best', game: 'hype-night', min: 15000 } }, // medium rank: Jingle Jam
-  { id: 'kiet-hunt', title: 'Lost & Found', caption: 'Placeholder memory for Kiet. Write the real story here.', image: '', rarity: 'common', npc: 'kiet', unlock: { type: 'best', game: 'kiet-hunt', min: 1 } }, // medium rank: one finished hunt, no score
-  { id: 'block-exam', title: 'Exam Season', caption: 'Placeholder memory for Bach. Write the real story here.', image: '', rarity: 'common', npc: 'bach', unlock: { type: 'best', game: 'block-exam', min: 1500 } }, // medium rank: Pass
-  { id: 'postcards', title: 'Postcards', caption: 'Placeholder memory for Chau. Write the real story here.', image: '', rarity: 'common', npc: 'chau', unlock: { type: 'best', game: 'postcards', min: 2000 } }, // medium rank: Backpacker
-  { id: 'snow-forecast', title: 'Lab Night', caption: 'Placeholder memory for Quan. Write the real story here.', image: '', rarity: 'common', npc: 'quan', unlock: { type: 'best', game: 'snow-forecast', min: 1000 } }, // medium rank: Research Assistant
-  { id: 'feast-fall', title: 'Feast', caption: 'Placeholder memory for Khoi. Write the real story here.', image: '', rarity: 'common', npc: 'khoi', unlock: { type: 'best', game: 'feast-fall', min: 700 } }, // medium rank: Hungry Elf
+  { id: 'bench-press', title: 'Gym Day', caption: 'Placeholder memory for Jimmy. Write the real story here.', image: '', rarity: 'common', npc: 'jimmy', unlock: { type: 'level', game: 'bench-press' } },
+  { id: 'six-seven', title: 'Six Seven', caption: 'Placeholder memory for Huy. Write the real story here.', image: '', rarity: 'common', npc: 'huy', unlock: { type: 'level', game: 'six-seven' } },
+  { id: 'bird-photo', title: 'Say Cheese', caption: 'Placeholder memory for Chinh. Write the real story here.', image: '', rarity: 'common', npc: 'chinh', unlock: { type: 'level', game: 'bird-photo' } },
+  { id: 'snowman-dash', title: 'Track Day', caption: 'Placeholder memory for Duy. Write the real story here.', image: '', rarity: 'common', npc: 'duy', unlock: { type: 'level', game: 'snowman-dash' } },
+  { id: 'gift-drop', title: 'Gift Wrapped', caption: 'Placeholder memory for Chi Anh. Write the real story here.', image: '', rarity: 'common', npc: 'chianh', unlock: { type: 'level', game: 'gift-drop' } },
+  { id: 'doodle-noel', title: 'Doodles', caption: 'Placeholder memory for Duy (D). Write the real story here.', image: '', rarity: 'common', npc: 'duyd', unlock: { type: 'level', game: 'doodle-noel' } },
+  { id: 'aura-farm', title: 'Main Character', caption: 'Placeholder memory for Nam. Write the real story here.', image: '', rarity: 'common', npc: 'nam', unlock: { type: 'level', game: 'aura-farm' } },
+  { id: 'hype-night', title: 'Hype Night', caption: 'Placeholder memory for Long. Write the real story here.', image: '', rarity: 'common', npc: 'long', unlock: { type: 'level', game: 'hype-night' } },
+  { id: 'kiet-hunt', title: 'Lost & Found', caption: 'Placeholder memory for Kiet. Write the real story here.', image: '', rarity: 'common', npc: 'kiet', unlock: { type: 'level', game: 'kiet-hunt' } },
+  { id: 'block-exam', title: 'Exam Season', caption: 'Placeholder memory for Bach. Write the real story here.', image: '', rarity: 'common', npc: 'bach', unlock: { type: 'level', game: 'block-exam' } },
+  { id: 'postcards', title: 'Postcards', caption: 'Placeholder memory for Chau. Write the real story here.', image: '', rarity: 'common', npc: 'chau', unlock: { type: 'level', game: 'postcards' } },
+  { id: 'snow-forecast', title: 'Lab Night', caption: 'Placeholder memory for Quan. Write the real story here.', image: '', rarity: 'common', npc: 'quan', unlock: { type: 'level', game: 'snow-forecast' } },
+  { id: 'feast-fall', title: 'Feast', caption: 'Placeholder memory for Khoi. Write the real story here.', image: '', rarity: 'common', npc: 'khoi', unlock: { type: 'level', game: 'feast-fall' } },
 
   // ---- rare: "Zeref's facts", hidden spots on the map (HubScene.SECRETS sets rare-N) ----
   rare(1, 'The Gate', 'Move-In Day started here. The main gate is a triumphal arch.'),
@@ -136,6 +140,10 @@ export function lockedHint(p: Polaroid): string {
     const name = GAME_NAMES[u.game] ?? u.game;
     return (u.min ?? 1) > 1 ? `Score ${u.min}+ in ${name}` : `Finish ${name}`;
   }
+  if (u.type === 'level') {
+    const name = GAME_NAMES[u.game] ?? u.game;
+    return clearedLevel(u.game) >= 1 ? `Clear level 2 of ${name}` : `Clear both levels of ${name}`;
+  }
   return 'Keep exploring campus...';
 }
 
@@ -187,6 +195,7 @@ function isMet(u: Unlock, s: BoardState): boolean {
   switch (u.type) {
     case 'free': return true;
     case 'best': return bestScore(u.game) >= (u.min ?? 1);
+    case 'level': return clearedLevel(u.game) >= 2;
     case 'flag': return s.flags.includes(u.flag);
     case 'cards': return u.ids.every((id) => s.collected.includes(id)) && (!u.flag || s.flags.includes(u.flag));
   }

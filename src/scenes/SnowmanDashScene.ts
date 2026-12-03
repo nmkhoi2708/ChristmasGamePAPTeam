@@ -7,6 +7,7 @@ import { sfx } from '../audio/sfx';
 import { makeCanvasTexture, outlineCanvas } from '../gfx/pixels';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
 import { openPackIfEarned } from './PackOpenScene';
+import { levelTag, playLevel } from '../game/levels';
 
 const GAME_ID = 'snowman-dash';
 const DURATION = 30_000; // ms
@@ -45,6 +46,8 @@ interface Thing {
 
 /** Snowman Dash: run the stadium track for 30s, switch lanes and hop snowmen, grab points. Crashing slows you down. */
 export class SnowmanDashScene extends Phaser.Scene {
+  /** Level 2 = the harder version (game/levels.ts). */
+  private lv2 = false;
   private phase: 'countdown' | 'play' | 'over' = 'countdown';
   private endsAt = 0;
   private startedAt = 0;
@@ -84,6 +87,8 @@ export class SnowmanDashScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.lv2 = playLevel(GAME_ID) === 2;
+    levelTag(this, GAME_ID);
     Object.assign(this, {
       phase: 'countdown', score: 0, crashes: 0, grabbed: 0, streak: 0, mult: 1, lane: 1, laneY: LANES[1],
       jumpAt: -1e9, crashAt: -1e9, dist: 0, nextSpawn: 900, lastSecond: 0, lastPattern: '', things: [], swipeFrom: null,
@@ -173,7 +178,7 @@ export class SnowmanDashScene extends Phaser.Scene {
     const left = Math.max(0, this.endsAt - now);
 
     // speed: ramps over the round, knocked down by a crash and recovering
-    const ramp = SPEED.start + (SPEED.end - SPEED.start) * Math.min(1, (now - this.startedAt) / DURATION);
+    const ramp = (SPEED.start + (SPEED.end - SPEED.start) * Math.min(1, (now - this.startedAt) / DURATION)) * (this.lv2 ? 1.2 : 1);
     const since = now - this.crashAt;
     const factor = since < CRASH.recover ? CRASH.factor + (1 - CRASH.factor) * (since / CRASH.recover) ** 1.5 : 1;
     const speed = ramp * factor;
@@ -347,7 +352,7 @@ export class SnowmanDashScene extends Phaser.Scene {
     }
     this.lastPattern = pattern;
     // distance until the next pattern: shorter gaps later on
-    const gap = Phaser.Math.Linear(600, 470, elapsed) + Phaser.Math.Between(0, 90);
+    const gap = (Phaser.Math.Linear(600, 470, elapsed) + Phaser.Math.Between(0, 90)) * (this.lv2 ? 0.85 : 1);
     this.nextSpawn += pattern === 'slalom' || pattern === 'trail' ? gap + 300 : gap;
   }
 

@@ -6,6 +6,7 @@ import { sfx } from '../audio/sfx';
 import { makeCanvasTexture, outlineCanvas } from '../gfx/pixels';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
 import { openPackIfEarned } from './PackOpenScene';
+import { levelTag, playLevel } from '../game/levels';
 
 const GAME_ID = 'six-seven';
 const DURATION = 10_000; // ms
@@ -30,6 +31,10 @@ interface KeyCap {
 
 /** 6-7: alternate the 6 and 7 keys as fast as you can for 10 seconds. Same key twice = no count, combo gone. */
 export class SixSevenScene extends Phaser.Scene {
+  /** Level 2 = the harder version (game/levels.ts). */
+  private lv2 = false;
+  /** Level 2: 6.7 seconds. Obviously. */
+  private get duration() { return this.lv2 ? 6_700 : DURATION; }
   private phase: 'countdown' | 'play' | 'over' = 'countdown';
   private count = 0;
   private combo = 0;
@@ -58,6 +63,8 @@ export class SixSevenScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.lv2 = playLevel(GAME_ID) === 2;
+    levelTag(this, GAME_ID);
     this.phase = 'countdown';
     this.count = 0;
     this.combo = 0;
@@ -92,7 +99,7 @@ export class SixSevenScene extends Phaser.Scene {
     const hud = { fontFamily: TITLE_FONT, fontSize: '16px', color: '#ffffff' };
     this.add.rectangle(width / 2, 18, 520, 22, 0x0b1626, 0.85).setOrigin(0.5, 0).setStrokeStyle(3, 0xffffff).setDepth(70);
     this.timeBar = this.add.rectangle(width / 2 - 256, 22, 512, 14, 0x2ecc71).setOrigin(0, 0).setDepth(71);
-    this.timeText = this.add.text(width / 2 + 276, 22, '10.0', hud).setDepth(70).setShadow(2, 2, C.night, 0, true, true);
+    this.timeText = this.add.text(width / 2 + 276, 22, (this.duration / 1000).toFixed(1), hud).setDepth(70).setShadow(2, 2, C.night, 0, true, true);
     this.countText = this.add.text(width / 2, 56, '0', { fontFamily: TITLE_FONT, fontSize: '48px', color: '#ffffff' })
       .setOrigin(0.5, 0).setDepth(70).setShadow(4, 4, C.night, 0, true, true);
     this.comboText = this.add.text(width / 2, 114, '', { ...hud, color: '#f2c14e' }).setOrigin(0.5, 0).setDepth(70).setShadow(2, 2, C.night, 0, true, true);
@@ -127,7 +134,7 @@ export class SixSevenScene extends Phaser.Scene {
       this.tweens.add({ targets: t, alpha: 0, delay: 420, duration: 200, onComplete: () => t.destroy() });
       if (go) {
         this.phase = 'play';
-        this.endsAt = this.time.now + DURATION;
+        this.endsAt = this.time.now + this.duration;
       }
     }));
   }
@@ -136,7 +143,7 @@ export class SixSevenScene extends Phaser.Scene {
     if (this.phase !== 'play') return;
     const left = Math.max(0, this.endsAt - this.time.now);
     this.timeText.setText((left / 1000).toFixed(1));
-    this.timeBar.setSize(512 * (left / DURATION), 14);
+    this.timeBar.setSize(512 * (left / this.duration), 14);
     this.timeBar.setFillStyle(left < 3000 ? 0xd23b3b : left < 6000 ? 0xf1c40f : 0x2ecc71);
     const sec = Math.ceil(left / 1000);
     if (sec <= 3 && sec !== this.lastSecond && left > 0) sfx.tick();
@@ -211,7 +218,7 @@ export class SixSevenScene extends Phaser.Scene {
         this.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: bold ? 'bold' : 'normal', wordWrap: { width: pw - 190 } }).setDepth(92);
 
       txt(x0 + 24, y0 + 24, this.count >= MAGIC ? '67 REACHED!' : 'TIME UP!', 24).setFontFamily(TITLE_FONT).setFontStyle('normal');
-      txt(x0 + 24, y0 + 66, `Presses: ${this.count}   (${(this.count / (DURATION / 1000)).toFixed(1)}/s)`, 22);
+      txt(x0 + 24, y0 + 66, `Presses: ${this.count}   (${(this.count / (this.duration / 1000)).toFixed(1)}/s)`, 22);
       txt(x0 + 24, y0 + 98, `Best combo: ${this.bestCombo}   Doubles: ${this.misses}`, 18, '#dbe9f7', false);
       txt(x0 + 24, y0 + 126, isBest ? 'NEW BEST!' : `Best: ${best}`, 20, isBest ? '#f2c14e' : '#dbe9f7');
       txt(x0 + 24, y0 + 156, `Rank: ${rank.title}`, 22, '#9be37a');

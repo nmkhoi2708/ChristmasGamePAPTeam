@@ -6,6 +6,7 @@ import { sfx } from '../audio/sfx';
 import { makeCanvasTexture } from '../gfx/pixels';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
 import { openPackIfEarned } from './PackOpenScene';
+import { levelTag, playLevel } from '../game/levels';
 
 const GAME_ID = 'feast-fall';
 const DURATION = 45_000;
@@ -44,6 +45,8 @@ function difficulty(t: number): { gap: number; speed: number; bad: number } {
 
 /** Feast Fall: Christmas dinner is raining down outside the P Building canteen; slide the plate to catch it. */
 export class FeastFallScene extends Phaser.Scene {
+  /** Level 2 = the harder version (game/levels.ts). */
+  private lv2 = false;
   private phase: 'countdown' | 'play' | 'over' = 'countdown';
   private startedAt = 0;
   private nextSpawn = 0;
@@ -76,6 +79,8 @@ export class FeastFallScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.lv2 = playLevel(GAME_ID) === 2;
+    levelTag(this, GAME_ID);
     this.phase = 'countdown';
     this.score = 0;
     this.hearts = HEARTS;
@@ -180,6 +185,7 @@ export class FeastFallScene extends Phaser.Scene {
     if (left <= 0) return this.finish('time');
 
     const d = difficulty(elapsed);
+    if (this.lv2) { d.gap *= 0.8; d.speed *= 1.25; d.bad += 0.1; }
     if (this.time.now >= this.nextSpawn) {
       this.spawn(d.speed, d.bad);
       this.nextSpawn = this.time.now + d.gap * Phaser.Math.FloatBetween(0.7, 1.25);

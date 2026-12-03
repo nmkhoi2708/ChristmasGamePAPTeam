@@ -1,11 +1,11 @@
-import { POLAROIDS } from './polaroids';
+import { clearedLevel } from './levels';
 
 /**
  * "Zeref's Last Lap": the story layer over the campus (design doc: https://claude.ai/artifact/7jdG2Aejv9U7RE8A9ZudDb).
  *
  * You play as Zeref on his last Christmas Eve at VinUni. Every NPC asks him for one more tutor session (their
- * minigame). Reaching a game's MEDIUM rank (the same score that unlocks its polaroid) hands Zeref a token, and the
- * NPC asks him to drop it off with someone else. Without knowing it, Zeref is carrying the pieces of the team's
+ * minigame). Clearing LEVEL 1 of a game (game/levels.ts) hands Zeref a token, and the NPC asks him to drop it off
+ * with someone else. Clearing level 2 as well unlocks that person's polaroid. Without knowing it, Zeref is carrying the pieces of the team's
  * thank-you guidebook around campus. 12 deliveries in 4 crews of 3; finishing a crew unlocks an epic polaroid.
  * When every crew is done and Chi Anh has wrapped the guidebook, Long calls Zeref onto the Christmas stage.
  *
@@ -19,9 +19,9 @@ export type Crew = 'research' | 'pages' | 'stage' | 'messages';
 export interface TokenDef {
   id: string;
   name: string;
-  /** Who hands it to Zeref (after their game reaches the medium rank). */
+  /** Who hands it to Zeref (after level 1 of their game is cleared). */
   from: string;
-  /** The `best:<game>` key that earns it. */
+  /** The game whose level 1 earns it. */
   game: string;
   /** Who it has to be delivered to; null = kept for the finale (Chi Anh's guidebook). */
   to: string | null;
@@ -114,14 +114,8 @@ function best(game: string): number {
   }
 }
 
-/** The medium-rank score for a game: the `min` on its common polaroid. */
-export function mediumScore(game: string): number {
-  const p = POLAROIDS.find((c) => c.unlock.type === 'best' && c.unlock.game === game);
-  return p && p.unlock.type === 'best' ? p.unlock.min ?? 1 : 1;
-}
-
 export const tokenDef = (id: string) => TOKENS.find((t) => t.id === id)!;
-export const isEarned = (t: TokenDef) => best(t.game) >= mediumScore(t.game);
+export const isEarned = (t: TokenDef) => clearedLevel(t.game) >= 1;
 /** Tokens Zeref is carrying: earned and not delivered yet (the guidebook stays until the finale). */
 export const bag = (s: ZerefState) => TOKENS.filter((t) => isEarned(t) && !s.delivered.includes(t.id));
 /** What Zeref is carrying for this NPC, if anything. */

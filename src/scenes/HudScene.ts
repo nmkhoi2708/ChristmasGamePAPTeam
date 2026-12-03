@@ -35,6 +35,7 @@ import {
   CREWS, DELIVERIES, NPC_NAMES, QUIZ_NEEDS_RARES, type TokenDef, allCrewsDone, bag, crewDone, crewTokens, deliveredCount, tokenFor,
 } from '../game/zerefLore';
 import { loadBoard } from '../game/polaroids';
+import { CLEAR_SCORE, LEVEL2_TWIST, clearedLevel, setPlayLevel } from '../game/levels';
 
 /** What every NPC's story file provides (Kiet's has more: his hunt lines are handled in hubTalk()). */
 interface Story {
@@ -99,6 +100,10 @@ export class HudScene extends Phaser.Scene {
     yesText: Phaser.GameObjects.Text;
     noBtn: Phaser.GameObjects.GameObject[];
     noText: Phaser.GameObjects.Text;
+    /** The minigame these choices start, and which level "yes" plays (the third button, key 1, plays level 1). */
+    game?: string;
+    level?: 1 | 2;
+    altBtn?: Phaser.GameObjects.GameObject[];
   } | null = null;
   private questLog: Phaser.GameObjects.Container | null = null;
   private tracker!: Phaser.GameObjects.Container;
@@ -170,6 +175,7 @@ export class HudScene extends Phaser.Scene {
     const kb = this.input.keyboard!;
     for (const k of ['E', 'SPACE', 'ENTER']) kb.on(`keydown-${k}`, () => this.advanceTalk());
     kb.on('keydown-ESC', () => { if (this.questLog) this.toggleQuestLog(); else this.closeTalk(); });
+    kb.on('keydown-ONE', () => this.pickLevelOne());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.hub.events.off('talk', this.onTalk, this);
       this.hub.events.off('hunt', this.onHunt, this);
@@ -281,16 +287,29 @@ export class HudScene extends Phaser.Scene {
     let lines = [...story.intro];
     let choiceLabels = story.choices;
     let onYes: (() => void) | undefined;
+    let levels: { game: string; level: 1 | 2; alt: boolean } | undefined;
     if (evt.npc === 'kiet') {
       ({ lines, choices: choiceLabels, onYes } = this.kietTalk());
     } else {
       const best = loadBest(npc.game);
       if (best > 0 && story.introWithBest) lines.push(story.introWithBest.replace('{best}', String(best)));
+      // two levels per game (game/levels.ts): level 1 earns their item, both levels earn their polaroid
+      const cleared = clearedLevel(npc.game);
+      if (cleared === 0) {
+        choiceLabels = { yes: `${story.choices.yes} (Lv 1)`, no: story.choices.no };
+        levels = { game: npc.game, level: 1, alt: false };
+      } else {
+        lines.push(cleared >= 2
+          ? `(Both levels cleared. Level 2: ${LEVEL2_TWIST[npc.game]}.)`
+          : `(Level 2 is open: ${LEVEL2_TWIST[npc.game]}. Clear it for ${story.name}'s polaroid.)`);
+        choiceLabels = { yes: 'Level 2', no: story.choices.no };
+        levels = { game: npc.game, level: 2, alt: true };
+      }
     }
     // Act 1 and Act 3: Chau's cover story at the gate, Khoi's to-do list at P (once, before their usual lines)
     if (evt.npc === 'chau' && !lore.metChau) { lines = [...ZEREF_STORY.chauCover, ...lines]; this.hub.markMet('chau'); }
     if (evt.npc === 'khoi' && !lore.metKhoi) { lines = [...ZEREF_STORY.khoiList, ...lines]; this.hub.markMet('khoi'); }
-    this.openDialogue({ ...base, lines, choices: choiceLabels, onYes });
+    this.openDialogue({ ...base, lines, choices: choiceLabels, onYes, levels });
   }
 
   /** Zeref handed something over: the box turns into that person's lore talk, then any crew epic. */
@@ -315,7 +334,7 @@ export class HudScene extends Phaser.Scene {
 
   private openDialogue(o: {
     name: string; portrait: string; lines: string[]; choices: { yes: string; no: string }; scene: string; npc: string;
-    onYes?: () => void | 'keep' | 'handled'; quiet?: boolean;
+    onYes?: () => void | 'keep' | 'handled'; quiet?: boolean; levels?: { game: string; level: 1 | 2; alt: boolean };
   }): void {
     this.prompt.setVisible(false);
     const { width, height } = this.scale;
@@ -338,9 +357,12 @@ export class HudScene extends Phaser.Scene {
     const yes = btn(`[E] ${o.choices.yes}`, 0, () => this.finishTalk(true));
     const no = btn(`[Esc] ${o.choices.no}`, 186, () => this.closeTalk());
     no[0].setFillStyle(0x9e2a2a);
-    const choices = this.add.container(152, bh - 48, [...yes, ...no]);
+    const alt = btn('[1] Level 1', 372, () => this.finishTalk(true, 1));
+    alt[0].setFillStyle(0x2a5d9e);
+    const choices = this.add.container(152, bh - 48, [...yes, ...no, ...alt]);
     choices.setVisible(false);
     for (const g of no) g.setVisible(!!o.choices.no);
+    for (const g of alt) g.setVisible(!!o.levels?.alt);
 
     bg.setInteractive().on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => { e.stopPropagation(); this.advanceTalk(true); });
     const box = this.add.container(x0, y0, [bg, frame, face, name, text, more, choices]).setDepth(50);
@@ -348,6 +370,7 @@ export class HudScene extends Phaser.Scene {
     this.talk = {
       box, text, choices, lines: o.lines, i: 0, shown: 0, scene: o.scene, npc: o.npc, openedAt: this.time.now, onYes: o.onYes, quiet: o.quiet,
       face, name, yesText: yes[1], noBtn: [...no], noText: no[1],
+      game: o.levels?.game, level: o.levels?.level, altBtn: [...alt],
     };
   }
 
@@ -366,6 +389,8 @@ export class HudScene extends Phaser.Scene {
     t.yesText.setText(`[E] ${choices.yes}`);
     t.noText.setText(`[Esc] ${choices.no}`);
     for (const g of t.noBtn) (g as Phaser.GameObjects.Rectangle).setVisible(!!choices.no);
+    for (const g of t.altBtn ?? []) (g as Phaser.GameObjects.Rectangle).setVisible(false);
+    t.game = undefined;
     t.choices.setVisible(false);
   }
 
@@ -395,6 +420,9 @@ export class HudScene extends Phaser.Scene {
       const done = crewTokens(c.id).filter((t) => lore.delivered.includes(t.id)).length;
       out.push(`      ${crewDone(lore, c.id) ? '*' : '-'} ${c.name} ${done}/3`);
     }
+    const games = Object.keys(CLEAR_SCORE);
+    const lv1 = games.filter((g) => clearedLevel(g) >= 1).length, lv2 = games.filter((g) => clearedLevel(g) >= 2).length;
+    out.push('', `Games: level 1 cleared ${lv1}/${games.length} (items) · level 2 cleared ${lv2}/${games.length} (polaroids)`);
     const carrying = bag(lore);
     if (carrying.length) {
       out.push('', 'Carrying:');
@@ -426,6 +454,9 @@ export class HudScene extends Phaser.Scene {
     if (h.status === 'done') {
       const lines = [...S.done];
       if (h.completed > 1) lines.splice(1, 0, S.doneWithCount.replace('{count}', String(h.completed)));
+      lines.push(h.completed >= 2
+        ? `(Both levels cleared.)`
+        : `(Level 2 is open: ${LEVEL2_TWIST['kiet-hunt']}. Clear it for Kiet's polaroid.)`);
       return { lines, choices: S.doneChoices, onYes: () => this.hub.startHunt() };
     }
     if (allFound(h)) return { lines: [...S.allFound], choices: S.allFoundChoices, onYes: () => this.hub.completeHunt() };
@@ -522,6 +553,14 @@ export class HudScene extends Phaser.Scene {
     t.choices.setVisible(false);
   }
 
+  /** Key 1 on a game offer that has level 2 open: replay level 1 instead. */
+  private pickLevelOne(): void {
+    const t = this.talk;
+    if (!t || !t.game || !t.choices.visible || !(t.altBtn?.[0] as Phaser.GameObjects.Rectangle | undefined)?.visible) return;
+    if (this.time.now - t.openedAt < 200) return;
+    this.finishTalk(true, 1);
+  }
+
   private closeTalk(): void {
     if (!this.talk) return;
     if (this.talk.escIsYes) { this.finishTalk(true); return; }
@@ -532,9 +571,10 @@ export class HudScene extends Phaser.Scene {
     this.onToast(`${story.name}: "${story.declined}"`);
   }
 
-  private finishTalk(play: boolean): void {
+  private finishTalk(play: boolean, level?: 1 | 2): void {
     const t = this.talk;
     if (!t) return;
+    if (play && t.game) setPlayLevel(t.game, level ?? t.level ?? 1);
     if (play && t.onYes) {
       const r = t.onYes();
       if (r === 'keep') return;

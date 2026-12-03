@@ -7,6 +7,7 @@ import { makeCanvasTexture, outlineCanvas } from '../gfx/pixels';
 import { FONT, SCENES, TITLE_FONT, loadBest, saveBest } from './keys';
 import { openPackIfEarned } from './PackOpenScene';
 import { type Pt, type Sym, recognise } from '../game/gesture';
+import { levelTag, playLevel } from '../game/levels';
 
 const GAME_ID = 'doodle-noel';
 const DURATION = 60_000;
@@ -41,6 +42,8 @@ const WAVES = [12_000, 25_000, 40_000];
 
 /** Doodle Noel: snowmen walk in from both sides with signs over their heads. Draw a sign anywhere to pop it. */
 export class DoodleNoelScene extends Phaser.Scene {
+  /** Level 2 = the harder version (game/levels.ts). */
+  private lv2 = false;
   private phase: 'countdown' | 'play' | 'over' = 'countdown';
   private startedAt = 0;
   private nextSpawn = 0;
@@ -68,6 +71,8 @@ export class DoodleNoelScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.lv2 = playLevel(GAME_ID) === 2;
+    levelTag(this, GAME_ID);
     this.phase = 'countdown';
     this.hearts = HEARTS;
     this.score = 0;
@@ -163,6 +168,7 @@ export class DoodleNoelScene extends Phaser.Scene {
 
     if (this.time.now >= this.nextSpawn) {
       const d = difficulty(elapsed);
+      if (this.lv2) { d.gap *= 0.8; d.speed *= 1.25; d.maxSigns = Math.min(3, d.maxSigns + 1); d.pool = ['h', 'v', 'u', 'n', 'star']; }
       this.spawn(d);
       this.nextSpawn = this.time.now + d.gap * Phaser.Math.FloatBetween(0.8, 1.2);
     }
