@@ -92,6 +92,8 @@ export const sfx = {
   unlock: () => void ac(),
   tick: () => bell(2093, 0, 0.04, 0.08),
   talk: () => bell(N.G5 + Math.random() * 60, 0, 0.05, 0.12),
+  /** A heavy door: latch click, then the thud. */
+  door: () => { noise(0, 0.04, 0.25, 'highpass', 2500); noise(0.07, 0.2, 0.4, 'lowpass', 350); tone(130, 0.07, 0.16, 0.18, 'triangle', 70); },
   repStart: () => { sleigh(0, 0.1); },
   clank: () => {
     noise(0, 0.25, 0.5, 'lowpass', 500);

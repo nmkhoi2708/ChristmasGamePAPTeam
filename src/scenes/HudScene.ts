@@ -80,6 +80,8 @@ export class HudScene extends Phaser.Scene {
   private prompt!: Phaser.GameObjects.Container;
   private promptBg!: Phaser.GameObjects.Rectangle;
   private promptText!: Phaser.GameObjects.Text;
+  /** "Pass through the building" button, shown at doors above the normal prompt. */
+  private passBtn!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
   private mapLayer!: Phaser.GameObjects.Container;
   private dot!: Phaser.GameObjects.Rectangle;
@@ -172,6 +174,17 @@ export class HudScene extends Phaser.Scene {
       this.hub.tryEnter();
     });
 
+    this.passBtn = this.add
+      .text(width / 2, height - 104, '', { fontFamily: FONT, fontSize: '18px', color: '#0b1626', backgroundColor: '#f2c14e', padding: { x: 16, y: 7 } })
+      .setOrigin(0.5)
+      .setVisible(false)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+        e.stopPropagation();
+        sfx.unlock();
+        this.hub.passThrough();
+      });
+
     this.toast = this.add
       .text(width / 2, height - 100, '', { fontFamily: FONT, fontSize: '16px', color: '#f2c14e', align: 'center' })
       .setOrigin(0.5)
@@ -211,6 +224,10 @@ export class HudScene extends Phaser.Scene {
 
   update(_t: number, dt: number): void {
     this.typeTalk(dt);
+    const way = this.hub.passageTitle();
+    if (way) this.passBtn.setText(`[F] Pass through the ${way}`);
+    this.passBtn.setVisible(way !== null);
+    this.toast.y = this.scale.height - (way ? 142 : 100); // keep messages clear of the button
     const p = this.hub.player;
     if (!p || !this.mapLayer.visible) return;
     this.dot.setPosition(this.mapOrigin.x + (p.x / 16) * MAP_SCALE, this.mapOrigin.y + (p.y / 16) * MAP_SCALE);

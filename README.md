@@ -13,7 +13,7 @@ npm run build     # type-check + production build into dist/
 npm run preview   # serve the production build
 ```
 
-Controls: arrow keys / WASD (or hold a tap/click) to walk, `Shift` to run, `M` to toggle the minimap, `E` / Space / Enter at a door to go in or to talk to an NPC, `Esc` to leave a minigame.
+Controls: arrow keys / WASD (or hold a tap/click) to walk, `Shift` to run, `M` to toggle the minimap, `E` / Space / Enter at a door to go in or to talk to an NPC, `F` at a building's door (the red doormat) to walk through to the other side, `Esc` to leave a minigame.
 
 ## What's in it
 

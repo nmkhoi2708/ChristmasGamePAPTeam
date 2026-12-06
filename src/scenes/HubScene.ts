@@ -71,6 +71,8 @@ const NEAR_BUILDING = 14;
 const STEP = 7; // px walked between footprints
 const MAX_PRINTS = 600;
 const PRINT_LIFE = 20000; // ms a footprint stays before fading
+const PASS_FADE = 250; // ms to fade out at one door and back in at the other
+const PASS_WALK = 600; // ms spent "inside" the building in between
 
 interface Portal {
   zone: Phaser.GameObjects.Zone;
@@ -86,6 +88,13 @@ interface Portal {
   priority: number;
   /** For building zones: the footprint, to pick the closest building. */
   footprint?: Phaser.Geom.Rectangle;
+}
+
+/** One end of a way through a building: stand at (x, y), come out at `to`. Every way has two ends. */
+interface Passage {
+  zone: Phaser.Geom.Rectangle;
+  to: { x: number; y: number };
+  title: string;
 }
 
 export type PromptEvent = { kind: 'game' | 'info' | 'npc' | 'board' | 'secret' | 'quiz' | 'party' | 'dinner'; title: string; info: string; ready: boolean } | null;
@@ -111,6 +120,8 @@ export class HubScene extends Phaser.Scene {
   private portals: Portal[] = [];
   private activePortal: Portal | null = null;
   private entering = false;
+  private passages: Passage[] = [];
+  private activePassage: Passage | null = null;
   private buildings: { img: Phaser.GameObjects.Image; bottom: number }[] = [];
   /** Walk-under trees by their trunk tile (ty * mapWidth + tx). */
   private trees = new Map<number, Phaser.GameObjects.Image>();
@@ -439,6 +450,8 @@ export class HubScene extends Phaser.Scene {
       });
     }
 
+    this.addPassages(objects);
+
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     const spawn = objects.find((o) => o.type === 'spawn')!;
     this.spawnTile = { x: Math.floor(spawn.x! / 16), y: Math.floor((spawn.y! - 1) / 16) };
@@ -471,6 +484,7 @@ export class HubScene extends Phaser.Scene {
     kb.on('keydown-E', this.tryEnter, this);
     kb.on('keydown-SPACE', this.tryEnter, this);
     kb.on('keydown-ENTER', this.tryEnter, this);
+    kb.on('keydown-F', this.passThrough, this);
 
     this.addTourZones(objects);
     const libA = objects.find((o) => o.type === 'building' && String(prop(o, 'key')) === 'A');
@@ -643,6 +657,7 @@ export class HubScene extends Phaser.Scene {
       const r = p.footprint ?? p.zone.getBounds();
       return Math.hypot(Math.max(r.x - fx, 0, fx - r.right), Math.max(r.y - fy, 0, fy - r.bottom));
     };
+    this.activePassage = this.passages.find((w) => Phaser.Geom.Intersects.RectangleToRectangle(feet, w.zone)) ?? null;
     let hit: Portal | null = null;
     for (const p of this.portals) {
       if (!Phaser.Geom.Intersects.RectangleToRectangle(feet, p.zone.getBounds())) continue;
@@ -653,6 +668,79 @@ export class HubScene extends Phaser.Scene {
       const evt: PromptEvent = hit ? { kind: hit.kind, title: hit.title, info: hit.info, ready: hit.ready } : null;
       this.events.emit('prompt', evt);
     }
+  }
+
+  // ---- Walking through buildings ------------------------------------------------------
+
+  /**
+   * Every building with a door can be crossed: go straight in from the door and come out of the opposite wall.
+   * Buildings that touch (I, A and G) are crossed in one go. A doormat marks both ends, and it works both ways.
+   */
+  private addPassages(objects: TiledObj[]): void {
+    this.passages = [];
+    this.activePassage = null;
+    if (!this.textures.exists('doormat')) {
+      makeCanvasTexture(this, 'doormat', 16, 10, (c) => {
+        c.fillStyle = '#7a1f2b'; c.fillRect(0, 0, 16, 10);
+        c.fillStyle = '#c8323c'; c.fillRect(1, 1, 14, 8);
+        c.fillStyle = '#f2c14e'; c.fillRect(3, 3, 10, 1); c.fillRect(3, 6, 10, 1);
+      });
+    }
+    const blds = objects.filter((o) => o.type === 'building').map((o) => ({
+      name: o.name, title: String(prop(o, 'title') ?? ''), x: o.x! / 16, y: o.y! / 16, w: o.width! / 16, h: o.height! / 16,
+    }));
+    const at = (x: number, y: number) => blds.find((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+    for (const b of blds) {
+      const door = objects.find((o) => o.type === 'info' && o.name === b.name);
+      if (!door) continue;
+      // the door's zone is 2 x 1.25 tiles around the tile in front of the door (see gen-campus-map.mjs)
+      const dx = Math.floor(door.x! / 16 + 0.5), dy = Math.floor(door.y! / 16 + 0.25);
+      const [sx, sy] = dy >= b.y + b.h ? [0, -1] : dy < b.y ? [0, 1] : dx < b.x ? [1, 0] : [-1, 0];
+      const titles: string[] = [];
+      let x = dx + sx, y = dy + sy;
+      for (let inside = at(x, y); inside; inside = at(x, y)) {
+        if (inside.title && !titles.includes(inside.title)) titles.push(inside.title);
+        x += sx; y += sy;
+      }
+      if (!titles.length || !this.ground.getTileAt(x, y) || this.blockedLayer.getTileAt(x, y)) continue;
+      const short = titles.map((t) => t.replace(/ Buildings?$/, ''));
+      const title = titles.length === 1 ? titles[0] : `${short.slice(0, -1).join(', ')} & ${short[short.length - 1]} Buildings`;
+      const front = { x: dx * 16 + 8, y: dy * 16 + 12 }, back = { x: x * 16 + 8, y: y * 16 + 12 };
+      for (const [from, to] of [[front, back], [back, front]]) {
+        this.add.image(from.x, from.y - 3, 'doormat').setDepth(0.4);
+        this.passages.push({ zone: new Phaser.Geom.Rectangle(from.x - 14, from.y - 14, 28, 24), to, title });
+      }
+    }
+  }
+
+  /** The building you could walk through from where you stand, for the HUD's button. */
+  passageTitle(): string | null {
+    return this.entering || this.talking ? null : this.activePassage?.title ?? null;
+  }
+
+  /** F, or the HUD's button: fade out at this door, a moment inside, and out on the other side. */
+  passThrough(): void {
+    const way = this.activePassage;
+    if (!way || this.entering || this.talking) return;
+    this.entering = true;
+    this.player.halt();
+    this.events.emit('prompt', null);
+    this.events.emit('toast', `Walking through the ${way.title}...`);
+    sfx.door();
+    const cam = this.cameras.main;
+    cam.fadeOut(PASS_FADE, 11, 22, 38);
+    this.time.delayedCall(PASS_FADE + PASS_WALK, () => {
+      this.player.halt();
+      (this.player.body as Phaser.Physics.Arcade.Body).reset(way.to.x, way.to.y);
+      this.player.setDepth(way.to.y);
+      this.playerShadow.setPosition(way.to.x, way.to.y - 1);
+      this.lastPrint.set(way.to.x, way.to.y);
+      cam.centerOn(way.to.x, way.to.y);
+      cam.fadeIn(PASS_FADE, 11, 22, 38);
+      sfx.door();
+      this.activePortal = null; // show the prompt for this side
+      this.entering = false;
+    });
   }
 
   // ---- Zeref's story (game/zerefLore.ts) ----------------------------------------------

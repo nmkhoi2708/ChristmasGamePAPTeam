@@ -44,6 +44,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.moveTarget = new Phaser.Math.Vector2(wp.x, wp.y);
   }
 
+  /** Stands still and forgets where a held tap was leading. */
+  halt(): void {
+    this.moveTarget = null;
+    this.setVelocity(0, 0);
+    this.anims.stop();
+  }
+
   update(): void {
     const k = this.keys;
     let vx = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0);
