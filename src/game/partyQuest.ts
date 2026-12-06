@@ -8,8 +8,8 @@ import { NPC_NAMES, type ZerefState } from './zerefLore';
  *   1. Unlocks once Zeref has talked to all 13 people at least once (lore.talkedTo).
  *   2. Khoi (P Building) helps plan it: an extra "Plan a party" choice in his talk.
  *   3. Invite everyone: an extra "Invite to the party" choice in each person's talk (their usual talk stays).
- *   4. Everyone said yes: the Auditorium steps (B) start the last class, then the party at the giant tree
- *      (scenes/LastClassScene.ts), which unlocks the card.
+ *   4. Everyone said yes: the A Building door starts the last class and the party, in a white VinUni
+ *      classroom (scenes/LastClassScene.ts), which unlocks the card.
  */
 
 export const PARTY_PEOPLE = Object.keys(NPC_NAMES);
@@ -40,6 +40,6 @@ export function partyLog(s: ZerefState): string[] {
     const left = PARTY_PEOPLE.filter((p) => !s.invited.includes(p)).map((p) => NPC_NAMES[p]);
     out.push(`      Still to invite: ${left.join(', ')}`);
   }
-  out.push(`${tick(s.partyDone)} Host the last class on the Auditorium steps (B), then the party at the tree`);
+  out.push(`${tick(s.partyDone)} Host the last class and the party at the A Building`);
   return out;
 }

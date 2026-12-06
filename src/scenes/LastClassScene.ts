@@ -23,8 +23,8 @@ const S = 2.5; // chibi scale
 const EVERYONE = [JIMMY_KEY, HUY_KEY, CHINH_KEY, DUY_KEY, CHIANH_KEY, DUYD_KEY, NAM_KEY, LONG_KEY, KIET_KEY, BACH_KEY, CHAU_KEY, QUAN_KEY, KHOI_KEY];
 
 /**
- * Side quest "Last Class & Christmas Party" (legendary 1, game/partyQuest.ts): Zeref's last class in the
- * Auditorium, then everyone at the giant tree for the party. Ends with the Legendary 1 pack. E / click advances.
+ * Side quest "Last Class & Christmas Party" (legendary 1, game/partyQuest.ts): Zeref's last class in a white
+ * VinUni classroom in the A Building, then the party right there. Ends with the Legendary 1 pack. E / click advances.
  */
 export class LastClassScene extends Phaser.Scene {
   private steps: (() => void)[] = [];
@@ -45,7 +45,7 @@ export class LastClassScene extends Phaser.Scene {
     this.crowd = [];
     this.steps = [
       () => this.say('Zeref', ZEREF_PORTRAIT, PARTY_STORY.lesson),
-      () => this.toParty(),
+      () => this.partyHere(),
       () => this.say('Khoi', KHOI_PORTRAIT, PARTY_STORY.partyKhoi),
       () => this.say('Chi Anh', CHIANH_PORTRAIT, PARTY_STORY.partyChianh),
       () => this.say('Zeref', ZEREF_PORTRAIT, PARTY_STORY.partyZeref),
@@ -81,79 +81,63 @@ export class LastClassScene extends Phaser.Scene {
     this.tweens.add({ targets: t, alpha: 1, duration: 700, hold: 1500, yoyo: true, onComplete: () => t.destroy() });
   }
 
-  /** Part 1: the Auditorium. Zeref at the board, everyone in three rows of seats. */
+  /** A standard white VinUni classroom: white walls, navy stripe, whiteboard, ceiling lights, rows of desks. */
   private classroom(): void {
     const { width: W, height: H } = this.scale;
     const g = this.add.graphics();
-    g.fillStyle(0x2a1a2e).fillRect(0, 0, W, H); // walls
-    g.fillStyle(0x4a2b3a).fillRect(0, 300, W, H - 300); // floor
-    // the board
-    g.fillStyle(0x6b4a2b).fillRect(W / 2 - 230, 150, 460, 150);
-    g.fillStyle(0x1f4a3a).fillRect(W / 2 - 220, 158, 440, 134);
-    const board = this.add.text(W / 2, 225, PARTY_STORY.board, { fontFamily: TITLE_FONT, fontSize: '16px', color: '#eef4fb', align: 'center', lineSpacing: 10 }).setOrigin(0.5);
-    // spotlights
-    g.fillStyle(0xfff3c4, 0.07).fillTriangle(W / 2 - 40, 0, W / 2 - 260, 360, W / 2 + 180, 360);
-    // garland over the board
-    for (let i = 0; i < 12; i++) {
-      const x = W / 2 - 220 + i * 40;
-      this.add.circle(x, 150, 5, [0xe23b3b, 0xf2c14e, 0x7fd18b][i % 3]);
+    g.fillStyle(0xf3f5f8).fillRect(0, 0, W, H); // white walls
+    g.fillStyle(0xdfe4ea).fillRect(0, 0, W, 34); // ceiling
+    for (let x = 60; x < W; x += 180) g.fillStyle(0xffffff).fillRect(x, 10, 120, 10).lineStyle(2, 0xc9d1db).strokeRect(x, 10, 120, 10); // lights
+    g.fillStyle(0x1d3a7a).fillRect(0, 300, W, 10); // navy stripe
+    g.fillStyle(0xc8102e).fillRect(0, 310, W, 4); // red line under it
+    g.fillStyle(0xd9dde3).fillRect(0, 314, W, H - 314); // light grey floor
+    g.lineStyle(1, 0xc5cad2);
+    for (let x = 0; x < W; x += 64) g.lineBetween(x, 314, x, H);
+    // windows on the left, the door on the right
+    for (const wy of [70, 170]) {
+      g.fillStyle(0xbcd9f0).fillRect(30, wy, 110, 80).lineStyle(4, 0xffffff).strokeRect(30, wy, 110, 80).lineBetween(85, wy, 85, wy + 80);
     }
-    const zeref = this.add.sprite(W / 2 + 170, 330, PLAYER_KEY, 0).setOrigin(0.5, 1).setScale(S);
+    g.fillStyle(0xb7c1cc).fillRect(W - 120, 120, 80, 180).fillStyle(0x6b7785).fillCircle(W - 56, 215, 4);
+    // the whiteboard
+    g.fillStyle(0xaeb6c0).fillRect(W / 2 - 240, 70, 480, 190);
+    g.fillStyle(0xffffff).fillRect(W / 2 - 232, 78, 464, 174);
+    g.fillStyle(0x9aa3ae).fillRect(W / 2 - 240, 258, 480, 8); // marker tray
+    g.fillStyle(0x1d3a7a).fillRect(W / 2 - 120, 254, 24, 6).fillStyle(0xc8102e).fillRect(W / 2 - 90, 254, 24, 6);
+    const board = this.add.text(W / 2, 165, PARTY_STORY.board, { fontFamily: TITLE_FONT, fontSize: '16px', color: '#1d3a7a', align: 'center', lineSpacing: 10 }).setOrigin(0.5);
+    const logo = this.add.text(W - 150, 60, 'VinUni', { fontFamily: TITLE_FONT, fontSize: '16px', color: '#1d3a7a' }).setOrigin(0.5);
+    const zeref = this.add.sprite(W / 2 + 190, 330, PLAYER_KEY, 0).setOrigin(0.5, 1).setScale(S);
     this.tweens.add({ targets: zeref, scaleY: S * 1.03, yoyo: true, repeat: -1, duration: 500 });
-    // seats: three rows, backs towards us, everyone's head over them
-    const parts: Phaser.GameObjects.GameObject[] = [g, board, zeref];
+    // three rows of white desks, everyone sitting behind one
+    const parts: Phaser.GameObjects.GameObject[] = [g, board, logo, zeref];
     EVERYONE.forEach((k, i) => {
       const row = i < 5 ? 0 : i < 9 ? 1 : 2;
       const inRow = row === 0 ? 5 : 4;
       const col = row === 0 ? i : row === 1 ? i - 5 : i - 9;
       const x = W / 2 + (col - (inRow - 1) / 2) * 150 + (row === 1 ? 20 : 0);
-      const y = 420 + row * 50;
+      const y = 400 + row * 56;
       const sp = this.add.sprite(x, y, k, 0).setOrigin(0.5, 1).setScale(S * (1 + row * 0.08));
-      const seat = this.add.rectangle(x, y - 14, 70, 34, 0x8a2b3a).setStrokeStyle(2, 0x3a1020);
-      parts.push(sp, seat);
+      const desk = this.add.rectangle(x, y - 12, 86, 26, 0xffffff).setStrokeStyle(2, 0x9aa3ae);
+      const legs = this.add.rectangle(x, y + 8, 70, 14, 0x9aa3ae);
+      parts.push(sp, legs, desk);
       this.crowd.push(sp);
     });
     this.layer = this.add.container(0, 0, parts);
     this.title(PARTY_STORY.classTitle);
   }
 
-  /** Part 2: fade to the giant tree, everyone around it, confetti and lights. */
-  private toParty(): void {
+  /** The party, right there in the classroom: confetti, a "party time" board, everyone jumping. */
+  private partyHere(): void {
+    const W = this.scale.width;
+    const board = this.layer.list.find((o) => o instanceof Phaser.GameObjects.Text && o.text === PARTY_STORY.board) as Phaser.GameObjects.Text | undefined;
+    board?.setText(PARTY_STORY.boardParty).setColor('#c8102e');
+    this.add.particles(W / 2, 40, 'snowflake', {
+      tint: [0xf2c14e, 0xff6a5c, 0x7fd18b, 0x5ab3e8, 0xb07af5], speed: { min: 120, max: 320 }, angle: { min: 20, max: 160 },
+      gravityY: 260, lifespan: 2600, scale: { min: 2, max: 3.5 }, quantity: 4, frequency: 40, duration: 2400,
+    }).setDepth(35);
+    this.crowd.forEach((sp, i) => this.tweens.add({ targets: sp, y: sp.y - 14, yoyo: true, repeat: 5, duration: 220, delay: i * 40, ease: 'Quad.easeOut' }));
+    sfx.fanfare();
     this.busy = true;
-    const cam = this.cameras.main;
-    cam.fadeOut(500, 11, 22, 38);
-    cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.layer.destroy();
-      this.crowd = [];
-      const { width: W, height: H } = this.scale;
-      this.add.rectangle(0, 0, W, H, 0x0b1626).setOrigin(0);
-      for (let i = 0; i < 40; i++) {
-        const st = this.add.rectangle(Phaser.Math.Between(0, W), Phaser.Math.Between(0, 220), 2, 2, 0xffffff, Phaser.Math.FloatBetween(0.3, 0.9));
-        this.tweens.add({ targets: st, alpha: 0.1, yoyo: true, repeat: -1, duration: Phaser.Math.Between(700, 1600) });
-      }
-      this.add.rectangle(0, 400, W, H - 400, 0xeef4fb).setOrigin(0);
-      this.add.image(W / 2, 430, 'xmas-tree').setOrigin(0.5, 1).setScale(2.4);
-      this.add.particles(W / 2, 200, 'snowflake', { tint: [0xf2c14e, 0xffffff], lifespan: 1200, speed: { min: 10, max: 40 }, scale: { start: 2, end: 0 }, frequency: 90 });
-      this.add.particles(0, -10, 'snowflake', { x: { min: 0, max: W }, lifespan: 9000, speedY: { min: 25, max: 60 }, speedX: { min: -15, max: 15 }, scale: { min: 1, max: 2.5 }, alpha: { min: 0.5, max: 0.95 }, frequency: 70 }).setDepth(40);
-      // everyone in a half-ring around the tree, Zeref in the middle front
-      const all = [...EVERYONE.slice(0, 7), PLAYER_KEY, ...EVERYONE.slice(7)];
-      all.forEach((k, i) => {
-        const a = Math.PI * (0.08 + (0.84 * i) / (all.length - 1));
-        const x = W / 2 - Math.cos(a) * 400;
-        const y = 440 + Math.sin(a) * 80;
-        const sp = this.add.sprite(x, y, k, 0).setOrigin(0.5, 1).setScale(S).setDepth(y);
-        this.crowd.push(sp);
-      });
-      this.add.particles(W / 2, 120, 'snowflake', {
-        tint: [0xf2c14e, 0xff6a5c, 0x7fd18b, 0x5ab3e8, 0xb07af5], speed: { min: 120, max: 320 }, angle: { min: 200, max: 340 },
-        gravityY: 260, lifespan: 2600, scale: { min: 2, max: 3.5 }, quantity: 4, frequency: 40, duration: 2200,
-      }).setDepth(35);
-      this.crowd.forEach((sp, i) => this.tweens.add({ targets: sp, y: sp.y - 14, yoyo: true, repeat: 5, duration: 220, delay: i * 40, ease: 'Quad.easeOut' }));
-      sfx.fanfare();
-      cam.fadeIn(500, 11, 22, 38);
-      this.title(PARTY_STORY.partyTitle);
-      this.time.delayedCall(2200, () => { this.busy = false; this.next(); });
-    });
+    this.time.delayedCall(1800, () => { this.busy = false; this.next(); });
   }
 
   /** A dialogue box at the top. */

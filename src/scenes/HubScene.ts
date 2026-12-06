@@ -124,6 +124,8 @@ export class HubScene extends Phaser.Scene {
   private boardBubble: Phaser.GameObjects.Text | null = null;
   /** Campus Tour check areas (epic 7), in world pixels; only the spots not visited yet. */
   private tourZones: { id: string; rect: Phaser.Geom.Rectangle }[] = [];
+  /** Where the party side quest starts: in front of the A Building (set from the map). */
+  private partyAt = { x: 600, y: 904 };
   /** Zeref's story progress (game/zerefLore.ts). */
   lore: ZerefState = loadZeref();
 
@@ -443,6 +445,8 @@ export class HubScene extends Phaser.Scene {
     kb.on('keydown-ENTER', this.tryEnter, this);
 
     this.addTourZones(objects);
+    const libA = objects.find((o) => o.type === 'building' && String(prop(o, 'key')) === 'A');
+    if (libA) this.partyAt = { x: libA.x! + libA.width! / 2, y: libA.y! + libA.height! + 8 };
     this.addPartyPortal();
 
     this.scene.launch(SCENES.hud, { hub: this });
@@ -804,10 +808,10 @@ export class HubScene extends Phaser.Scene {
     return PARTY_STORY.invited.replace('{name}', NPC_NAMES[npc]).replace('{n}', String(invitedCount(s))).replace('{total}', String(PARTY_PEOPLE.length));
   }
 
-  /** Once everyone said yes: the last class starts on the Auditorium steps (left of the quiz spot). */
+  /** Once everyone said yes: the last class (and party) starts at the A Building, in front of its middle. */
   private addPartyPortal(): void {
     if (!partyReady(this.lore) || this.portals.some((p) => p.kind === 'party')) return;
-    const at = this.snapToWalkable(QUIZ_AT[0] - 40, QUIZ_AT[1]);
+    const at = this.snapToWalkable(this.partyAt.x, this.partyAt.y);
     this.portals.push({ zone: this.add.zone(at.x, at.y, 30, 24), kind: 'party', title: PARTY_STORY.partyPrompt, info: '', ready: true, priority: -2 });
   }
 

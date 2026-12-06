@@ -13,7 +13,7 @@ export const PARTY_STORY = {
     '(You tell Khoi your idea: one last class for everyone you tutored, then a Christmas party. Your treat.)',
     'WAIT. a last class AND a party?? zeref you are so real for this 😭',
     "ok ok i'm in obviously. go invite everyone, i'll sort out the Auditorium :))))))",
-    "once everyone says yes, meet us on the Auditorium steps. don't be late, teacher 💔",
+    "once everyone says yes, meet us at the A Building. don't be late, teacher 💔",
   ],
   planDone: 'Khoi is in! Now invite everyone.',
 
@@ -52,14 +52,15 @@ export const PARTY_STORY = {
   } as Record<string, string[]>,
   inviteYes: 'See you there',
   invited: '{name} is coming! ({n}/{total})',
-  allInvited: 'Everyone said yes! Head to the Auditorium steps.',
+  allInvited: 'Everyone said yes! Head to the A Building.',
 
-  /** Prompt at the Auditorium steps once everyone said yes. */
+  /** Prompt at the A Building door once everyone said yes. */
   partyPrompt: 'Start the last class',
 
   /** LastClassScene. */
-  classTitle: 'THE AUDITORIUM · ZEREF\'S LAST CLASS',
+  classTitle: 'THE A BUILDING · ZEREF\'S LAST CLASS',
   board: 'LAST CLASS:\nHOW TO SURVIVE VINUNI',
+  boardParty: 'CLASS DISMISSED.\nMERRY CHRISTMAS!',
   // Zeref: emotional, hyped, short sentences, sometimes long explanations; "em có thương anh không", "em tệ"
   lesson: [
     'Okay, everyone sit down. Last class. For real this time.',
@@ -67,11 +68,10 @@ export const PARTY_STORY = {
     'Lesson two. Eat dinner. With people. I will still pay, do not worry about that.',
     'Lesson three. When a freshman looks lost, you help them. Like you all helped me tonight. Every single one of you.',
     "That's it. That's the whole class. No homework. ...Okay, one homework: stay in touch. Em tệ if you don't.",
-    'Class dismissed! Everyone to the tree. Party time!',
+    'Class dismissed! ...Kidding. Nobody leaves. Party time, right here!',
   ],
-  partyTitle: 'THE GIANT TREE · CHRISTMAS PARTY',
   // Khoi
-  partyKhoi: ['ok this is actually the best night ever 😭', 'someone tell Jimmy to stop doing pull-ups on the tree :))))))'],
+  partyKhoi: ['ok this is actually the best night ever 😭', 'someone tell Jimmy to stop doing pull-ups on the whiteboard :))))))'],
   // Chi Anh
   partyChianh: ['Merry Christmas! Merry Christmas!'],
   // Zeref
