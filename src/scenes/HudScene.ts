@@ -72,6 +72,11 @@ const NPCS: Record<string, { story: Story; portrait: string; game: string }> = {
 };
 import { sfx } from '../audio/sfx';
 
+const NPC_SPOTS: Record<string, string> = {
+  jimmy: 'outside K (sports complex)', huy: 'on the frozen lake', chinh: 'A Building (library) door', duy: 'stadium entrance',
+  chianh: 'T dorm door', duyd: 'D Building door', nam: 'I Building door', long: 'Christmas stage', kiet: 'riverside walk behind J',
+  bach: 'F Building door', chau: 'main gate', quan: 'S block (Q/R/S)', khoi: 'P Building', hieu: 'J Building door',
+};
 const MAP_SCALE = 1; // minimap pixels per tile
 
 /** Screen-space overlay for the campus: title, snowfall, prompts, toasts and the minimap. Not zoomed. */
@@ -85,6 +90,8 @@ export class HudScene extends Phaser.Scene {
   private toast!: Phaser.GameObjects.Text;
   private mapLayer!: Phaser.GameObjects.Container;
   private dot!: Phaser.GameObjects.Rectangle;
+  private targets: Phaser.GameObjects.Arc[] = [];
+  private targetKey = '';
   private mapOrigin = { x: 0, y: 0 };
   private talk: {
     box: Phaser.GameObjects.Container;
@@ -231,6 +238,27 @@ export class HudScene extends Phaser.Scene {
     const p = this.hub.player;
     if (!p || !this.mapLayer.visible) return;
     this.dot.setPosition(this.mapOrigin.x + (p.x / 16) * MAP_SCALE, this.mapOrigin.y + (p.y / 16) * MAP_SCALE);
+    this.refreshTargets();
+  }
+
+  /** Gold pulsing rings on the minimap at everyone Zeref is carrying something for. */
+  private refreshTargets(): void {
+    const to = bag(this.hub.lore).map((t) => t.to).filter((n): n is string => !!n);
+    const key = to.join(',');
+    if (key === this.targetKey) return;
+    this.targetKey = key;
+    this.targets.forEach((t) => t.destroy());
+    const portals = (this.hub as unknown as { portals: { kind: string; npc?: string; zone: Phaser.GameObjects.Zone }[] }).portals;
+    this.targets = to.flatMap((npc) => {
+      const pz = portals.find((q) => q.kind === 'npc' && q.npc === npc);
+      if (!pz) return [];
+      const x = this.mapOrigin.x + (pz.zone.x / 16) * MAP_SCALE, y = this.mapOrigin.y + (pz.zone.y / 16) * MAP_SCALE;
+      const ring = this.add.circle(x, y, 4, 0xf2c14e).setStrokeStyle(1.5, 0x0b1626);
+      this.tweens.add({ targets: ring, scale: 1.8, alpha: 0.35, yoyo: true, repeat: -1, duration: 500 });
+      this.mapLayer.add(ring);
+      this.mapLayer.bringToTop(this.dot);
+      return [ring];
+    });
   }
 
   private buildMinimap(): void {
@@ -604,7 +632,7 @@ export class HudScene extends Phaser.Scene {
     const carrying = bag(lore);
     if (carrying.length) {
       out.push('', 'Carrying:');
-      for (const t of carrying) out.push(`      ${t.name}${t.to ? `  ->  ${NPC_NAMES[t.to]}` : '  (Chi Anh keeps it for the show)'}`);
+      for (const t of carrying) out.push(`      ${t.name}${t.to ? `  ->  ${NPC_NAMES[t.to]}, ${NPC_SPOTS[t.to] ?? ''}  (gold dot on map)` : '  (Chi Anh keeps it for the show)'}`);
     } else if (deliveredCount(lore) < DELIVERIES) {
       out.push('', 'Help people out (play their games) and they will give you things to pass on.');
     }
