@@ -37,6 +37,8 @@ import {
 } from '../game/zerefLore';
 import { loadBoard } from '../game/polaroids';
 import { epicQuests } from '../game/epicQuests';
+import { partyLog, partyOffer, partyUnlocked } from '../game/partyQuest';
+import { PARTY_STORY } from '../story/party';
 import { CLEAR_SCORE, LEVEL2_TWIST, clearedLevel, setPlayLevel } from '../game/levels';
 
 /** What every NPC's story file provides (Kiet's has more: his hunt lines are handled in hubTalk()). */
@@ -108,10 +110,13 @@ export class HudScene extends Phaser.Scene {
     altBtn?: Phaser.GameObjects.GameObject[];
     /** What the third button (key 1) does when it isn't "play level 1". */
     onAlt?: () => void;
+    /** Side-quest button above the box (key 2): plan / invite to the party. */
+    extraBtn?: Phaser.GameObjects.Container;
+    onExtra?: () => void;
   } | null = null;
   private questLog: Phaser.GameObjects.Container | null = null;
   /** Which page of the quest log is showing: the story, or the 7 epic polaroid quests (never shown on the main screen). */
-  private questTab: 'story' | 'epic' = 'story';
+  private questTab: 'story' | 'epic' | 'side' = 'story';
   private tracker!: Phaser.GameObjects.Container;
   private trackerTitle!: Phaser.GameObjects.Text;
   private trackerSlots: Phaser.GameObjects.GameObject[] = [];
@@ -185,6 +190,7 @@ export class HudScene extends Phaser.Scene {
     kb.addCapture('TAB');
     kb.on('keydown-TAB', () => { if (this.questLog) this.switchQuestTab(); });
     kb.on('keydown-ONE', () => this.pickLevelOne());
+    kb.on('keydown-TWO', () => this.pickExtra());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.hub.events.off('talk', this.onTalk, this);
       this.hub.events.off('hunt', this.onHunt, this);
@@ -251,7 +257,7 @@ export class HudScene extends Phaser.Scene {
     else if (evt.kind === 'npc') text = `[E] Talk to ${evt.title}`;
     else if (evt.kind === 'board') text = `[E] Look at the ${evt.title}`;
     else if (evt.kind === 'secret') text = `[E] ${evt.title}`;
-    else if (evt.kind === 'quiz') text = `[E] ${evt.title}`;
+    else if (evt.kind === 'quiz' || evt.kind === 'party') text = `[E] ${evt.title}`;
     else text = evt.ready ? `[E] Play ${evt.title}` : `${evt.title}: coming soon`;
     this.promptText.setText(text);
     this.promptBg.setSize(Math.max(320, this.promptText.width + 32), this.promptText.height + 18);
@@ -322,7 +328,9 @@ export class HudScene extends Phaser.Scene {
     // Act 1 and Act 3: Chau's cover story at the gate, Khoi's to-do list at P (once, before their usual lines)
     if (evt.npc === 'chau' && !lore.metChau) { lines = [...ZEREF_STORY.chauCover, ...lines]; this.hub.markMet('chau'); }
     if (evt.npc === 'khoi' && !lore.metKhoi) { lines = [...ZEREF_STORY.khoiList, ...lines]; this.hub.markMet('khoi'); }
-    this.openDialogue({ ...base, lines, choices: choiceLabels, onYes, levels, alt });
+    const offer = partyOffer(lore, evt.npc);
+    const extra = offer ? { label: offer === 'plan' ? PARTY_STORY.planLabel : PARTY_STORY.inviteLabel, run: () => this.partyTalk(evt.npc, offer) } : undefined;
+    this.openDialogue({ ...base, lines, choices: choiceLabels, onYes, levels, alt, extra });
   }
 
   /** Zeref handed something over: the box turns into that person's lore talk, then any crew epic. */
@@ -371,6 +379,7 @@ export class HudScene extends Phaser.Scene {
     name: string; portrait: string; lines: string[]; choices: { yes: string; no: string }; scene: string; npc: string;
     onYes?: () => void | 'keep' | 'handled'; quiet?: boolean; levels?: { game: string; level: 1 | 2; alt: boolean };
     alt?: { label: string; run: () => void };
+    extra?: { label: string; run: () => void };
   }): void {
     this.prompt.setVisible(false);
     const { width, height } = this.scale;
@@ -401,12 +410,21 @@ export class HudScene extends Phaser.Scene {
     for (const g of alt) g.setVisible(!!o.levels?.alt || !!o.alt);
 
     bg.setInteractive().on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => { e.stopPropagation(); this.advanceTalk(true); });
-    const box = this.add.container(x0, y0, [bg, frame, face, name, text, more, choices]).setDepth(50);
+    // side-quest choice (the party), on a tab above the box so the usual choices stay as they are
+    let extraBtn: Phaser.GameObjects.Container | undefined;
+    if (o.extra) {
+      const label = this.add.text(12, 7, `[2] ${o.extra.label}`, { fontFamily: FONT, fontSize: '16px', color: '#ffffff', fontStyle: 'bold' });
+      const r = this.add.rectangle(0, 0, label.width + 24, 34, 0xb83a5a).setOrigin(0).setStrokeStyle(2, 0xf2c14e).setInteractive({ useHandCursor: true });
+      r.on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => { e.stopPropagation(); this.pickExtra(); });
+      extraBtn = this.add.container(bw - r.width, -40, [r, label]);
+    }
+    const box = this.add.container(x0, y0, [bg, frame, face, name, text, more, choices, ...(extraBtn ? [extraBtn] : [])]).setDepth(50);
     box.setData('more', more);
     this.talk = {
       box, text, choices, lines: o.lines, i: 0, shown: 0, scene: o.scene, npc: o.npc, openedAt: this.time.now, onYes: o.onYes, quiet: o.quiet,
       face, name, yesText: yes[1], noBtn: [...no], noText: no[1],
       game: o.levels?.game, level: o.levels?.level, altBtn: [...alt], onAlt: o.alt?.run,
+      extraBtn, onExtra: o.extra?.run,
     };
   }
 
@@ -427,6 +445,8 @@ export class HudScene extends Phaser.Scene {
     for (const g of t.noBtn) (g as Phaser.GameObjects.Rectangle).setVisible(!!choices.no);
     for (const g of t.altBtn ?? []) (g as Phaser.GameObjects.Rectangle).setVisible(false);
     t.game = undefined;
+    t.extraBtn?.setVisible(false);
+    t.onExtra = undefined;
     t.choices.setVisible(false);
   }
 
@@ -446,8 +466,13 @@ export class HudScene extends Phaser.Scene {
     this.openQuestLog();
   }
 
-  private switchQuestTab(tab?: 'story' | 'epic'): void {
-    this.questTab = tab ?? (this.questTab === 'story' ? 'epic' : 'story');
+  private questTabs(): ('story' | 'epic' | 'side')[] {
+    return partyUnlocked(this.hub.lore) ? ['story', 'epic', 'side'] : ['story', 'epic'];
+  }
+
+  private switchQuestTab(tab?: 'story' | 'epic' | 'side'): void {
+    const tabs = this.questTabs();
+    this.questTab = tab ?? tabs[(tabs.indexOf(this.questTab) + 1) % tabs.length];
     this.closeQuestLog();
     this.openQuestLog();
   }
@@ -464,11 +489,14 @@ export class HudScene extends Phaser.Scene {
     const epicsDone = loadBoard().collected.filter((id) => id.startsWith('epic-')).length;
     const tabs: Phaser.GameObjects.Text[] = [];
     let tx = 20;
-    for (const [id, label] of [['story', 'Story'], ['epic', `Epic quests ${epicsDone}/7`]] as const) {
+    if (!this.questTabs().includes(this.questTab)) this.questTab = 'story';
+    const labels = { story: 'Story', epic: `Epic quests ${epicsDone}/7`, side: 'Side quest' };
+    for (const id of this.questTabs()) {
+      const label = labels[id];
       const on = this.questTab === id;
       const t = this.add.text(tx, 46, label, {
         fontFamily: FONT, fontSize: '16px', color: on ? '#0b1626' : '#dbe9f7',
-        backgroundColor: on ? (id === 'epic' ? '#b98cf0' : '#f2c14e') : '#1d2f4a', padding: { x: 8, y: 3 },
+        backgroundColor: on ? ({ story: '#f2c14e', epic: '#b98cf0', side: '#ffd84d' })[id] : '#1d2f4a', padding: { x: 8, y: 3 },
       });
       t.setInteractive({ useHandCursor: true }).on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
         e.stopPropagation();
@@ -481,8 +509,8 @@ export class HudScene extends Phaser.Scene {
 
     const parts: Phaser.GameObjects.GameObject[] = [];
     let bottom: number;
-    if (this.questTab === 'story') {
-      const body = this.add.text(20, 84, this.storyLines().join('\n'), { fontFamily: FONT, fontSize: '17px', color: '#ffffff', lineSpacing: 2, wordWrap: { width: w - 40 } });
+    if (this.questTab !== 'epic') {
+      const body = this.add.text(20, 84, (this.questTab === 'side' ? partyLog(this.hub.lore) : this.storyLines()).join('\n'), { fontFamily: FONT, fontSize: '17px', color: '#ffffff', lineSpacing: 2, wordWrap: { width: w - 40 } });
       parts.push(body);
       bottom = body.y + body.height;
     } else {
@@ -654,6 +682,22 @@ export class HudScene extends Phaser.Scene {
     if (!t || (!t.game && !t.onAlt) || !t.choices.visible || !(t.altBtn?.[0] as Phaser.GameObjects.Rectangle | undefined)?.visible) return;
     if (this.time.now - t.openedAt < 200) return;
     this.finishTalk(true, 1);
+  }
+
+  /** Key 2 / the tab above the box: the party side quest. */
+  private pickExtra(): void {
+    const t = this.talk;
+    if (!t?.onExtra || this.time.now - t.openedAt < 200) return;
+    t.onExtra();
+  }
+
+  /** Khoi helps plan the party, or someone says yes to it: their lines replace the talk, then Zeref walks on. */
+  private partyTalk(npc: string, kind: 'plan' | 'invite'): void {
+    const lines = kind === 'plan' ? PARTY_STORY.plan : (PARTY_STORY.invite[npc] ?? ['Sure!']);
+    this.replaceTalk(lines, { yes: kind === 'plan' ? 'Let\'s do it' : PARTY_STORY.inviteYes, no: '' }, () => {
+      const msg = this.hub.partyYes(npc);
+      this.time.delayedCall(300, () => this.onToast(msg));
+    });
   }
 
   private closeTalk(): void {

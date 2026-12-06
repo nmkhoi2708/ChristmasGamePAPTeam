@@ -85,12 +85,18 @@ export interface ZerefState {
   talkedTo: string[];
   /** Campus Tour spots visited (epic 7, ids from epicQuests TOUR_SPOTS). */
   toured: string[];
+  /** Side quest "Last Class & Christmas Party" (legendary 1, game/partyQuest.ts): Khoi is in on the plan. */
+  partyPlanned: boolean;
+  /** NPC ids who said yes to the party. */
+  invited: string[];
+  /** The last class and party have played. */
+  partyDone: boolean;
 }
 
 const KEY = 'quest:zeref';
 
 export function loadZeref(): ZerefState {
-  const base: ZerefState = { introSeen: false, metChau: false, metKhoi: false, announced: [], delivered: [], kietComing: false, finaleSeen: false, talkedTo: [], toured: [] };
+  const base: ZerefState = { introSeen: false, metChau: false, metKhoi: false, announced: [], delivered: [], kietComing: false, finaleSeen: false, talkedTo: [], toured: [], partyPlanned: false, invited: [], partyDone: false };
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return { ...base, ...(JSON.parse(raw) as Partial<ZerefState>) };

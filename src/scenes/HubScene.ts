@@ -26,6 +26,8 @@ import {
 import { BOARD_KEY } from '../gfx/polaroids';
 import { type Polaroid, loadBoard, refreshBoard, setLoreFlag, unseenCount } from '../game/polaroids';
 import { epicQuests } from '../game/epicQuests';
+import { PARTY_PEOPLE, invitedCount, partyReady } from '../game/partyQuest';
+import { PARTY_STORY } from '../story/party';
 import { ICECREAM_CART_KEY, TRIPOD_KEY } from '../gfx/zeref';
 import { ZEREF_STORY } from '../story/zeref';
 import {
@@ -67,7 +69,7 @@ const PRINT_LIFE = 20000; // ms a footprint stays before fading
 
 interface Portal {
   zone: Phaser.GameObjects.Zone;
-  kind: 'game' | 'info' | 'npc' | 'board' | 'secret' | 'quiz';
+  kind: 'game' | 'info' | 'npc' | 'board' | 'secret' | 'quiz' | 'party';
   /** For hidden spots: which rare card. */
   secret?: number;
   scene?: string;
@@ -81,7 +83,7 @@ interface Portal {
   footprint?: Phaser.Geom.Rectangle;
 }
 
-export type PromptEvent = { kind: 'game' | 'info' | 'npc' | 'board' | 'secret' | 'quiz'; title: string; info: string; ready: boolean } | null;
+export type PromptEvent = { kind: 'game' | 'info' | 'npc' | 'board' | 'secret' | 'quiz' | 'party'; title: string; info: string; ready: boolean } | null;
 export type TalkEvent = { npc: string; scene: string };
 /** Emitted whenever Kiet's hunt changes; `found` is set when an item was just picked up. */
 export type HuntEvent = { found?: string };
@@ -441,6 +443,7 @@ export class HubScene extends Phaser.Scene {
     kb.on('keydown-ENTER', this.tryEnter, this);
 
     this.addTourZones(objects);
+    this.addPartyPortal();
 
     this.scene.launch(SCENES.hud, { hub: this });
     this.scene.bringToTop(SCENES.hud);
@@ -516,6 +519,10 @@ export class HubScene extends Phaser.Scene {
     }
     if (portal.kind === 'quiz') {
       this.openQuiz();
+      return;
+    }
+    if (portal.kind === 'party') {
+      this.startMinigame(SCENES.lastClass, { x: this.player.x, y: this.player.y });
       return;
     }
     if (portal.kind === 'npc') {
@@ -781,6 +788,27 @@ export class HubScene extends Phaser.Scene {
     const crew = CREWS.find((c) => c.id === t.crew);
     if (crew && crewDone(this.lore, crew.id)) this.events.emit('toast', ZEREF_STORY.crewDone.replace('{crew}', crew.name));
     this.endTalk(undefined);
+  }
+
+  /** Side quest (game/partyQuest.ts): Khoi plans the party with Zeref, or someone says yes. Returns the toast. */
+  partyYes(npc: string): string {
+    const s = this.lore;
+    if (npc === 'khoi' && !s.partyPlanned) s.partyPlanned = true;
+    if (!s.invited.includes(npc)) s.invited.push(npc);
+    saveZeref(s);
+    sfx.good();
+    this.events.emit('story', {});
+    this.addPartyPortal();
+    if (partyReady(s)) return PARTY_STORY.allInvited;
+    if (npc === 'khoi') return PARTY_STORY.planDone;
+    return PARTY_STORY.invited.replace('{name}', NPC_NAMES[npc]).replace('{n}', String(invitedCount(s))).replace('{total}', String(PARTY_PEOPLE.length));
+  }
+
+  /** Once everyone said yes: the last class starts on the Auditorium steps (left of the quiz spot). */
+  private addPartyPortal(): void {
+    if (!partyReady(this.lore) || this.portals.some((p) => p.kind === 'party')) return;
+    const at = this.snapToWalkable(QUIZ_AT[0] - 40, QUIZ_AT[1]);
+    this.portals.push({ zone: this.add.zone(at.x, at.y, 30, 24), kind: 'party', title: PARTY_STORY.partyPrompt, info: '', ready: true, priority: -2 });
   }
 
   /** Kiet agrees to come to the show (he joins the finale crowd). */

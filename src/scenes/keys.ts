@@ -20,6 +20,7 @@ export const SCENES = {
   pack: 'PackOpen',
   quiz: 'TutorQuiz',
   finale: 'Finale',
+  lastClass: 'LastClass',
   backpack: 'Backpack',
 } as const;
 

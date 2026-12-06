@@ -96,7 +96,7 @@ export const POLAROIDS: Polaroid[] = [
   epic(6, 'All-Nighter', 'Top rank in a game. Nobody slept.', 'Reach the top rank in any game'),
   epic(7, 'Campus Tour', 'Tree, stage, gate, stadium, library: one last lap. [PLACEHOLDER: real memory]', 'Visit 5 landmarks around campus'),
 
-  { id: 'legendary-1', title: 'The Full Guidebook', caption: 'Every page of the guidebook. [PLACEHOLDER]', image: '', rarity: 'legendary', unlock: { type: 'cards', ids: GAME_CARD_IDS() }, hint: 'Collect every common card' },
+  { id: 'legendary-1', title: 'Last Class', caption: "Zeref's last class, then a Christmas party under the giant tree. Everyone came. [PLACEHOLDER: real memory]", image: '', rarity: 'legendary', unlock: { type: 'flag', flag: 'legendary-1' }, hint: 'Side quest: talk to everyone once, then see Khoi' },
   { id: 'legendary-2', title: 'Thank You, Zeref', caption: 'The whole team. [PLACEHOLDER: real team photo]', image: '', rarity: 'legendary', unlock: { type: 'cards', ids: [...range('rare', 10), ...range('epic', 7)], flag: 'finale' }, hint: 'Every rare and epic card, then the show' },
 ];
 
@@ -110,10 +110,6 @@ function epic(n: number, title: string, caption: string, hint: string): Polaroid
 }
 function range(prefix: string, n: number): string[] {
   return Array.from({ length: n }, (_, i) => `${prefix}-${i + 1}`);
-}
-/** Ids of the minigame cards (used by the first legendary placeholder). */
-function GAME_CARD_IDS(): string[] {
-  return ['bench-press', 'six-seven', 'bird-photo', 'snowman-dash', 'gift-drop', 'doodle-noel', 'aura-farm', 'hype-night', 'kiet-hunt', 'block-exam', 'postcards', 'snow-forecast', 'feast-fall'];
 }
 
 /** Names used for the automatic "Play ..." hint on locked game cards. */
