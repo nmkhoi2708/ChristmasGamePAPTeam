@@ -361,6 +361,8 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   deco[idx(x, y)] = gid(TILE.FENCE + m);
 }
 
+const walkUnder = (g) => g === gid(TILE.ROUND_TREE) || g === gid(TILE.PINE);
+
 // ---- 8. tile layers -----------------------------------------------------------------
 const ground = new Array(W * H).fill(0);
 const blocked = new Array(W * H).fill(0);
@@ -381,7 +383,8 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   else { const r = rnd(); t = r < 0.08 ? TILE.LAWN_TUFT : r < 0.13 ? TILE.LAWN_SPARKLE : r < 0.2 ? TILE.LAWN_SHADE : TILE.LAWN; }
   ground[i] = gid(t);
   // Snowy lawn is walkable now; trees, shrubs, lamps and the fence on it still block
-  if ((!WALKABLE.has(s) && s !== S.LAWN) || bld[i] >= 0 || deco[i] || market[i]) blocked[i] = gid(TILE.BLOCK);
+  // ...except the broadleaf and pine trees: their canopies stand high enough to walk under
+  if ((!WALKABLE.has(s) && s !== S.LAWN) || bld[i] >= 0 || (deco[i] && !walkUnder(deco[i])) || market[i]) blocked[i] = gid(TILE.BLOCK);
 }
 
 // ---- 9. objects -----------------------------------------------------------------------
@@ -611,6 +614,55 @@ for (let n = 0; n < 4000 && placed < 9; n++) {
   if (snowmen.some(([sx, sy]) => Math.hypot(sx - x, sy - y) < 14)) continue;
   snowmen.push([x, y]);
   point(`snowman-${placed}`, 'snowman', x + 0.5, y + 1); placed++;
+}
+
+// ---- 9c. more trees ------------------------------------------------------------------
+// The real campus is very green (VinUni puts tree cover at most of the site): shade trees line the
+// roads, groves fill the park along the lake and river, and more stand on the lawns. Planted last,
+// so every NPC, booth and snowman above keeps the spot it already had. Trees here never block
+// (you walk under them), but they stay off the ground in front of NPCs, doors and hidden spots so
+// a canopy never hides one.
+{
+  seed = 7;
+  const isTree = (x, y) => inMap(x, y) && (walkUnder(deco[idx(x, y)]) || deco[idx(x, y)] === gid(TILE.CYPRESS));
+  const treeWithin = (x, y, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (isTree(x + i, y + j)) return true; return false; };
+  // a canopy reaches about 2 tiles up and 1 tile to each side of its trunk
+  const shade = new Uint8Array(W * H);
+  const keepClear = (cx, cy) => fillRect(Math.floor(cx) - 2, Math.floor(cy) - 1, 5, 5, (x, y) => { if (inMap(x, y)) shade[idx(x, y)] = 1; });
+  for (const o of objects) {
+    if (o.type === 'building') continue;
+    if (o.point) keepClear(o.x / T, o.y / T - 0.5);
+    else fillRect(Math.floor(o.x / T) - 1, Math.floor(o.y / T) - 1, Math.ceil(o.width / T) + 2, Math.ceil(o.height / T) + 4, (x, y) => { if (inMap(x, y)) shade[idx(x, y)] = 1; });
+  }
+  // fixed world points used by src/scenes/HubScene.ts (SECRETS, QUIZ_AT), in px
+  for (const [px, py] of [[600, 1780], [730, 830], [600, 1540], [536, 1086], [684, 1000], [904, 700], [1448, 690], [760, 1134], [1494, 300], [542, 1150], [792, 812]]) keepClear(px / T, py / T);
+  const canPlant = (x, y) => inMap(x, y) && getS(x, y) === S.LAWN && bld[idx(x, y)] < 0 && !deco[idx(x, y)] && !market[idx(x, y)] && !shade[idx(x, y)]
+    && !isFence(x, y) && insideCampus(x, y) && !nearBuilding(x, y, 2) && !treeWithin(x, y, 1)
+    && !(Math.abs(x - AXIS) < 9 && y > fountain.y - 8) // fountain, colonnades and gate stay open
+    && !(Math.abs(x - AXIS) < 6 && y > 60) // the grand walk keeps its cypress rows
+    && !(x >= STAGE.x - 3 && x < STAGE.x + STAGE.w + 3 && y >= STAGE.y - 2 && y < STAGE.y + STAGE.h + 4)
+    && !booths.some((b) => x >= b.x - 1 && x <= b.x + BOOTH_W && y >= b.y - 1 && y <= b.y + BOOTH_H + 2);
+  const plant = (x, y) => { deco[idx(x, y)] = gid(rnd() < 0.75 ? TILE.ROUND_TREE : TILE.PINE); };
+  const touches = (x, y, kind) => [[0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => getS(x + dx, y + dy) === kind);
+  const nearWater = (x, y, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (getS(x + i, y + j) === S.WATER) return true; return false; };
+  let rows = 0, groves = 0, lawns = 0;
+  // 1. shade trees in rows along the roads, about every third tile
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!touches(x, y, S.ROAD) || !canPlant(x, y) || treeWithin(x, y, 2)) continue;
+    plant(x, y); rows++;
+  }
+  // 2. groves in the park along the lake and the river
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!nearWater(x, y, 7) || !canPlant(x, y) || rnd() > 0.3) continue;
+    plant(x, y); groves++;
+  }
+  // 3. a few more on every lawn
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!canPlant(x, y) || rnd() > 0.06) continue;
+    plant(x, y); lawns++;
+  }
+  // the new trees are walk-under, so the blocked layer stays as it is
+  console.log(`more trees: ${rows} along roads, ${groves} by the water, ${lawns} on lawns`);
 }
 
 // ---- 10. write ----------------------------------------------------------------------

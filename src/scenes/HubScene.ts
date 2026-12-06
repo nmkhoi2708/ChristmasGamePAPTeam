@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { OVERWORLD_SCALE, Player } from '../objects/Player';
-import { CAMPUS_TILES_KEY } from '../gfx/campusTiles';
+import { CAMPUS_TILES_KEY, T } from '../gfx/campusTiles';
+import { TREE_FOOT, TREE_KEYS, makeTreeTextures } from '../gfx/campusTrees';
 import { buildingTexture } from '../gfx/buildings';
 import { GATE } from '../gfx/campusProps';
 import { SCENES, saveBest } from './keys';
@@ -111,6 +112,10 @@ export class HubScene extends Phaser.Scene {
   private activePortal: Portal | null = null;
   private entering = false;
   private buildings: { img: Phaser.GameObjects.Image; bottom: number }[] = [];
+  /** Walk-under trees by their trunk tile (ty * mapWidth + tx). */
+  private trees = new Map<number, Phaser.GameObjects.Image>();
+  private shadedBy = new Set<Phaser.GameObjects.Image>();
+  private treeSnow!: Phaser.GameObjects.Particles.ParticleEmitter;
   private ground!: Phaser.Tilemaps.TilemapLayer;
   private prints: Phaser.GameObjects.Image[] = [];
   private lastPrint = new Phaser.Math.Vector2();
@@ -166,7 +171,7 @@ export class HubScene extends Phaser.Scene {
     const map = this.make.tilemap({ key: 'campus' });
     const tiles = map.addTilesetImage('campus', CAMPUS_TILES_KEY)!;
     this.ground = map.createLayer('ground', tiles, 0, 0)!.setDepth(0);
-    map.createLayer('decor', tiles, 0, 0)!.setDepth(1);
+    this.plantTrees(map.createLayer('decor', tiles, 0, 0)!.setDepth(1));
     const blocked = map.createLayer('blocked', tiles, 0, 0)!.setVisible(false);
     blocked.setCollisionByProperty({ collides: true });
     this.blockedLayer = blocked;
@@ -622,6 +627,8 @@ export class HubScene extends Phaser.Scene {
     this.checkTour();
     this.checkPresents();
 
+    this.walkUnderTrees();
+
     // See-through buildings when you walk behind them
     const pb = this.player.getBounds();
     for (const b of this.buildings) {
@@ -649,6 +656,56 @@ export class HubScene extends Phaser.Scene {
   }
 
   // ---- Zeref's story (game/zerefLore.ts) ----------------------------------------------
+
+  /**
+   * Swaps the tree tiles of the decor layer for full-size tree sprites, sorted by depth with the player,
+   * so the canopy stands over you. Trees don't block: you can walk right under them.
+   */
+  private plantTrees(decor: Phaser.Tilemaps.TilemapLayer): void {
+    makeTreeTextures(this);
+    this.trees.clear();
+    this.shadedBy.clear();
+    const W = decor.layer.width;
+    decor.forEachTile((t) => {
+      const kind = t.index - 1;
+      if (kind !== T.ROUND_TREE && kind !== T.PINE) return;
+      const r = ((t.x * 73856093) ^ (t.y * 19349663)) >>> 0;
+      const key = kind === T.PINE ? TREE_KEYS.pine : r % 3 === 0 ? TREE_KEYS.broadB : TREE_KEYS.broadA;
+      const foot = t.y * 16 + 15;
+      const img = this.add.image(t.x * 16 + 8 + ((r >> 4) % 3) - 1, foot + TREE_FOOT, key)
+        .setOrigin(0.5, 1).setDepth(foot).setFlipX(((r >> 8) & 1) === 1);
+      this.trees.set(t.y * W + t.x, img);
+      decor.removeTileAt(t.x, t.y);
+    });
+    this.treeSnow = this.add.particles(0, 0, 'snowflake', {
+      emitting: false, lifespan: 900, speedX: { min: -12, max: 12 }, speedY: { min: 5, max: 25 }, gravityY: 50,
+      scale: { start: 0.9, end: 0.3 }, alpha: { start: 1, end: 0 },
+    });
+  }
+
+  /** Canopies you stand under turn see-through, and shake a little snow onto you as you step in. */
+  private walkUnderTrees(): void {
+    const p = this.player;
+    const W = this.ground.layer.width;
+    const tx = Math.floor(p.x / 16), ty = Math.floor(p.y / 16);
+    const now = new Set<Phaser.GameObjects.Image>();
+    for (let j = 0; j <= 3; j++) for (let i = -1; i <= 1; i++) {
+      const tree = this.trees.get((ty + j) * W + tx + i);
+      if (!tree) continue;
+      const foot = tree.depth;
+      // feet behind the trunk and head inside the crown
+      if (p.y < foot && p.y > foot - tree.height + 8 && Math.abs(p.x - tree.x) < tree.width / 2 - 2) now.add(tree);
+    }
+    for (const tree of now) {
+      if (this.shadedBy.has(tree)) continue;
+      tree.setAlpha(0.5);
+      this.tweens.add({ targets: tree, angle: { from: -2, to: 2 }, yoyo: true, duration: 90, repeat: 1, onComplete: () => tree.setAngle(0) });
+      this.treeSnow.setDepth(p.y + 1);
+      this.treeSnow.explode(5, p.x, p.y - 20);
+    }
+    for (const tree of this.shadedBy) if (!now.has(tree)) tree.setAlpha(1);
+    this.shadedBy = now;
+  }
 
   /** Nearest walkable tile centre to a world point (for hidden spots and props). */
   private snapToWalkable(x: number, y: number): { x: number; y: number } {
