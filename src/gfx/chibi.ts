@@ -5,7 +5,10 @@
  */
 export type Dir = 'down' | 'up' | 'side';
 /** sixA / sixB: the "6 7" hand-scale gesture, palms up, left hand high then right hand high. */
-export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms' | 'sixA' | 'sixB' | 'shoot' | 'pockets' | 'mic' | 'micHype' | 'point' | 'paper';
+export type Pose = 'idle' | 'stepA' | 'stepB' | 'flex' | 'noArms' | 'sixA' | 'sixB' | 'shoot' | 'pockets' | 'mic' | 'micHype' | 'point' | 'paper'
+  | 'flexL' | 'flexR' | 'selfie';
+// flexL / flexR: one arm up in a biceps flex (the arm on the left / right of the picture), the other hanging down
+// selfie: the right hand holds a phone up at chest height, screen toward the mirror (Hieu's photo pose)
 // paper: left arm thrown up holding a folded sheet of paper (Quan's photo pose)
 // point: one finger at the cheek, the other hand pointing straight at you (Bach's photo pose)
 // mic: right hand holds a mic up to the mouth; micHype: same, plus the left fist punched up in the air
@@ -17,7 +20,12 @@ export interface Look {
   hair: [string, string, string];
   hairStyle: 'spiky' | 'santaHat' | 'messy' | 'long' | 'quiff';
   top: [string, string, string]; // shirt / coat
-  sleeves: 'long' | 'short';
+  /** none = tank top: bare shoulders and arms. */
+  sleeves: 'long' | 'short' | 'none';
+  /** Gym arms: a wider upper arm and a bicep bump on the bare arms. */
+  buff?: boolean;
+  /** Phone colour for the 'selfie' pose: [case, case shade]. */
+  phone?: [string, string];
   legs: [string, string];
   shoes: [string, string];
   eyes: string;
@@ -153,6 +161,11 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       set(x, y, c);
     }
   }
+  if (look.sleeves === 'none' && dir !== 'up') {
+    // tank top: bare shoulders either side and a scooped neckline
+    rect(tx, 17, 2, 2, look.skin[1]); rect(tx + tw - 2, 17, 2, 2, look.skin[2]);
+    if (dir === 'down') { rect(10, 17, 4, 1, look.skin[1]); set(11, 18, look.skin[1]); set(12, 18, look.skin[2]); }
+  }
   if (look.stripes) {
     for (let y = 18; y <= 24; y += look.stripeGap ?? 2) for (let x = tx; x < tx + tw; x++) {
       if (!get(x, y)) continue;
@@ -239,7 +252,7 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
   const [sl, sb, ss] = look.top;
   void sl;
   const armLen = 6;
-  const sleeveLen = look.sleeves === 'long' ? 5 : 2;
+  const sleeveLen = look.sleeves === 'long' ? 5 : look.sleeves === 'short' ? 2 : 0;
   const [skL, skB, skS] = look.skin;
   void skL;
   const arm = (x: number, y: number, shade: boolean) => {
@@ -250,16 +263,37 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
       rect(x, y + j, 2, 1, c);
     }
   };
-  if (pose === 'flex') {
-    // double biceps: upper arms out, forearms up
-    for (const [side, x0] of [[-1, 1], [1, 18]] as const) {
-      rect(x0, 18, 5, 2, side < 0 ? sb : ss);
-      rect(side < 0 ? x0 : x0 + 3, 13, 2, 5, side < 0 ? skB : skS);
-      rect(side < 0 ? x0 : x0 + 3, 12, 2, 2, skB); // fists
-      set(side < 0 ? x0 + 2 : x0 + 2, 17, side < 0 ? skB : skS); // bicep bump
-      if (look.sleeves === 'short') rect(side < 0 ? x0 + 3 : x0, 18, 2, 2, side < 0 ? sb : ss);
-      else rect(x0, 18, 5, 2, side < 0 ? sb : ss);
+  /** One arm up in a biceps flex: side -1 = the arm on the left of the picture. */
+  const flexArm = (side: -1 | 1) => {
+    const x0 = side < 0 ? 1 : 18;
+    const b = side < 0 ? sb : ss, k = side < 0 ? skB : skS;
+    const up = look.sleeves === 'none' ? k : b;
+    rect(x0, 18, 5, 2, up);
+    rect(side < 0 ? x0 : x0 + 3, 13, 2, 5, k);
+    rect(side < 0 ? x0 : x0 + 3, 12, 2, 2, skB); // fist
+    set(x0 + 2, 17, k); // bicep bump
+    if (look.buff) { set(x0 + 1, 17, k); set(side < 0 ? x0 + 3 : x0 + 1, 17, k); if (side < 0) set(x0 + 2, 16, look.skin[0]); else set(x0 + 2, 16, skB); }
+    if (look.sleeves === 'short') rect(side < 0 ? x0 + 3 : x0, 18, 2, 2, b);
+    else if (look.sleeves === 'long') rect(x0, 18, 5, 2, b);
+  };
+  /** A bare gym arm hanging down (wider upper arm). */
+  const buffArm = (x: number, shade: boolean) => {
+    arm(x, 18, shade);
+    if (look.buff) {
+      const out = x < 12 ? x - 1 : x + 2;
+      for (let j = 0; j < 3; j++) set(out, 18 + j, shade ? skS : skB);
     }
+  };
+  if (pose === 'flexL' || pose === 'flexR') {
+    flexArm(pose === 'flexL' ? -1 : 1);
+    if (pose === 'flexL') buffArm(18, true); else buffArm(4, false);
+  } else if (pose === 'selfie' && dir === 'down') {
+    // left arm hangs, the right forearm comes up across the chest (phone drawn after the face)
+    buffArm(4, false);
+    rect(18, 18, 2, 3, skS); rect(16, 19, 2, 2, skS);
+  } else if (pose === 'flex') {
+    // double biceps: upper arms out, forearms up
+    flexArm(-1); flexArm(1);
   } else if (pose === 'sixA' || pose === 'sixB') {
     // weighing the air: forearms out to the sides, palms up, one hand high and one low
     for (const side of [-1, 1] as const) {
@@ -303,6 +337,7 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
   } else {
     arm(4, 18 + (step > 0 ? -1 : 0), false);
     arm(18, 18 + (step < 0 ? -1 : 0), true);
+    if (look.buff) for (let j = 0; j < 3; j++) { set(3, 18 + j + (step > 0 ? -1 : 0), skB); set(20, 18 + j + (step < 0 ? -1 : 0), skS); }
     if (look.sleevePrint) { const y0 = 20 + (step > 0 ? -1 : 0); set(4, y0, look.sleevePrint[0]); set(5, y0 + 1, look.sleevePrint[1]); set(4, y0 + 1, look.sleevePrint[0]); }
   }
 
@@ -475,6 +510,13 @@ export function drawChibi(ctx: CanvasRenderingContext2D, look: Look, dir: Dir, p
     rect(0, 3, 4, 5, '#f4ead2'); rect(0, 7, 4, 1, '#d8c8a2'); set(3, 3, '#d8c8a2'); rect(1, 5, 2, 1, '#b8a88a');
     rect(2, 8, 3, 3, skB); set(2, 8, look.skin[0]);
   }
+  if (pose === 'selfie' && dir === 'down') {
+    // phone held up in front of the chest, back toward us: red case, camera lenses in the corner
+    const [pc, ps] = look.phone ?? ['#d23b3b', '#9a2530'];
+    rect(13, 12, 5, 8, pc); rect(17, 12, 1, 8, ps); rect(13, 19, 5, 1, ps);
+    rect(14, 13, 2, 2, '#15141c'); set(14, 13, '#8a93a6');
+    rect(15, 19, 3, 2, look.skin[1]); set(17, 20, look.skin[2]); // fingers round the bottom
+  }
   if (pose === 'point' && dir === 'down') {
     // index finger resting on the cheek
     rect(3, 13, 2, 3, skB); set(4, 12, skB); set(3, 15, skS);
@@ -608,6 +650,24 @@ export const LOOKS = {
     eyes: '#2b1b3d',
     stoic: true,
     openJacket: { tee: ['#f6f6fa', '#d6dae4'], lining: '#cdb676', print: ['#f6f6fa', '#f6f6fa'] },
+  },
+  hieu: {
+    // from Khoi's photo (gym mirror selfie): black hair with a fringe, black rectangular glasses, black tank top,
+    // big arms, black shorts, phone in a red case
+    skin: ['#ffdcbc', '#f2bf98', '#d0946c'],
+    hair: ['#4a4450', '#211c24', '#110d14'],
+    hairStyle: 'messy',
+    top: ['#3a3a46', '#22222c', '#15141c'],
+    sleeves: 'none',
+    buff: true,
+    legs: ['#2b2b38', '#1a1a24'],
+    shorts: true,
+    socks: '#f4f6fb',
+    shoes: ['#f4f6fb', '#c4ccd8'],
+    eyes: '#2b1b3d',
+    stoic: true,
+    glasses: { rim: '#15141c', bottom: '#15141c', lens: '#e4ecf6' },
+    phone: ['#c8323c', '#8a1f2a'],
   },
   kiet: {
     // from Khoi's photo: black cap, big friendly smile, white tee with thin navy stripes, black crossbody

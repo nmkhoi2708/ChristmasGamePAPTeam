@@ -34,6 +34,8 @@ export const FRIEND_STORY = {
     quan: "Thank you, Zeref. I'll note this down as the best data point of the day.",
     // Khoi: talkative, TikTok slang, 💔 😭, "wtf"/"wth", long ":)))))"
     khoi: 'WAIT a present?? wth zeref you are actually so real 😭😭 thank you :))))))',
+    // Hieu: swears with the team, warm and respectful with Zeref
+    hieu: "A present? Damn, Zeref. You didn't have to. ...I'm keeping this forever. Don't tell the others.",
   } as Record<string, string>,
   giftFull: '(You are already the best of friends.)',
   foundPresent: 'Found a present! ({n} in your bag)',
@@ -51,6 +53,7 @@ export const FRIEND_STORY = {
     { who: 'jimmy', line: "Zeref, can I get a second plate? It's for the gains. Not for me. For the gains." },
     { who: 'chianh', line: 'This is so good. This is so good. Lay bo!' },
     { who: 'long', line: 'Everyone at one table. This is the scene in the anime where the music gets soft.' },
+    { who: 'hieu', line: "Zeref paying again? Damn. Next one's on me. I mean it this time." },
     { who: 'khoi', line: 'ok who is crying. not me. definitely not me 😭💔' },
   ],
   dinnerClose: [

@@ -5,7 +5,7 @@ import { NPC_NAMES, type ZerefState } from './zerefLore';
  * Christmas party for everyone. A branch off the main story: it never blocks the deliveries or the finale, and it is
  * only listed in the quest log's "Side quest" tab (nothing on the main screen).
  *
- *   1. Unlocks once Zeref has talked to all 13 people at least once (lore.talkedTo).
+ *   1. Unlocks once Zeref has talked to all 14 people at least once (lore.talkedTo).
  *   2. Khoi (P Building) helps plan it: an extra "Plan a party" choice in his talk.
  *   3. Invite everyone: an extra "Invite to the party" choice in each person's talk (their usual talk stays).
  *   4. Everyone said yes: the A Building door starts the last class and the party, in a white VinUni

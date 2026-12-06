@@ -6,7 +6,7 @@ import { clearedLevel } from './levels';
  * You play as Zeref on his last Christmas Eve at VinUni. Every NPC asks him for one more tutor session (their
  * minigame). Clearing LEVEL 1 of a game (game/levels.ts) hands Zeref a token, and the NPC asks him to drop it off
  * with someone else. Clearing level 2 as well unlocks that person's polaroid. Without knowing it, Zeref is carrying the pieces of the team's
- * thank-you guidebook around campus. 12 deliveries in 4 crews of 3. (The 7 epic polaroids are side quests: game/epicQuests.ts.)
+ * thank-you guidebook around campus. 13 deliveries in 4 crews (3 each, Messages has 4 since Hieu joined). (The 7 epic polaroids are side quests: game/epicQuests.ts.)
  * When every crew is done and Chi Anh has wrapped the guidebook, Long calls Zeref onto the Christmas stage.
  *
  * Nothing here is strict: every game can be played at any time, deliveries can happen in any order, and the
@@ -38,7 +38,8 @@ export const TOKENS: TokenDef[] = [
   { id: 'stickers', name: '67 Sticker Pack', from: 'huy', game: 'six-seven', to: 'duyd', crew: 'stage' },
   { id: 'sketch', name: 'Banner Sketch', from: 'duyd', game: 'doodle-noel', to: 'bach', crew: 'stage' },
   { id: 'blueprint', name: 'Stage Blueprint', from: 'bach', game: 'block-exam', to: 'jimmy', crew: 'stage' },
-  { id: 'kitkat', name: 'Matcha KitKat', from: 'jimmy', game: 'bench-press', to: 'duy', crew: 'messages' },
+  { id: 'kitkat', name: 'Matcha KitKat', from: 'jimmy', game: 'bench-press', to: 'hieu', crew: 'messages' },
+  { id: 'floorcard', name: 'J Floor Card', from: 'hieu', game: 'mirror-check', to: 'duy', crew: 'messages' },
   { id: 'courier', name: 'Sealed Courier Bag', from: 'duy', game: 'snowman-dash', to: 'chau', crew: 'messages' },
   { id: 'postcard', name: 'Team Postcard', from: 'chau', game: 'postcards', to: 'kiet', crew: 'messages' },
   { id: 'guidebook', name: 'Wrapped Guidebook', from: 'chianh', game: 'gift-drop', to: null, crew: null },
@@ -53,13 +54,14 @@ export const CREWS: { id: Crew; name: string }[] = [
 
 export const NPC_NAMES: Record<string, string> = {
   jimmy: 'Jimmy', huy: 'Huy', chinh: 'Chinh', duy: 'Duy', chianh: 'Chi Anh', duyd: 'Duy (D)', nam: 'Nam',
-  long: 'Long', kiet: 'Kiet', bach: 'Bach', chau: 'Chau', quan: 'Quan', khoi: 'Khoi',
+  long: 'Long', kiet: 'Kiet', bach: 'Bach', chau: 'Chau', quan: 'Quan', khoi: 'Khoi', hieu: 'Hieu',
 };
 
 /** Top rank (the fourth of four) per game, for the "Wrap Party" epic. Snowman Dash's top grade is A. */
 export const TOP_SCORES: Record<string, number> = {
   'bench-press': 1700, 'six-seven': 67, 'bird-photo': 3000, 'snowman-dash': 4500, 'gift-drop': 9, 'doodle-noel': 8000,
   'aura-farm': 22000, 'hype-night': 58000, 'block-exam': 3600, postcards: 4800, 'snow-forecast': 2300, 'feast-fall': 2100,
+  'mirror-check': 9000,
 };
 export const WRAP_PARTY_GAMES = 1;
 /** Hidden spots (rare cards) needed before Zeref's last tutor session opens on the B steps. */

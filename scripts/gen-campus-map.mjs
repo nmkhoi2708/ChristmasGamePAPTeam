@@ -586,6 +586,20 @@ if (QRSb) {
     console.log(`Kiet at ${best.x},${best.y} (${best.quiet.toFixed(1)} tiles from the nearest booth/NPC)`);
   } else console.warn('no quiet spot for Kiet');
 }
+
+// Hieu (the gym bro senior) stands just beside the J Building (dorm) door and runs Mirror Check.
+// Placed after Kiet so Kiet's quiet corner stays where it was.
+const Jb = buildings.find((b) => b.key === 'J');
+if (Jb?.door) {
+  const { x: dx, y: dy } = Jb.door;
+  const spot = [[dx + 2, dy], [dx - 2, dy], [dx + 2, dy + 1], [dx - 2, dy + 1], [dx + 1, dy + 1], [dx - 1, dy + 1], [dx, dy + 2]]
+    .find(([x, y]) => isFree(x, y) && (walk(x, y) || getS(x, y) === S.LAWN) && !deco[idx(x, y)] && !isFence(x, y));
+  console.log(`J door at ${dx},${dy}; Hieu at ${spot}`);
+  if (spot) {
+    const [x, y] = spot;
+    point('hieu', 'npc', x + 0.5, y + 1, [str('scene', 'MirrorCheck'), str('title', 'Hieu'), str('npc', 'hieu')]);
+  } else console.warn('no free tile next to the J Building door for Hieu');
+}
 // Snowmen on a few lawns beside busy paths
 let placed = 0; seed = 99;
 const snowmen = [];

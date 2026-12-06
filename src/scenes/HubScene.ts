@@ -18,6 +18,7 @@ import { BACH_KEY } from '../gfx/bach';
 import { CHAU_KEY, CHAU_PROPS } from '../gfx/chau';
 import { QUAN_KEY } from '../gfx/quan';
 import { KHOI_KEY, KHOI_PROPS, foodKey } from '../gfx/khoi';
+import { HIEU_FRAME, HIEU_KEY } from '../gfx/hieu';
 import { sfx } from '../audio/sfx';
 import { KIET_STORY } from '../story/kiet';
 import {
@@ -58,7 +59,7 @@ const SECRETS: { n: number; at: [number, number]; prop?: string }[] = [
 const QUIZ_AT: [number, number] = [792, 812];
 
 const NPC_KEYS: Record<string, string> = {
-  jimmy: JIMMY_KEY, huy: HUY_KEY, chinh: CHINH_KEY, duy: DUY_KEY, chianh: CHIANH_KEY, duyd: DUYD_KEY, nam: NAM_KEY, long: LONG_KEY, kiet: KIET_KEY, bach: BACH_KEY, chau: CHAU_KEY, quan: QUAN_KEY, khoi: KHOI_KEY,
+  jimmy: JIMMY_KEY, huy: HUY_KEY, chinh: CHINH_KEY, duy: DUY_KEY, chianh: CHIANH_KEY, duyd: DUYD_KEY, nam: NAM_KEY, long: LONG_KEY, kiet: KIET_KEY, bach: BACH_KEY, chau: CHAU_KEY, quan: QUAN_KEY, khoi: KHOI_KEY, hieu: HIEU_KEY,
 };
 /** How close (px, feet to item) you have to walk to pick up one of Kiet's things. */
 const PICKUP = 11;
@@ -336,6 +337,20 @@ export class HubScene extends Phaser.Scene {
               .setOrigin(0.5).setDepth(o.y! + 1).setResolution(4);
             this.tweens.add({ targets: plane, x: plane.x - 26, y: plane.y - 16, alpha: 0, duration: 1500, ease: 'Sine.easeOut', onComplete: () => plane.destroy() });
             this.time.delayedCall(1500, () => sprite.setFrame(0));
+          },
+        });
+      } else if (npc === 'hieu') {
+        // checks his arms every few seconds: a mirror selfie (the phone flash pops), then a quick flex
+        this.time.addEvent({
+          delay: 3700, loop: true,
+          callback: () => {
+            sprite.setFrame(HIEU_FRAME.down);
+            this.time.delayedCall(400, () => {
+              const f = this.add.circle(o.x! + 2, o.y! - 18, 4, 0xffffff, 0.95).setDepth(o.y! + 1);
+              this.tweens.add({ targets: f, scale: 2.2, alpha: 0, duration: 240, onComplete: () => f.destroy() });
+            });
+            this.time.delayedCall(1000, () => sprite.setFrame(HIEU_FRAME.up));
+            this.time.delayedCall(1700, () => sprite.setFrame(HIEU_FRAME.idle));
           },
         });
       } else if (npc === 'quan') {

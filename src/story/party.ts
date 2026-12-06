@@ -49,6 +49,8 @@ export const PARTY_STORY = {
     chau: ['Oh... you are inviting me?', "Thank you. I'll come."],
     // Quan: polite researcher
     quan: ["Thank you for the invitation, Zeref. I'll be there.", "I'll finish my report early. The data can wait one night."],
+    // Hieu: swears with the team, warm and respectful with Zeref
+    hieu: ['A party? Hell yes. For you, Zeref, anything.', "I'll drag the whole J floor there. Those clowns are coming whether they like it or not."],
   } as Record<string, string[]>,
   inviteYes: 'See you there',
   invited: '{name} is coming! ({n}/{total})',

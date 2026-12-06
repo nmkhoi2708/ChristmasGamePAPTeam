@@ -14,13 +14,14 @@ import { BACH_KEY } from '../gfx/bach';
 import { CHAU_KEY } from '../gfx/chau';
 import { QUAN_KEY } from '../gfx/quan';
 import { KHOI_KEY, KHOI_PORTRAIT } from '../gfx/khoi';
+import { HIEU_KEY } from '../gfx/hieu';
 import { setLoreFlag } from '../game/polaroids';
 import { loadZeref, saveZeref } from '../game/zerefLore';
 import { PARTY_STORY } from '../story/party';
 import { sfx } from '../audio/sfx';
 
 const S = 2.5; // chibi scale
-const EVERYONE = [JIMMY_KEY, HUY_KEY, CHINH_KEY, DUY_KEY, CHIANH_KEY, DUYD_KEY, NAM_KEY, LONG_KEY, KIET_KEY, BACH_KEY, CHAU_KEY, QUAN_KEY, KHOI_KEY];
+const EVERYONE = [JIMMY_KEY, HUY_KEY, CHINH_KEY, DUY_KEY, CHIANH_KEY, DUYD_KEY, NAM_KEY, LONG_KEY, KIET_KEY, BACH_KEY, CHAU_KEY, QUAN_KEY, KHOI_KEY, HIEU_KEY];
 
 /**
  * Side quest "Last Class & Christmas Party" (legendary 1, game/partyQuest.ts): Zeref's last class in a white
@@ -110,9 +111,9 @@ export class LastClassScene extends Phaser.Scene {
     // three rows of white desks, everyone sitting behind one
     const parts: Phaser.GameObjects.GameObject[] = [g, board, logo, zeref];
     EVERYONE.forEach((k, i) => {
-      const row = i < 5 ? 0 : i < 9 ? 1 : 2;
-      const inRow = row === 0 ? 5 : 4;
-      const col = row === 0 ? i : row === 1 ? i - 5 : i - 9;
+      const row = i < 5 ? 0 : i < 10 ? 1 : 2;
+      const inRow = row === 2 ? 4 : 5;
+      const col = row === 0 ? i : row === 1 ? i - 5 : i - 10;
       const x = W / 2 + (col - (inRow - 1) / 2) * 150 + (row === 1 ? 20 : 0);
       const y = 400 + row * 56;
       const sp = this.add.sprite(x, y, k, 0).setOrigin(0.5, 1).setScale(S * (1 + row * 0.08));

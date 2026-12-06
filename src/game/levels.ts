@@ -19,7 +19,7 @@ import type Phaser from 'phaser';
 export const CLEAR_SCORE: Record<string, number> = {
   'bench-press': 500, 'six-seven': 30, 'bird-photo': 800, 'snowman-dash': 2200, 'gift-drop': 3, 'doodle-noel': 2500,
   'aura-farm': 5000, 'hype-night': 15000, 'kiet-hunt': 1, 'block-exam': 1200, postcards: 2000, 'snow-forecast': 1000,
-  'feast-fall': 700,
+  'feast-fall': 700, 'mirror-check': 2000,
 };
 
 /** What changes in level 2, shown in the NPC talk and on the game's HUD. */
@@ -37,6 +37,7 @@ export const LEVEL2_TWIST: Record<string, string> = {
   postcards: '12 seconds per card',
   'snow-forecast': 'noisier gauges, a snowplow every study',
   'feast-fall': 'faster food, more bad bites',
+  'mirror-check': 'mirror mode: no arrows, left and right swapped, faster poses',
 };
 
 let current: { game: string; level: 1 | 2 } | null = null;

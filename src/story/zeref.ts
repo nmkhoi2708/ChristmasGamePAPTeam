@@ -88,8 +88,14 @@ export const ZEREF_STORY = {
     // Jimmy: larping show-off (not rich), mom jokes, taught Linear Algebra
     kitkat: [
       'Look at that form. I trained you well. Spiritually.',
-      "Matcha KitKat. Take it to Duy at the stadium. Tell him it's from a professional.",
+      "Matcha KitKat. Take it to Hieu at the J dorm. Tell him it's from a professional.",
       'Your mom already had two.',
+    ],
+    // Hieu: swears with the team, warm and respectful with Zeref
+    floorcard: [
+      'Hell yeah, Zeref. You still got it.',
+      'Here. The whole J floor signed this card. Took me a week to chase those clowns down for signatures.',
+      "Take it to Duy at the stadium. Tell him if he loses it, it's burpees till New Year.",
     ],
     // Duy: very chill, soft "hehe"
     courier: ['Hehe. Nice.', "Can you take this bag to Chau at the main gate? It's sealed. I didn't look. Didn't care. Hehe."],
@@ -161,8 +167,14 @@ export const ZEREF_STORY = {
       "Remember Wow Week? You taught me Linear Algebra. I still don't get eigenvalues, but I get this.",
       "This truss is basically a matrix. I'm basically a transformation. Your mom would be proud.",
     ],
+    // Hieu (Khoi, 2026-12-06): swears with the team, good to Zeref.
     kitkat: [
-      "Matcha KitKat? Hehe. Thanks.",
+      "Matcha KitKat? From Jimmy? That clown said he'd bring it himself. Lazy ass.",
+      "Thanks, Zeref. Seriously. You're the only one who actually shows up.",
+      "Back in Wow Week you carried the whole team and still checked if we'd eaten. Don't think I forgot that.",
+    ],
+    floorcard: [
+      'A card from the J floor? Hehe. Thanks.',
       "I'm supposed to carry a bag across campus later. Don't know what's in it. Don't really care. Hehe.",
     ],
     courier: ['Oh. The bag.', 'Please do not open it... It is nothing. Just letters.', 'Thank you, Zeref.'],

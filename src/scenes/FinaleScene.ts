@@ -14,6 +14,7 @@ import { BACH_KEY } from '../gfx/bach';
 import { CHAU_KEY } from '../gfx/chau';
 import { QUAN_KEY } from '../gfx/quan';
 import { KHOI_KEY, KHOI_PORTRAIT } from '../gfx/khoi';
+import { HIEU_KEY } from '../gfx/hieu';
 import { polaroidFace } from '../gfx/polaroidCard';
 import { POLAROIDS, loadBoard, setLoreFlag } from '../game/polaroids';
 import { loadZeref, saveZeref } from '../game/zerefLore';
@@ -60,7 +61,7 @@ export class FinaleScene extends Phaser.Scene {
     this.add.image(W / 2, 400, 'xmas-stage').setOrigin(0.5, 1).setScale(3);
     this.add.sprite(W / 2 - 120, 330, LONG_KEY, 0).setOrigin(0.5, 1).setScale(S);
     const lore = loadZeref();
-    const crowdKeys = [JIMMY_KEY, HUY_KEY, CHINH_KEY, DUY_KEY, CHIANH_KEY, DUYD_KEY, NAM_KEY, BACH_KEY, CHAU_KEY, QUAN_KEY, KHOI_KEY, ...(lore.kietComing ? [KIET_KEY] : [])];
+    const crowdKeys = [JIMMY_KEY, HUY_KEY, CHINH_KEY, DUY_KEY, CHIANH_KEY, DUYD_KEY, NAM_KEY, BACH_KEY, CHAU_KEY, QUAN_KEY, KHOI_KEY, HIEU_KEY, ...(lore.kietComing ? [KIET_KEY] : [])];
     crowdKeys.forEach((k, i) => {
       const x = 60 + (i * (W - 120)) / (crowdKeys.length - 1);
       const sp = this.add.sprite(x, 520 + (i % 2) * 8, k, 0).setOrigin(0.5, 1).setScale(S).setDepth(20);

@@ -16,6 +16,7 @@ export const SCENES = {
   postcards: 'Postcards',
   snowForecast: 'SnowForecast',
   feastFall: 'FeastFall',
+  mirrorCheck: 'MirrorCheck',
   board: 'MemoryBoard',
   pack: 'PackOpen',
   quiz: 'TutorQuiz',

@@ -74,6 +74,7 @@ export const POLAROIDS: Polaroid[] = [
   { id: 'postcards', title: 'Postcards', caption: 'Placeholder memory for Chau. Write the real story here.', image: '', rarity: 'common', npc: 'chau', unlock: { type: 'level', game: 'postcards' } },
   { id: 'snow-forecast', title: 'Lab Night', caption: 'Placeholder memory for Quan. Write the real story here.', image: '', rarity: 'common', npc: 'quan', unlock: { type: 'level', game: 'snow-forecast' } },
   { id: 'feast-fall', title: 'Feast', caption: 'Placeholder memory for Khoi. Write the real story here.', image: '', rarity: 'common', npc: 'khoi', unlock: { type: 'level', game: 'feast-fall' } },
+  { id: 'mirror-check', title: 'Pump Check', caption: 'Placeholder memory for Hieu. Write the real story here.', image: '', rarity: 'common', npc: 'hieu', unlock: { type: 'level', game: 'mirror-check' } },
 
   // ---- rare: "Zeref's facts", hidden spots on the map (HubScene.SECRETS sets rare-N) ----
   rare(1, 'The Gate', 'Move-In Day started here. The main gate is a triumphal arch.'),
@@ -89,7 +90,7 @@ export const POLAROIDS: Polaroid[] = [
 
   // ---- epic: hidden quests and achievements (game/zerefLore.ts) ----
   epic(1, 'First Delivery', 'The first thing Zeref passed along. [PLACEHOLDER: real memory]', 'Hand any item to the person it is meant for'),
-  epic(2, 'Say Hi to Everyone', 'Zeref stopped to chat with every single person on campus. [PLACEHOLDER: real memory]', 'Talk to all 13 people on campus'),
+  epic(2, 'Say Hi to Everyone', 'Zeref stopped to chat with every single person on campus. [PLACEHOLDER: real memory]', 'Talk to all 14 people on campus'),
   epic(3, 'Warm-Up', 'Three tutor sessions down, the night is young. [PLACEHOLDER: real memory]', 'Clear level 1 in any 3 games'),
   epic(4, 'Treasure Hunter', 'Zeref knows every corner of this campus. [PLACEHOLDER: real memory]', 'Find 3 hidden spots'),
   epic(5, 'Top of the Class', "Zeref's last tutor session, on the Auditorium steps. The freshmen asked the questions this time.", 'Find 3 hidden spots, then visit the Auditorium steps'),
@@ -124,6 +125,7 @@ const GAME_NAMES: Record<string, string> = {
   postcards: "Chau's Christmas Postcards",
   'snow-forecast': "Quan's Snow Forecast",
   'feast-fall': "Khoi's Feast Fall",
+  'mirror-check': "Hieu's Mirror Check",
 };
 
 export function lockedHint(p: Polaroid): string {

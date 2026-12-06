@@ -28,6 +28,8 @@ import { QUAN_PORTRAIT } from '../gfx/quan';
 import { QUAN_STORY } from '../story/quan';
 import { KHOI_PORTRAIT } from '../gfx/khoi';
 import { KHOI_STORY } from '../story/khoi';
+import { HIEU_PORTRAIT } from '../gfx/hieu';
+import { HIEU_STORY } from '../story/hieu';
 import { allFound, foundCount } from '../game/kietHunt';
 import { ZEREF_PORTRAIT } from '../gfx/sprites';
 import { ZEREF_STORY } from '../story/zeref';
@@ -66,6 +68,7 @@ const NPCS: Record<string, { story: Story; portrait: string; game: string }> = {
   chau: { story: CHAU_STORY, portrait: CHAU_PORTRAIT, game: 'postcards' },
   quan: { story: QUAN_STORY, portrait: QUAN_PORTRAIT, game: 'snow-forecast' },
   khoi: { story: KHOI_STORY, portrait: KHOI_PORTRAIT, game: 'feast-fall' },
+  hieu: { story: HIEU_STORY, portrait: HIEU_PORTRAIT, game: 'mirror-check' },
 };
 import { sfx } from '../audio/sfx';
 
@@ -576,7 +579,7 @@ export class HudScene extends Phaser.Scene {
     out.push(`${tick(deliveredCount(lore) === DELIVERIES)} Club Fair: deliveries ${deliveredCount(lore)}/${DELIVERIES}`);
     for (const c of CREWS) {
       const done = crewTokens(c.id).filter((t) => lore.delivered.includes(t.id)).length;
-      out.push(`      ${crewDone(lore, c.id) ? '*' : '-'} ${c.name} ${done}/3`);
+      out.push(`      ${crewDone(lore, c.id) ? '*' : '-'} ${c.name} ${done}/${crewTokens(c.id).length}`);
     }
     const games = Object.keys(CLEAR_SCORE);
     const lv1 = games.filter((g) => clearedLevel(g) >= 1).length, lv2 = games.filter((g) => clearedLevel(g) >= 2).length;

@@ -14,6 +14,7 @@ import { BACH_KEY } from '../gfx/bach';
 import { CHAU_KEY } from '../gfx/chau';
 import { QUAN_KEY } from '../gfx/quan';
 import { KHOI_KEY, KHOI_PORTRAIT } from '../gfx/khoi';
+import { HIEU_KEY, HIEU_PORTRAIT } from '../gfx/hieu';
 import { setLoreFlag } from '../game/polaroids';
 import { loadFriends, saveFriends } from '../game/friendship';
 import { FRIEND_STORY } from '../story/friends';
@@ -21,9 +22,10 @@ import { sfx } from '../audio/sfx';
 
 const S = 2.5; // chibi scale
 const BACK_ROW = [JIMMY_KEY, HUY_KEY, CHINH_KEY, DUY_KEY, CHIANH_KEY, DUYD_KEY, NAM_KEY];
-const FRONT_ROW = [LONG_KEY, KIET_KEY, BACH_KEY, CHAU_KEY, QUAN_KEY, KHOI_KEY];
+const FRONT_ROW = [LONG_KEY, KIET_KEY, BACH_KEY, CHAU_KEY, QUAN_KEY, KHOI_KEY, HIEU_KEY];
 const PORTRAITS: Record<string, [string, string]> = {
   jimmy: ['Jimmy', JIMMY_PORTRAIT], chianh: ['Chi Anh', CHIANH_PORTRAIT], long: ['Long', LONG_PORTRAIT], khoi: ['Khoi', KHOI_PORTRAIT],
+  hieu: ['Hieu', HIEU_PORTRAIT],
 };
 
 /**
@@ -118,7 +120,7 @@ export class DinnerScene extends Phaser.Scene {
     const steam = this.add.particles(480, ty - 14, 'snowflake', { speedY: { min: -30, max: -15 }, speedX: { min: -6, max: 6 }, lifespan: 1400, scale: { start: 1.5, end: 3 }, alpha: { start: 0.5, end: 0 }, frequency: 160 });
     steam.setDepth(4);
     FRONT_ROW.forEach((k, i) => {
-      const x = 210 + i * 110;
+      const x = 160 + i * 106;
       this.crowd.push(this.add.sprite(x, ty + 104, k, 0).setOrigin(0.5, 1).setScale(S * 1.08).setDepth(5));
     });
     this.add.sprite(70, ty + 20, PLAYER_KEY, 0).setOrigin(0.5, 1).setScale(S).setDepth(2);
