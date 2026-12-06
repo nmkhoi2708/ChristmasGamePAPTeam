@@ -296,7 +296,11 @@ export class HudScene extends Phaser.Scene {
     const img = this.add.image(this.mapOrigin.x, this.mapOrigin.y, key).setOrigin(0).setAlpha(0.95);
     this.dot = this.add.rectangle(0, 0, 4, 4, 0xd23b3b).setStrokeStyle(1, 0xffffff);
     this.tweens.add({ targets: this.dot, alpha: 0.3, yoyo: true, repeat: -1, duration: 400 });
-    this.mapLayer = this.add.container(0, 0, [frame, img, this.dot]);
+    // Everyone on campus: small white dots (delivery targets get the gold ring on top, see refreshTargets)
+    const portals = (this.hub as unknown as { portals: { kind: string; npc?: string; zone: Phaser.GameObjects.Zone }[] }).portals;
+    const people = portals.filter((q) => q.kind === 'npc').map((q) =>
+      this.add.rectangle(this.mapOrigin.x + (q.zone.x / 16) * MAP_SCALE, this.mapOrigin.y + (q.zone.y / 16) * MAP_SCALE, 3, 3, 0xffffff).setStrokeStyle(1, 0x0b1626));
+    this.mapLayer = this.add.container(0, 0, [frame, img, ...people, this.dot]);
   }
 
   private onPrompt(evt: PromptEvent): void {
