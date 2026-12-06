@@ -46,14 +46,14 @@ export const BLUEPRINTS: Blueprint[] = [
     rows: [
       '...WWWW...',
       '..WWWWWW..',
+      '...SSSS...',
+      '...WSSW...',
+      '...SSSS...',
+      '...RRRR...',
       '..SSSSSS..',
-      '..SWSSWS..',
-      '..SSSSSS..',
-      '..RRRRRR..',
-      '.SSSSSSSS.',
-      'WSSSGGSSSW',
-      '.SSSGGSSS.',
-      '..SSSSSS..',
+      '.WSSGGSSW.',
+      '..SSGGSS..',
+      '...SSSS...',
     ],
   },
 ];
@@ -94,16 +94,16 @@ export function mark(bp: Blueprint, build: Build): Marking {
 export const GRADES = ['F', 'D', 'C', 'B', 'A', 'A+'] as const;
 export function gradeOf(accuracy: number): number {
   if (accuracy >= 100) return 5;
-  if (accuracy >= 90) return 4;
-  if (accuracy >= 80) return 3;
-  if (accuracy >= 65) return 2;
-  if (accuracy >= 50) return 1;
+  if (accuracy >= 85) return 4;
+  if (accuracy >= 75) return 3;
+  if (accuracy >= 60) return 2;
+  if (accuracy >= 40) return 1;
   return 0;
 }
 
-/** Points for one build: 20 per right block, -10 per wrong one, +500 for a perfect build, +30 per second left if it got a B or better. */
+/** Points for one build: 20 per right block, -10 per wrong one, +500 for a perfect build, +30 per second left if it got a B (75%) or better. */
 export function buildScore(m: Marking, secondsLeft: number): { points: number; timeBonus: number; perfect: number } {
   const perfect = m.accuracy >= 100 ? 500 : 0;
-  const timeBonus = m.accuracy >= 80 ? Math.floor(secondsLeft) * 30 : 0;
+  const timeBonus = m.accuracy >= 75 ? Math.floor(secondsLeft) * 30 : 0;
   return { points: Math.max(0, m.right * 20 - m.wrong * 10) + perfect + timeBonus, timeBonus, perfect };
 }

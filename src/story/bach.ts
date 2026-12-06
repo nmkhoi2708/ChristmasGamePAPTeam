@@ -9,9 +9,9 @@ export const BACH_STORY = {
   /** Shown when you talk to him outside the F Building. The last line offers the choice. */
   intro: [
     'Hey Zeref. I made a little test for fun. The Block Exam. Relax, it is open-book. Mostly.',
-    'I hand you a blueprint, you rebuild it block by block. Igloo, Christmas tree, snowman. 30 seconds each.',
+    'I hand you a blueprint, you rebuild it block by block. Igloo, Christmas tree, snowman. 45 seconds each.',
     'Pick a block with 1-6 (or click it), then click or drag on the grid. Right-click erases. Enter hands it in early for bonus points.',
-    'Last question is closed-book: you only see the blueprint for 5 seconds. You will do fine.',
+    'Last question is closed-book: you only see the blueprint for 8 seconds. You will do fine.',
   ],
   introWithBest: 'Your best is {best}. Want a retake? No pressure.',
   choices: { yes: 'Start exam', no: 'Later' },
@@ -34,8 +34,8 @@ export const BACH_STORY = {
   /** Final verdict by total score. */
   ranks: [
     { min: 0, title: 'Retake', line: 'Retake anytime. I will help you study.' },
-    { min: 1500, title: 'Pass', line: 'A pass is a pass. Merry Christmas.' },
-    { min: 3000, title: 'Honours', line: 'Clean builds. Honours, well earned.' },
-    { min: 4500, title: 'Valedictorian', line: 'Valedictorian. Of course. You are Zeref.' },
+    { min: 1200, title: 'Pass', line: 'A pass is a pass. Merry Christmas.' },
+    { min: 2400, title: 'Honours', line: 'Clean builds. Honours, well earned.' },
+    { min: 3600, title: 'Valedictorian', line: 'Valedictorian. Of course. You are Zeref.' },
   ],
 };

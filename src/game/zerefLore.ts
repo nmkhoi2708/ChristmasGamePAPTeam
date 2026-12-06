@@ -59,7 +59,7 @@ export const NPC_NAMES: Record<string, string> = {
 /** Top rank (the fourth of four) per game, for the "Wrap Party" epic. Snowman Dash's top grade is A. */
 export const TOP_SCORES: Record<string, number> = {
   'bench-press': 1700, 'six-seven': 67, 'bird-photo': 3000, 'snowman-dash': 4500, 'gift-drop': 9, 'doodle-noel': 8000,
-  'aura-farm': 22000, 'hype-night': 58000, 'block-exam': 4500, postcards: 4800, 'snow-forecast': 2300, 'feast-fall': 2100,
+  'aura-farm': 22000, 'hype-night': 58000, 'block-exam': 3600, postcards: 4800, 'snow-forecast': 2300, 'feast-fall': 2100,
 };
 export const WRAP_PARTY_GAMES = 1;
 /** Hidden spots (rare cards) needed before Zeref's last tutor session opens on the B steps. */

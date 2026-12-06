@@ -13,8 +13,8 @@ import { openPackIfEarned } from './PackOpenScene';
 import { levelTag, playLevel } from '../game/levels';
 
 const GAME_ID = 'block-exam';
-const BUILD_MS = 30_000;
-const MEMO_MS = 5_000;
+const BUILD_MS = 45_000;
+const MEMO_MS = 8_000;
 
 // Layout (screen px)
 const GROUND = 300;
@@ -36,7 +36,7 @@ interface Result { name: string; marking: Marking; grade: number; points: number
 export class BlockExamScene extends Phaser.Scene {
   /** Level 2 = the harder version (game/levels.ts). */
   private lv2 = false;
-  private get buildMs() { return this.lv2 ? 25_000 : BUILD_MS; }
+  private get buildMs() { return this.lv2 ? 35_000 : BUILD_MS; }
   private phase: 'intro' | 'build' | 'marking' | 'over' = 'intro';
   private q = 0;
   private bp!: Blueprint;
@@ -44,6 +44,8 @@ export class BlockExamScene extends Phaser.Scene {
   private cells: (Phaser.GameObjects.Image | null)[][] = [];
   private selected: Block | 'erase' = 'S';
   private painting: Block | 'erase' | null = null;
+  /** Last cell painted in this drag, so a fast swipe fills every cell between two mouse events. */
+  private lastCell: { x: number; y: number } | null = null;
   private buildStart = 0;
   private lastSecond = 0;
   private warned = false;
@@ -110,7 +112,7 @@ export class BlockExamScene extends Phaser.Scene {
     this.add.text(20, 42, 'Esc to leave', { fontFamily: FONT, fontSize: '14px', color: '#ffffff' }).setDepth(1000).setShadow(1, 1, C.night, 0, true, true);
     this.add.rectangle(width / 2, 14, 300, 22, 0x0b1626, 0.85).setOrigin(0.5, 0).setStrokeStyle(3, 0xffffff).setDepth(1000);
     this.timeBar = this.add.rectangle(width / 2 - 146, 18, 292, 14, 0x2ecc71).setOrigin(0, 0).setDepth(1001);
-    this.timeText = this.add.text(width / 2 + 162, 18, '30', hud).setDepth(1000).setShadow(2, 2, C.night, 0, true, true);
+    this.timeText = this.add.text(width / 2 + 162, 18, String(this.buildMs / 1000), hud).setDepth(1000).setShadow(2, 2, C.night, 0, true, true);
     this.scoreText = this.add.text(width - 20, 14, '0', { ...hud, fontSize: '24px' }).setOrigin(1, 0).setDepth(1000).setShadow(3, 3, C.night, 0, true, true);
     this.add.text(width - 20, 46, `BEST ${loadBest(GAME_ID)}`, { ...hud, fontSize: '8px', color: '#ffffff' }).setOrigin(1, 0).setDepth(1000).setShadow(1, 1, C.night, 0, true, true);
 
@@ -118,7 +120,7 @@ export class BlockExamScene extends Phaser.Scene {
     this.input.mouse?.disableContextMenu();
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.pointerDown(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.pointerMove(p));
-    this.input.on('pointerup', () => { this.painting = null; });
+    this.input.on('pointerup', () => { this.painting = null; this.lastCell = null; });
     const kb = this.input.keyboard!;
     kb.on('keydown', (e: KeyboardEvent) => {
       const n = '123456'.indexOf(e.key);
@@ -161,7 +163,7 @@ export class BlockExamScene extends Phaser.Scene {
       sfx.countdown(true);
       this.phase = 'build';
       this.buildStart = this.time.now;
-      this.memoUntil = this.bp.closedBook ? this.time.now + (this.lv2 ? 4_000 : MEMO_MS) : 0;
+      this.memoUntil = this.bp.closedBook ? this.time.now + (this.lv2 ? 6_000 : MEMO_MS) : 0;
       this.handIn.setAlpha(1);
     });
   }
@@ -301,6 +303,7 @@ export class BlockExamScene extends Phaser.Scene {
     const c = this.cellAt(p.x, p.y);
     if (!c) return;
     this.painting = p.rightButtonDown() ? 'erase' : this.selected;
+    this.lastCell = c;
     this.paint(c.x, c.y);
   }
 
@@ -309,7 +312,22 @@ export class BlockExamScene extends Phaser.Scene {
     this.hover.setVisible(!!c);
     if (!c) return;
     this.hover.setPosition(BOARD.x + c.x * CELL, BOARD.y + c.y * CELL);
-    if (this.painting && p.isDown) this.paint(c.x, c.y);
+    if (this.painting && p.isDown) this.paintLine(this.lastCell ?? c, c);
+  }
+
+  /** Paint every cell on the line from a to b (Bresenham), then remember b. */
+  private paintLine(a: { x: number; y: number }, b: { x: number; y: number }): void {
+    let { x, y } = a;
+    const dx = Math.abs(b.x - x), dy = -Math.abs(b.y - y), sx = x < b.x ? 1 : -1, sy = y < b.y ? 1 : -1;
+    let err = dx + dy;
+    for (;;) {
+      this.paint(x, y);
+      if (x === b.x && y === b.y) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x += sx; }
+      if (e2 <= dx) { err += dx; y += sy; }
+    }
+    this.lastCell = b;
   }
 
   private paint(x: number, y: number): void {
