@@ -97,7 +97,7 @@ export const POLAROIDS: Polaroid[] = [
   epic(7, 'Campus Tour', 'Tree, stage, gate, stadium, library: one last lap. [PLACEHOLDER: real memory]', 'Visit 5 landmarks around campus'),
 
   { id: 'legendary-1', title: 'Last Class', caption: "Zeref's last class, then a Christmas party under the giant tree. Everyone came. [PLACEHOLDER: real memory]", image: '', rarity: 'legendary', unlock: { type: 'flag', flag: 'legendary-1' }, hint: 'Side quest: talk to everyone once, then see Khoi' },
-  { id: 'legendary-2', title: 'Thank You, Zeref', caption: 'The whole team. [PLACEHOLDER: real team photo]', image: '', rarity: 'legendary', unlock: { type: 'cards', ids: [...range('rare', 10), ...range('epic', 7)], flag: 'finale' }, hint: 'Every rare and epic card, then the show' },
+  { id: 'legendary-2', title: 'Dinner Together', caption: 'Everyone at one table at the E Building canteen. Zeref paid, like always. [PLACEHOLDER: real team photo]', image: '', rarity: 'legendary', unlock: { type: 'flag', flag: 'legendary-2' }, hint: 'Side quest: reach 50 friendship with everyone' },
 ];
 
 /** A rare card: a hidden spot on the map; unlocked by the lore flag `rare-N`. */
@@ -107,9 +107,6 @@ function rare(n: number, title: string, caption: string): Polaroid {
 /** An epic card: a hidden quest or achievement; unlocked by the lore flag `epic-N`. */
 function epic(n: number, title: string, caption: string, hint: string): Polaroid {
   return { id: `epic-${n}`, title, caption, image: '', rarity: 'epic', unlock: { type: 'flag', flag: `epic-${n}` }, hint };
-}
-function range(prefix: string, n: number): string[] {
-  return Array.from({ length: n }, (_, i) => `${prefix}-${i + 1}`);
 }
 
 /** Names used for the automatic "Play ..." hint on locked game cards. */

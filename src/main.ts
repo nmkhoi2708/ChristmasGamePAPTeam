@@ -17,6 +17,7 @@ import { HypeNightScene } from './scenes/HypeNightScene';
 import { MemoryBoardScene } from './scenes/MemoryBoardScene';
 import { PackOpenScene } from './scenes/PackOpenScene';
 import { TutorQuizScene } from './scenes/TutorQuizScene';
+import { DinnerScene } from './scenes/DinnerScene';
 import { LastClassScene } from './scenes/LastClassScene';
 import { FinaleScene } from './scenes/FinaleScene';
 import { BackpackScene } from './scenes/BackpackScene';
@@ -41,7 +42,7 @@ const game = new Phaser.Game({
   pixelArt: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { debug: false } },
-  scene: [BootScene, HubScene, HudScene, BenchPressScene, SixSevenScene, BirdPhotoScene, SnowmanDashScene, GiftDropScene, DoodleNoelScene, AuraFarmScene, HypeNightScene, BlockExamScene, PostcardsScene, SnowForecastScene, FeastFallScene, MemoryBoardScene, PackOpenScene, TutorQuizScene, FinaleScene, BackpackScene, LastClassScene],
+  scene: [BootScene, HubScene, HudScene, BenchPressScene, SixSevenScene, BirdPhotoScene, SnowmanDashScene, GiftDropScene, DoodleNoelScene, AuraFarmScene, HypeNightScene, BlockExamScene, PostcardsScene, SnowForecastScene, FeastFallScene, MemoryBoardScene, PackOpenScene, TutorQuizScene, FinaleScene, BackpackScene, LastClassScene, DinnerScene],
 });
 
 // Handy for poking at scenes from the browser console during development

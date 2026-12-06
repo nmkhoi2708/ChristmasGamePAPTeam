@@ -21,6 +21,7 @@ export const SCENES = {
   quiz: 'TutorQuiz',
   finale: 'Finale',
   lastClass: 'LastClass',
+  dinner: 'Dinner',
   backpack: 'Backpack',
 } as const;
 

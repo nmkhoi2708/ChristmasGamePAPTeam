@@ -28,6 +28,9 @@ import { type Polaroid, loadBoard, refreshBoard, setLoreFlag, unseenCount } from
 import { epicQuests } from '../game/epicQuests';
 import { PARTY_PEOPLE, invitedCount, partyReady } from '../game/partyQuest';
 import { PARTY_STORY } from '../story/party';
+import { FRIEND_GAME, FRIEND_GIFT, FRIEND_ITEM, PRESENT_COUNT, addFriend, dinnerReady, loadFriends, saveFriends } from '../game/friendship';
+import { FRIEND_STORY } from '../story/friends';
+import { PRESENT_KEY } from '../gfx/present';
 import { ICECREAM_CART_KEY, TRIPOD_KEY } from '../gfx/zeref';
 import { ZEREF_STORY } from '../story/zeref';
 import {
@@ -69,7 +72,7 @@ const PRINT_LIFE = 20000; // ms a footprint stays before fading
 
 interface Portal {
   zone: Phaser.GameObjects.Zone;
-  kind: 'game' | 'info' | 'npc' | 'board' | 'secret' | 'quiz' | 'party';
+  kind: 'game' | 'info' | 'npc' | 'board' | 'secret' | 'quiz' | 'party' | 'dinner';
   /** For hidden spots: which rare card. */
   secret?: number;
   scene?: string;
@@ -83,7 +86,7 @@ interface Portal {
   footprint?: Phaser.Geom.Rectangle;
 }
 
-export type PromptEvent = { kind: 'game' | 'info' | 'npc' | 'board' | 'secret' | 'quiz' | 'party'; title: string; info: string; ready: boolean } | null;
+export type PromptEvent = { kind: 'game' | 'info' | 'npc' | 'board' | 'secret' | 'quiz' | 'party' | 'dinner'; title: string; info: string; ready: boolean } | null;
 export type TalkEvent = { npc: string; scene: string };
 /** Emitted whenever Kiet's hunt changes; `found` is set when an item was just picked up. */
 export type HuntEvent = { found?: string };
@@ -126,6 +129,11 @@ export class HubScene extends Phaser.Scene {
   private tourZones: { id: string; rect: Phaser.Geom.Rectangle }[] = [];
   /** Where the party side quest starts: in front of the A Building (set from the map). */
   private partyAt = { x: 600, y: 904 };
+  /** Where the evening dinner starts: in front of the E Building canteen (set from the map). */
+  private dinnerAt = { x: 0, y: 0 };
+  /** Who Zeref is talking to (for the +30 friendship when he plays their game). */
+  private talkNpc: string | null = null;
+  private presentSprites = new Map<number, Phaser.GameObjects.Image>();
   /** Zeref's story progress (game/zerefLore.ts). */
   lore: ZerefState = loadZeref();
 
@@ -448,6 +456,13 @@ export class HubScene extends Phaser.Scene {
     const libA = objects.find((o) => o.type === 'building' && String(prop(o, 'key')) === 'A');
     if (libA) this.partyAt = { x: libA.x! + libA.width! / 2, y: libA.y! + libA.height! + 8 };
     this.addPartyPortal();
+    const canteen = objects.find((o) => o.type === 'building' && String(prop(o, 'key')) === 'E');
+    if (canteen) this.dinnerAt = { x: canteen.x! + canteen.width! / 2, y: canteen.y! + canteen.height! + 8 };
+    const played = this.registry.get('friendPlay') as string | undefined;
+    if (played) { this.registry.remove('friendPlay'); addFriend(played, FRIEND_GAME); }
+    this.talkNpc = null;
+    this.spawnPresents();
+    this.addDinnerPortal();
 
     this.scene.launch(SCENES.hud, { hub: this });
     this.scene.bringToTop(SCENES.hud);
@@ -529,10 +544,15 @@ export class HubScene extends Phaser.Scene {
       this.startMinigame(SCENES.lastClass, { x: this.player.x, y: this.player.y });
       return;
     }
+    if (portal.kind === 'dinner') {
+      this.startMinigame(SCENES.dinner, { x: this.player.x, y: this.player.y });
+      return;
+    }
     if (portal.kind === 'npc') {
       this.talking = true;
       this.player.setVelocity(0, 0);
       this.player.anims.stop();
+      this.talkNpc = portal.npc!;
       if (!this.lore.talkedTo.includes(portal.npc!)) {
         this.lore.talkedTo.push(portal.npc!);
         saveZeref(this.lore);
@@ -562,6 +582,8 @@ export class HubScene extends Phaser.Scene {
       });
       return;
     }
+    // playing someone's game: +30 friendship once Zeref is back (game/friendship.ts)
+    if (this.talkNpc) this.registry.set('friendPlay', this.talkNpc);
     this.startMinigame(scene, { x: this.player.x, y: this.player.y });
   }
 
@@ -583,6 +605,7 @@ export class HubScene extends Phaser.Scene {
     this.leaveFootprints();
     this.checkPickups();
     this.checkTour();
+    this.checkPresents();
 
     // See-through buildings when you walk behind them
     const pb = this.player.getBounds();
@@ -780,7 +803,11 @@ export class HubScene extends Phaser.Scene {
   /** Zeref hands over a token. Returns the lore talk it unlocks. Crew epics open after the talk (afterDelivery). */
   deliver(t: TokenDef): string[] {
     const s = this.lore;
-    if (!s.delivered.includes(t.id)) s.delivered.push(t.id);
+    if (!s.delivered.includes(t.id)) {
+      s.delivered.push(t.id);
+      if (t.to) addFriend(t.to, FRIEND_ITEM);
+      this.addDinnerPortal();
+    }
     saveZeref(s);
     sfx.good();
     this.events.emit('story', {});
@@ -813,6 +840,63 @@ export class HubScene extends Phaser.Scene {
     if (!partyReady(this.lore) || this.portals.some((p) => p.kind === 'party')) return;
     const at = this.snapToWalkable(this.partyAt.x, this.partyAt.y);
     this.portals.push({ zone: this.add.zone(at.x, at.y, 30, 24), kind: 'party', title: PARTY_STORY.partyPrompt, info: '', ready: true, priority: -2 });
+  }
+
+  // ---- Friendship & the evening dinner (game/friendship.ts) ---------------------------
+
+  /** Presents hidden around campus: spots picked once (saved), each picked up once. */
+  private spawnPresents(): void {
+    this.presentSprites.clear();
+    const f = loadFriends();
+    if (!f.spots.length || f.spots.some((p) => this.blockedLayer.getTileAt(p.x, p.y))) {
+      f.spots = pickSpots(this.huntCandidates(), PRESENT_COUNT);
+      f.found = f.found.filter((i) => i < f.spots.length);
+      saveFriends(f);
+    }
+    f.spots.forEach((p, i) => {
+      if (f.found.includes(i)) return;
+      const x = p.x * 16 + 8, y = p.y * 16 + 13;
+      const shadow = this.add.image(x, y - 1, 'shadow').setScale(0.45).setAlpha(0.8).setDepth(0.6);
+      const img = this.add.image(x, y, PRESENT_KEY).setOrigin(0.5, 1).setDepth(y);
+      img.once(Phaser.GameObjects.Events.DESTROY, () => shadow.destroy());
+      this.tweens.add({ targets: img, y: y - 1.5, yoyo: true, repeat: -1, duration: 900 + Math.random() * 300, ease: 'Sine.easeInOut' });
+      this.presentSprites.set(i, img);
+    });
+  }
+
+  private checkPresents(): void {
+    if (!this.presentSprites.size) return;
+    const px = this.player.x, py = this.player.y - 3;
+    for (const [i, img] of this.presentSprites) {
+      if (Phaser.Math.Distance.Between(px, py, img.x, img.y - 4) > PICKUP) continue;
+      this.presentSprites.delete(i);
+      const f = loadFriends();
+      if (!f.found.includes(i)) { f.found.push(i); f.held++; }
+      saveFriends(f);
+      this.tweens.killTweensOf(img);
+      this.tweens.add({ targets: img, y: img.y - 14, scale: 1.3, alpha: 0, duration: 500, ease: 'Quad.easeOut', onComplete: () => img.destroy() });
+      sfx.dashCoin(f.held);
+      this.events.emit('toast', FRIEND_STORY.foundPresent.replace('{n}', String(f.held)));
+    }
+  }
+
+  /** Zeref hands someone a present: +10 friendship (the HUD shows their thank-you line). */
+  givePresent(npc: string): void {
+    const f = loadFriends();
+    if (f.held <= 0) return;
+    f.held--;
+    saveFriends(f);
+    addFriend(npc, FRIEND_GIFT);
+    sfx.good();
+    this.events.emit('story', {});
+    this.addDinnerPortal();
+  }
+
+  /** Everyone at 50+: dinner starts in front of the E Building canteen. */
+  private addDinnerPortal(): void {
+    if (!this.dinnerAt.x || !dinnerReady(loadFriends()) || this.portals.some((p) => p.kind === 'dinner')) return;
+    const at = this.snapToWalkable(this.dinnerAt.x, this.dinnerAt.y);
+    this.portals.push({ zone: this.add.zone(at.x, at.y, 30, 24), kind: 'dinner', title: FRIEND_STORY.dinnerPrompt, info: '', ready: true, priority: -2 });
   }
 
   /** Kiet agrees to come to the show (he joins the finale crowd). */
@@ -939,6 +1023,8 @@ export class HubScene extends Phaser.Scene {
     this.hunt.status = 'done';
     this.hunt.completed++;
     saveHunt(this.hunt);
+    addFriend('kiet', FRIEND_GAME);
+    this.addDinnerPortal();
     saveBest('kiet-hunt', this.hunt.completed); // first hunt = level 1 (his notebook token); level 2 is BackpackScene
     sfx.fanfare();
     this.events.emit('toast', KIET_STORY.thanks);
