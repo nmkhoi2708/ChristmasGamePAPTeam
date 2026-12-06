@@ -25,10 +25,11 @@ import {
 } from '../game/kietHunt';
 import { BOARD_KEY } from '../gfx/polaroids';
 import { type Polaroid, loadBoard, refreshBoard, setLoreFlag, unseenCount } from '../game/polaroids';
+import { epicQuests } from '../game/epicQuests';
 import { ICECREAM_CART_KEY, TRIPOD_KEY } from '../gfx/zeref';
 import { ZEREF_STORY } from '../story/zeref';
 import {
-  CREWS, NPC_NAMES, QUIZ_NEEDS_RARES, TOKENS, type TokenDef, WRAP_PARTY_GAMES, crewDone, finaleReady, isEarned, loadZeref, saveZeref, topRankCount,
+  CREWS, NPC_NAMES, QUIZ_NEEDS_RARES, TOKENS, type TokenDef, crewDone, finaleReady, isEarned, loadZeref, saveZeref,
   type ZerefState,
 } from '../game/zerefLore';
 
@@ -119,6 +120,8 @@ export class HubScene extends Phaser.Scene {
   private namedBuildings: { title: string; rect: Phaser.Geom.Rectangle }[] = [];
   private blockedLayer!: Phaser.Tilemaps.TilemapLayer;
   private boardBubble: Phaser.GameObjects.Text | null = null;
+  /** Campus Tour check areas (epic 7), in world pixels; only the spots not visited yet. */
+  private tourZones: { id: string; rect: Phaser.Geom.Rectangle }[] = [];
   /** Zeref's story progress (game/zerefLore.ts). */
   lore: ZerefState = loadZeref();
 
@@ -129,6 +132,7 @@ export class HubScene extends Phaser.Scene {
   create(): void {
     this.portals = [];
     this.buildings = [];
+    this.tourZones = [];
     this.activePortal = null;
     this.entering = false;
     this.talking = false;
@@ -436,6 +440,8 @@ export class HubScene extends Phaser.Scene {
     kb.on('keydown-SPACE', this.tryEnter, this);
     kb.on('keydown-ENTER', this.tryEnter, this);
 
+    this.addTourZones(objects);
+
     this.scene.launch(SCENES.hud, { hub: this });
     this.scene.bringToTop(SCENES.hud);
     this.checkNewPolaroids(900);
@@ -516,6 +522,10 @@ export class HubScene extends Phaser.Scene {
       this.talking = true;
       this.player.setVelocity(0, 0);
       this.player.anims.stop();
+      if (!this.lore.talkedTo.includes(portal.npc!)) {
+        this.lore.talkedTo.push(portal.npc!);
+        saveZeref(this.lore);
+      }
       const evt: TalkEvent = { npc: portal.npc!, scene: portal.scene! };
       this.events.emit('talk', evt);
       return;
@@ -531,6 +541,9 @@ export class HubScene extends Phaser.Scene {
   /** Called by the HUD when a conversation ends; `scene` set means the player agreed to play. */
   endTalk(scene?: string): void {
     if (!scene) {
+      // a finished epic quest (e.g. the 13th person just said hi) drops its pack before Zeref walks on
+      const fresh = this.checkEpics();
+      if (fresh.length) { this.openPackHere(fresh, 300); return; }
       // small delay so the closing key press doesn't reopen the dialogue
       this.time.delayedCall(200, () => {
         this.talking = false;
@@ -558,6 +571,7 @@ export class HubScene extends Phaser.Scene {
     this.playerShadow.setPosition(this.player.x, this.player.y - 1);
     this.leaveFootprints();
     this.checkPickups();
+    this.checkTour();
 
     // See-through buildings when you walk behind them
     const pb = this.player.getBounds();
@@ -634,7 +648,7 @@ export class HubScene extends Phaser.Scene {
   }
 
   private findSecret(portal: Portal): void {
-    const fresh = setLoreFlag(`rare-${portal.secret}`);
+    const fresh = [...setLoreFlag(`rare-${portal.secret}`), ...this.checkEpics()];
     this.portals = this.portals.filter((p) => p !== portal);
     portal.zone.destroy();
     this.activePortal = null;
@@ -712,14 +726,44 @@ export class HubScene extends Phaser.Scene {
         this.events.emit('story', {});
       }));
     }
-    // catch up on crew epics (e.g. after a polaroid reset while the deliveries stayed done)
-    for (const c of CREWS) if (crewDone(s, c.id) && !loadBoard().flags.includes(c.epic)) this.openPackHere(setLoreFlag(c.epic), 2600);
-    const board = loadBoard();
-    if (!board.collected.includes('epic-6') && topRankCount() >= WRAP_PARTY_GAMES) {
-      const cards = setLoreFlag('epic-6');
-      this.time.delayedCall(1600, () => this.events.emit('toast', ZEREF_STORY.wrapParty.replace('{n}', String(WRAP_PARTY_GAMES))));
-      this.openPackHere(cards, 2600);
-    }
+    // epic quests finished in a game (Warm-Up, All-Nighter) or kept done across a polaroid reset
+    this.openPackHere(this.checkEpics(), 2600);
+  }
+
+  /** Unlocks every epic polaroid whose quest is done (game/epicQuests.ts). Returns the new cards for a pack. */
+  checkEpics(): Polaroid[] {
+    const fresh: Polaroid[] = [];
+    for (const q of epicQuests(this.lore)) if (q.ready && !q.done) fresh.push(...setLoreFlag(q.id));
+    return fresh;
+  }
+
+  /** Campus Tour (epic 7): an area around each of the five spots. */
+  private addTourZones(objects: TiledObj[]): void {
+    const at = (id: string, x: number, y: number, w: number, h: number) => {
+      if (!this.lore.toured.includes(id)) this.tourZones.push({ id, rect: new Phaser.Geom.Rectangle(x - w / 2, y - h / 2, w, h) });
+    };
+    const tree = objects.find((o) => o.name === 'giant-tree');
+    if (tree) at('tree', tree.x!, tree.y!, 200, 140);
+    const stage = objects.find((o) => o.type === 'stage');
+    if (stage) at('stage', stage.x! + stage.width! / 2, stage.y! + stage.height!, stage.width! + 120, 120);
+    const gate = objects.find((o) => o.name === 'gate');
+    if (gate) at('gate', gate.x!, gate.y!, 200, 120);
+    const duy = objects.find((o) => o.type === 'npc' && String(prop(o, 'npc')) === 'duy'); // at the stadium entrance
+    if (duy) at('stadium', duy.x!, duy.y! - 40, 200, 160);
+    const lib = objects.find((o) => o.type === 'building' && String(prop(o, 'key')) === 'A');
+    if (lib) at('library', lib.x! + lib.width! / 2, lib.y! + lib.height! / 2, lib.width! + 96, lib.height! + 96);
+  }
+
+  private checkTour(): void {
+    if (!this.tourZones.length) return;
+    const { x, y } = this.player;
+    const hit = this.tourZones.find((z) => z.rect.contains(x, y));
+    if (!hit) return;
+    this.tourZones = this.tourZones.filter((z) => z !== hit);
+    if (!this.lore.toured.includes(hit.id)) this.lore.toured.push(hit.id);
+    saveZeref(this.lore);
+    this.events.emit('story', {});
+    this.openPackHere(this.checkEpics());
   }
 
   /** Zeref hands over a token. Returns the lore talk it unlocks. Crew epics open after the talk (afterDelivery). */
@@ -732,28 +776,19 @@ export class HubScene extends Phaser.Scene {
     return ZEREF_STORY.lore[t.id] ?? [];
   }
 
-  /** After a delivery's lore talk: if that finished a crew, its epic pack. */
+  /** After a delivery's lore talk: a note when that finished a crew; endTalk then drops any epic pack (First Delivery). */
   afterDelivery(t: TokenDef): void {
     const crew = CREWS.find((c) => c.id === t.crew);
-    if (crew && crewDone(this.lore, crew.id)) {
-      const fresh = setLoreFlag(crew.epic);
-      if (fresh.length) {
-        this.events.emit('toast', ZEREF_STORY.crewDone.replace('{crew}', crew.name));
-        this.openPackHere(fresh, 1200);
-        return;
-      }
-    }
+    if (crew && crewDone(this.lore, crew.id)) this.events.emit('toast', ZEREF_STORY.crewDone.replace('{crew}', crew.name));
     this.endTalk(undefined);
   }
 
-  /** Kiet agrees to come to the show (epic 7). */
+  /** Kiet agrees to come to the show (he joins the finale crowd). */
   kietComes(): void {
     this.lore.kietComing = true;
     saveZeref(this.lore);
     this.events.emit('toast', ZEREF_STORY.kietYes);
-    const fresh = setLoreFlag('epic-7');
-    if (fresh.length) this.openPackHere(fresh, 1200);
-    else this.endTalk(undefined);
+    this.endTalk(undefined);
   }
 
   /** Marks an act's talk as done (Chau's cover story, Khoi's to-do list). */

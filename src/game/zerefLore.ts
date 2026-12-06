@@ -6,7 +6,7 @@ import { clearedLevel } from './levels';
  * You play as Zeref on his last Christmas Eve at VinUni. Every NPC asks him for one more tutor session (their
  * minigame). Clearing LEVEL 1 of a game (game/levels.ts) hands Zeref a token, and the NPC asks him to drop it off
  * with someone else. Clearing level 2 as well unlocks that person's polaroid. Without knowing it, Zeref is carrying the pieces of the team's
- * thank-you guidebook around campus. 12 deliveries in 4 crews of 3; finishing a crew unlocks an epic polaroid.
+ * thank-you guidebook around campus. 12 deliveries in 4 crews of 3. (The 7 epic polaroids are side quests: game/epicQuests.ts.)
  * When every crew is done and Chi Anh has wrapped the guidebook, Long calls Zeref onto the Christmas stage.
  *
  * Nothing here is strict: every game can be played at any time, deliveries can happen in any order, and the
@@ -44,11 +44,11 @@ export const TOKENS: TokenDef[] = [
   { id: 'guidebook', name: 'Wrapped Guidebook', from: 'chianh', game: 'gift-drop', to: null, crew: null },
 ];
 
-export const CREWS: { id: Crew; name: string; epic: string }[] = [
-  { id: 'research', name: 'Research crew', epic: 'epic-1' },
-  { id: 'pages', name: 'Pages crew', epic: 'epic-2' },
-  { id: 'stage', name: 'Stage crew', epic: 'epic-3' },
-  { id: 'messages', name: 'Messages crew', epic: 'epic-4' },
+export const CREWS: { id: Crew; name: string }[] = [
+  { id: 'research', name: 'Research crew' },
+  { id: 'pages', name: 'Pages crew' },
+  { id: 'stage', name: 'Stage crew' },
+  { id: 'messages', name: 'Messages crew' },
 ];
 
 export const NPC_NAMES: Record<string, string> = {
@@ -61,9 +61,9 @@ export const TOP_SCORES: Record<string, number> = {
   'bench-press': 1700, 'six-seven': 67, 'bird-photo': 3000, 'snowman-dash': 4500, 'gift-drop': 9, 'doodle-noel': 8000,
   'aura-farm': 22000, 'hype-night': 58000, 'block-exam': 4500, postcards: 4800, 'snow-forecast': 2300, 'feast-fall': 2100,
 };
-export const WRAP_PARTY_GAMES = 5;
+export const WRAP_PARTY_GAMES = 1;
 /** Hidden spots (rare cards) needed before Zeref's last tutor session opens on the B steps. */
-export const QUIZ_NEEDS_RARES = 5;
+export const QUIZ_NEEDS_RARES = 3;
 
 // ---- saved state ----------------------------------------------------------------------
 
@@ -77,16 +77,20 @@ export interface ZerefState {
   announced: string[];
   /** Token ids delivered to their NPC. */
   delivered: string[];
-  /** Kiet agreed to come to the show (epic 7). */
+  /** Kiet agreed to come to the show (he joins the finale crowd). */
   kietComing: boolean;
   /** The finale has played at least once. */
   finaleSeen: boolean;
+  /** NPC ids Zeref has talked to at least once ("Say Hi to Everyone", epic 2). */
+  talkedTo: string[];
+  /** Campus Tour spots visited (epic 7, ids from epicQuests TOUR_SPOTS). */
+  toured: string[];
 }
 
 const KEY = 'quest:zeref';
 
 export function loadZeref(): ZerefState {
-  const base: ZerefState = { introSeen: false, metChau: false, metKhoi: false, announced: [], delivered: [], kietComing: false, finaleSeen: false };
+  const base: ZerefState = { introSeen: false, metChau: false, metKhoi: false, announced: [], delivered: [], kietComing: false, finaleSeen: false, talkedTo: [], toured: [] };
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return { ...base, ...(JSON.parse(raw) as Partial<ZerefState>) };

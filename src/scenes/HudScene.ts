@@ -32,10 +32,11 @@ import { allFound, foundCount } from '../game/kietHunt';
 import { ZEREF_PORTRAIT } from '../gfx/sprites';
 import { ZEREF_STORY } from '../story/zeref';
 import {
-  CHIANH_LEVEL2_DELIVERIES, CREWS, DELIVERIES, NPC_NAMES, QUIZ_NEEDS_RARES, type TokenDef, allCrewsDone, bag, crewDone, crewTokens, deliveredCount,
+  CHIANH_LEVEL2_DELIVERIES, CREWS, DELIVERIES, NPC_NAMES, type TokenDef, allCrewsDone, bag, crewDone, crewTokens, deliveredCount,
   incomingFor, level2Open, tokenFor,
 } from '../game/zerefLore';
 import { loadBoard } from '../game/polaroids';
+import { epicQuests } from '../game/epicQuests';
 import { CLEAR_SCORE, LEVEL2_TWIST, clearedLevel, setPlayLevel } from '../game/levels';
 
 /** What every NPC's story file provides (Kiet's has more: his hunt lines are handled in hubTalk()). */
@@ -109,6 +110,8 @@ export class HudScene extends Phaser.Scene {
     onAlt?: () => void;
   } | null = null;
   private questLog: Phaser.GameObjects.Container | null = null;
+  /** Which page of the quest log is showing: the story, or the 7 epic polaroid quests (never shown on the main screen). */
+  private questTab: 'story' | 'epic' = 'story';
   private tracker!: Phaser.GameObjects.Container;
   private trackerTitle!: Phaser.GameObjects.Text;
   private trackerSlots: Phaser.GameObjects.GameObject[] = [];
@@ -179,6 +182,8 @@ export class HudScene extends Phaser.Scene {
     const kb = this.input.keyboard!;
     for (const k of ['E', 'SPACE', 'ENTER']) kb.on(`keydown-${k}`, () => this.advanceTalk());
     kb.on('keydown-ESC', () => { if (this.questLog) this.toggleQuestLog(); else this.closeTalk(); });
+    kb.addCapture('TAB');
+    kb.on('keydown-TAB', () => { if (this.questLog) this.switchQuestTab(); });
     kb.on('keydown-ONE', () => this.pickLevelOne());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.hub.events.off('talk', this.onTalk, this);
@@ -438,6 +443,65 @@ export class HudScene extends Phaser.Scene {
   private toggleQuestLog(): void {
     if (this.questLog) { this.closeQuestLog(); return; }
     if (this.talk) return;
+    this.openQuestLog();
+  }
+
+  private switchQuestTab(tab?: 'story' | 'epic'): void {
+    this.questTab = tab ?? (this.questTab === 'story' ? 'epic' : 'story');
+    this.closeQuestLog();
+    this.openQuestLog();
+  }
+
+  private openQuestLog(): void {
+    const { width, height } = this.scale;
+    const w = 600, h = 400;
+    const bg = this.add.rectangle(0, 0, w, h, 0x0b1626, 0.94).setOrigin(0).setStrokeStyle(3, 0xf2c14e);
+    const title = this.add.text(20, 16, "ZEREF'S LAST LAP", { fontFamily: TITLE_FONT, fontSize: '16px', color: '#f2c14e' });
+    const close = this.add.text(w - 16, 18, '[Q] close', { fontFamily: FONT, fontSize: '16px', color: '#dbe9f7' }).setOrigin(1, 0);
+    bg.setInteractive().on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => { e.stopPropagation(); this.closeQuestLog(); });
+
+    // tabs: Story | Epic quests (switch with Tab or a click)
+    const epicsDone = loadBoard().collected.filter((id) => id.startsWith('epic-')).length;
+    const tabs: Phaser.GameObjects.Text[] = [];
+    let tx = 20;
+    for (const [id, label] of [['story', 'Story'], ['epic', `Epic quests ${epicsDone}/7`]] as const) {
+      const on = this.questTab === id;
+      const t = this.add.text(tx, 46, label, {
+        fontFamily: FONT, fontSize: '16px', color: on ? '#0b1626' : '#dbe9f7',
+        backgroundColor: on ? (id === 'epic' ? '#b98cf0' : '#f2c14e') : '#1d2f4a', padding: { x: 8, y: 3 },
+      });
+      t.setInteractive({ useHandCursor: true }).on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+        e.stopPropagation();
+        if (!on) this.switchQuestTab(id);
+      });
+      tabs.push(t);
+      tx += t.width + 8;
+    }
+    const tabHint = this.add.text(tx + 4, 49, '[Tab]', { fontFamily: FONT, fontSize: '14px', color: '#7f93ad' });
+
+    const parts: Phaser.GameObjects.GameObject[] = [];
+    let bottom: number;
+    if (this.questTab === 'story') {
+      const body = this.add.text(20, 84, this.storyLines().join('\n'), { fontFamily: FONT, fontSize: '17px', color: '#ffffff', lineSpacing: 2, wordWrap: { width: w - 40 } });
+      parts.push(body);
+      bottom = body.y + body.height;
+    } else {
+      let y = 84;
+      for (const q of epicQuests(this.hub.lore)) {
+        const head = this.add.text(20, y, `${q.done ? '[x]' : '[ ]'} ${q.title}`, { fontFamily: FONT, fontSize: '17px', color: q.done ? '#c9a6ff' : '#ffffff' });
+        const prog = this.add.text(w - 20, y + 1, q.done ? 'polaroid earned' : q.progress, { fontFamily: FONT, fontSize: '15px', color: q.done ? '#c9a6ff' : '#f2c14e' }).setOrigin(1, 0);
+        const goal = this.add.text(48, y + 21, q.goal, { fontFamily: FONT, fontSize: '14px', color: q.done ? '#8a7aa8' : '#b7c7db', wordWrap: { width: w - 68 } });
+        parts.push(head, prog, goal);
+        y = goal.y + goal.height + 8;
+      }
+      bottom = y;
+    }
+    bg.setSize(w, Math.max(h, bottom + 20));
+    this.questLog = this.add.container((width - w) / 2, Math.max(10, (height - bg.height) / 2), [bg, title, close, ...tabs, tabHint, ...parts]).setDepth(60);
+  }
+
+  /** The story page: the five acts, crews, games, what Zeref is carrying. */
+  private storyLines(): string[] {
     const lore = this.hub.lore;
     const board = loadBoard();
     const has = (id: string) => board.collected.includes(id);
@@ -463,18 +527,8 @@ export class HudScene extends Phaser.Scene {
     }
     out.push('', `${tick(has('legendary-2') || lore.finaleSeen)} Christmas Stage: ${this.hub.finaleReady() ? 'talk to Long, the stage is ready!' : 'not ready yet'}`);
     const rares = board.collected.filter((id) => id.startsWith('rare-')).length;
-    const epics = board.collected.filter((id) => id.startsWith('epic-')).length;
-    out.push('', `Hidden spots ${rares}/10 · Secrets ${epics}/7${rares >= QUIZ_NEEDS_RARES && !has('epic-5') ? ' · the Auditorium steps are calling...' : ''}`);
-
-    const { width, height } = this.scale;
-    const w = 600, h = 400;
-    const bg = this.add.rectangle(0, 0, w, h, 0x0b1626, 0.94).setOrigin(0).setStrokeStyle(3, 0xf2c14e);
-    const title = this.add.text(20, 16, "ZEREF'S LAST LAP", { fontFamily: TITLE_FONT, fontSize: '16px', color: '#f2c14e' });
-    const close = this.add.text(w - 16, 18, '[Q] close', { fontFamily: FONT, fontSize: '16px', color: '#dbe9f7' }).setOrigin(1, 0);
-    const body = this.add.text(20, 50, out.join('\n'), { fontFamily: FONT, fontSize: '17px', color: '#ffffff', lineSpacing: 2, wordWrap: { width: w - 40 } });
-    bg.setInteractive().on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => { e.stopPropagation(); this.closeQuestLog(); });
-    bg.setSize(w, Math.max(h, body.height + 70));
-    this.questLog = this.add.container((width - w) / 2, Math.max(10, (height - bg.height) / 2), [bg, title, close, body]).setDepth(60);
+    out.push('', `Hidden spots ${rares}/10`);
+    return out;
   }
 
   /** Kiet's lines depend on where his Lost & Found hunt is at. */

@@ -19,7 +19,7 @@
  * Rarity plan (Khoi, 2026-12-02):
  *   common     blue    basic cards from finishing minigames
  *   rare       green   interacting with hidden features on the map (10)
- *   epic       purple  hidden quests and achievements (7)
+ *   epic       purple  side quests (7), listed only in the quest log's Epic quests tab (game/epicQuests.ts)
  *   legendary  yellow  earned by collecting a certain combo of other cards
  * Rare and epic cards are earned through the story layer (game/zerefLore.ts, HubScene secrets).
  */
@@ -88,13 +88,13 @@ export const POLAROIDS: Polaroid[] = [
   rare(10, 'Pinned Note', "A note pinned to the back of the Memory Board: [PLACEHOLDER: Zeref's favourite fact about VinUni]"),
 
   // ---- epic: hidden quests and achievements (game/zerefLore.ts) ----
-  epic(1, 'The Notebook', 'The Research crew finished their deliveries. [PLACEHOLDER: real memory]', 'Finish every Research crew delivery'),
-  epic(2, 'Cover Shot', 'The Pages crew finished their deliveries. [PLACEHOLDER: real memory]', 'Finish every Pages crew delivery'),
-  epic(3, 'Stage Build', 'The Stage crew finished their deliveries. [PLACEHOLDER: real memory]', 'Finish every Stage crew delivery'),
-  epic(4, 'Signed by Everyone', 'The Messages crew finished their deliveries. [PLACEHOLDER: real memory]', 'Finish every Messages crew delivery'),
-  epic(5, 'Top of the Class', "Zeref's last tutor session, on the Auditorium steps. The freshmen asked the questions this time.", 'Find hidden spots, then visit the Auditorium steps'),
-  epic(6, 'All-Nighter', 'Top rank in five games. Nobody slept.', 'Reach the top rank in 5 games'),
-  epic(7, "Introvert's Encore", 'Kiet came to the show. He even stood near the front.', 'Convince someone quiet to come to the show'),
+  epic(1, 'First Delivery', 'The first thing Zeref passed along. [PLACEHOLDER: real memory]', 'Hand any item to the person it is meant for'),
+  epic(2, 'Say Hi to Everyone', 'Zeref stopped to chat with every single person on campus. [PLACEHOLDER: real memory]', 'Talk to all 13 people on campus'),
+  epic(3, 'Warm-Up', 'Three tutor sessions down, the night is young. [PLACEHOLDER: real memory]', 'Clear level 1 in any 3 games'),
+  epic(4, 'Treasure Hunter', 'Zeref knows every corner of this campus. [PLACEHOLDER: real memory]', 'Find 3 hidden spots'),
+  epic(5, 'Top of the Class', "Zeref's last tutor session, on the Auditorium steps. The freshmen asked the questions this time.", 'Find 3 hidden spots, then visit the Auditorium steps'),
+  epic(6, 'All-Nighter', 'Top rank in a game. Nobody slept.', 'Reach the top rank in any game'),
+  epic(7, 'Campus Tour', 'Tree, stage, gate, stadium, library: one last lap. [PLACEHOLDER: real memory]', 'Visit 5 landmarks around campus'),
 
   { id: 'legendary-1', title: 'The Full Guidebook', caption: 'Every page of the guidebook. [PLACEHOLDER]', image: '', rarity: 'legendary', unlock: { type: 'cards', ids: GAME_CARD_IDS() }, hint: 'Collect every common card' },
   { id: 'legendary-2', title: 'Thank You, Zeref', caption: 'The whole team. [PLACEHOLDER: real team photo]', image: '', rarity: 'legendary', unlock: { type: 'cards', ids: [...range('rare', 10), ...range('epic', 7)], flag: 'finale' }, hint: 'Every rare and epic card, then the show' },

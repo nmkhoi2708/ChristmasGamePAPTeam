@@ -175,7 +175,7 @@ export const ZEREF_STORY = {
   } as Record<string, string[]>,
   crewDone: 'The {crew} is done! Everyone seems weirdly busy...',
 
-  /** Kiet, once every crew is done (epic 7). */
+  /** Kiet, once every crew is done (he joins the finale crowd). */
   // Kiet (Khoi, 2026-12-02): introvert, polite, short and a bit apologetic.
   kietAsk: [
     'Oh... hi, Zeref. Everyone is going to the stage tonight, right?',
@@ -200,7 +200,6 @@ export const ZEREF_STORY = {
   secretFound: 'Hidden spot found!',
   quizPrompt: "Zeref's last tutor session",
   quizLocked: 'Find {n} more hidden spots first.',
-  wrapParty: 'Top rank in {n} games. Wrap party!',
 
   /** The finale (FinaleScene). */
   finale: {
