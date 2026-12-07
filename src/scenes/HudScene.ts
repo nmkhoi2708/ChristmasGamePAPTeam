@@ -144,6 +144,13 @@ export class HudScene extends Phaser.Scene {
 
   init(data: { hub: HubScene }): void {
     this.hub = data.hub;
+    // The HUD restarts with the hub after every minigame, but class fields keep last run's values:
+    // a stale targetKey hid the gold delivery rings, a stale talk/questLog pointed at destroyed objects.
+    this.talk = null;
+    this.questLog = null;
+    this.targets = [];
+    this.targetKey = '';
+    this.trackerSlots = [];
   }
 
   create(): void {

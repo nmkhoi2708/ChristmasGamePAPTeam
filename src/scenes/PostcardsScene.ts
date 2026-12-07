@@ -122,7 +122,8 @@ export class PostcardsScene extends Phaser.Scene {
     this.canNext = false;
     this.warned = false;
     this.lastSecond = 0;
-    for (const o of this.roundObjs) o.destroy();
+    // kill tweens first: the ring's radius tween crashes Phaser if it's still running on a destroyed circle
+    for (const o of this.roundObjs) { this.tweens.killTweensOf(o); o.destroy(); }
     this.roundObjs = [];
     this.pin.setVisible(false);
     this.send.setAlpha(0.4);

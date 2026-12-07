@@ -94,6 +94,7 @@ export class FeastFallScene extends Phaser.Scene {
     this.stack = [];
     this.dragging = false;
     this.reactUntil = 0;
+    this.heartIcons = []; // kept last run's destroyed hearts otherwise: catching coal on a replay crashed
     makeTextures(this);
 
     const { width } = this.scale;
