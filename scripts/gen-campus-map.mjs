@@ -384,7 +384,8 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   ground[i] = gid(t);
   // Snowy lawn is walkable now; trees, shrubs, lamps and the fence on it still block
   // ...except the broadleaf and pine trees: their canopies stand high enough to walk under
-  if ((!WALKABLE.has(s) && s !== S.LAWN) || bld[i] >= 0 || (deco[i] && !walkUnder(deco[i])) || market[i]) blocked[i] = gid(TILE.BLOCK);
+  // The stadium (running track + football pitch) is walkable too: you can cross the pitch
+  if ((!WALKABLE.has(s) && s !== S.LAWN && s !== S.PITCH && s !== S.TRACK) || bld[i] >= 0 || (deco[i] && !walkUnder(deco[i])) || market[i]) blocked[i] = gid(TILE.BLOCK);
 }
 
 // ---- 9. objects -----------------------------------------------------------------------
