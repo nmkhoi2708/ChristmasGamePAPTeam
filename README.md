@@ -1,50 +1,126 @@
 # Snowfall Games
 
-A Christmas-themed browser game for the team: walk around a snowy pixel-art **VinUni campus** and enter buildings to play minigames.
+A Christmas browser game made by the team as a thank-you to **Zeref**. You play as Zeref on a snowy pixel-art **VinUni campus** on Christmas Eve: talk to 14 teammates, play their minigames, deliver the items they hand you, and collect polaroids on the Memory Board.
 
-Built with **Phaser 3 + TypeScript + Vite**. Maps are **Tiled** JSON.
+Built with **Phaser 3 + TypeScript + Vite**. Everything runs in the browser, no server or account needed.
 
-## Run it
+## Install and play (5 minutes)
+
+### 1. What you need
+
+- **Node.js 22 LTS** (anything from 20.19 or 22.12 up works). Get it from [nodejs.org](https://nodejs.org). Check with `node -v`.
+- **Git**, or just download the code as a ZIP from GitHub (green **Code** button > **Download ZIP**).
+- A desktop browser (Chrome, Edge or Firefox). Keyboard + mouse is the best way to play.
+- Access to this repo. It is private, so ask Khoi to add your GitHub account as a collaborator first.
+
+### 2. Get the code
 
 ```bash
-npm install
-npm run dev       # http://localhost:5173
-npm run build     # type-check + production build into dist/
-npm run preview   # serve the production build
+git clone https://github.com/nmkhoi2708/christmasgamepapteam.git
+cd christmasgamepapteam
+git checkout main        # the game lives on main
 ```
 
-Controls: arrow keys / WASD (or hold a tap/click) to walk, `Shift` to run, `M` to toggle the minimap, `E` / Space / Enter at a door to go in or to talk to an NPC, `F` at a building's door (the red doormat) to walk through to the other side, `Esc` to leave a minigame.
+### 3. Install and start
 
-## What's in it
+```bash
+npm install              # first time only, takes a minute
+npm run dev
+```
 
-| Status | Piece |
-| --- | --- |
-| Playable | VinUni campus hub: real layout, path-only walking, every building with its name, Christmas tree, frozen fountain, minimap |
-| Playable | **Bench Press with Jimmy** (talk to Jimmy outside the K Building): 10 reps, stop the sweeping pointer in Bad / Normal / Good / Excellent (0 / 30 / 60 / 100 pts, Excellent streak combo up to x3), 3 fails and you're out. Catch the falling matcha KitKat to widen Excellent; a chocolate one removes it. Local PR |
-| Coming soon | Sled Race (lakeside hill), Present Stacking (A Building, the library). Their doors show a "coming soon" note |
-| Later | Shared leaderboard (best scores are in `localStorage` for now, see `src/scenes/keys.ts`) |
+Open the link it prints (usually **http://localhost:5173**) and the game starts on campus. Stop the server with `Ctrl+C`.
 
-## Layout
+To update later: `git pull`, then `npm install` again if `package.json` changed.
+
+### Play without installing
+
+If GitHub Pages is switched on for the repo, the latest `main` is live at `https://nmkhoi2708.github.io/christmasgamepapteam/` (see [Deploy](#deploy)).
+
+## How to play
+
+You start at the main gate as Zeref. Each teammate stands somewhere on campus with a white dot on the minimap. Walk up to them, talk, and accept their "tutor session" (their minigame).
+
+- **Clear level 1** of a game (reach its second rank) and that teammate hands you an item to deliver to someone else. The quest log (`Q`) says who is waiting for what.
+- **Delivering** an item unlocks the receiver's **level 2**, a harder version of their game.
+- **Good scores** earn a Memory Pack: tear it open for a polaroid, then see your collection on the **Memory Board** next to the giant Christmas tree.
+- There is more hidden around campus (secret spots, presents, side quests). Explore.
+
+There is no timer on the campus and nothing is strictly locked behind order: roam freely.
+
+### Controls
+
+| Key | On campus | In a minigame |
+| --- | --- | --- |
+| Arrow keys / WASD | Walk | Usually move or aim (each game shows its own help) |
+| Hold mouse / finger | Walk toward the pointer | Most games are played with the mouse |
+| `Shift` | Run | |
+| `E` / `Space` / `Enter` | Talk to a teammate, go through a door, next line of dialogue | |
+| `1` / `2` / `3` | Pick a choice in a dialogue (e.g. replay level 1, extra options) | |
+| `F` | At a building's red doormat: walk through to the other side | |
+| `M` | Show / hide the minimap | |
+| `Q` | Quest log (`Tab` switches tabs) | |
+| `Esc` | Close a dialogue or the quest log | Leave the minigame |
+
+### Who's where
+
+| Teammate | Where | Minigame |
+| --- | --- | --- |
+| Chau | Main gate | **Christmas Postcards**: pin where each postcard came from on the world map |
+| Jimmy | K Building (gym) | **Bench Press**: stop the sliding pointer in the Excellent zone for 10 reps |
+| Huy | Lakeside | **Six Seven**: alternate 6 and 7 as fast as you can for 10 s |
+| Chinh | A Building (library) | **Bird Photo**: snap the birds flying past the I Building, the Santa Robin is worth most |
+| Duy | Stadium entrance | **Snowman Dash**: 3-lane run, dodge obstacles, graded A to F |
+| Chi Anh | T Building (dorm) | **Gift Drop**: cut the ropes so the present lands, 3 snowflakes per room |
+| Duy (D) | D Building | **Doodle Noel**: draw the symbol over a snowman's head to pop it |
+| Nam | I Building main door | **Aura Farm**: click the aura orbs, avoid the red "yap" bubbles |
+| Long | Christmas stage, north of the fountain | **Hype Night**: 3-lane rhythm game (arrows or A/S/D) |
+| Kiet | Riverside | **Lost & Found**: find his lost things around campus (no timer); level 2 packs his backpack |
+| Bach | F Building | **Block Exam**: memorise a blueprint, then rebuild it from blocks |
+| Quan | S block (Q/R/S) | **Snow Forecast**: fit a trend line to snow data and predict Christmas Eve |
+| Khoi | P Building | **Feast Fall**: move the plate to catch the good food, dodge the bad |
+| Hieu | J Building (dorm) | **Mirror Check**: copy Hieu's gym poses |
+
+### Saving and starting over
+
+Progress saves automatically in your browser (`localStorage`), so it stays on that browser and that computer only. Clearing site data, a private window or a different browser starts fresh. To reset on purpose, open the Memory Board and press **Reset progress** (or `R`), then click again to confirm.
+
+### Troubleshooting
+
+- **`npm` or `node` not found**: install Node.js, then open a new terminal.
+- **`npm install` fails or Vite complains about the Node version**: your Node is too old, install the current LTS.
+- **Only an old village map / missing teammates**: you're on an old branch. Run `git checkout main && git pull`.
+- **Port 5173 is busy**: Vite picks the next free port; use the link it prints.
+- **Black screen**: open the browser console (`F12`) and send the red error to the team.
+- **On a phone**: it runs, but turn the phone sideways. Keyboard + mouse is the intended setup.
+
+## For developers
+
+```bash
+npm run dev       # dev server with hot reload, http://localhost:5173
+npm run build     # type-check + production build into dist/
+npm run preview   # serve the production build
+npm run gen:map   # regenerate public/assets/maps/campus.json from scripts/gen-campus-map.mjs
+```
+
+Other checks: `node scripts/solve-ropes.mjs` (every Gift Drop room is 3-flake winnable, add `hard` for level 2) and `node scripts/sim-forecast.mjs` (Snow Forecast bot).
+
+All art and sound are generated in code at runtime (`src/gfx/`, `src/audio/sfx.ts`), so the repo has almost no binary assets.
+
+### Layout
 
 ```
 src/
-  main.ts                    game config (960x540, pixelArt, arcade physics)
-  scenes/BootScene.ts        loads the campus map, generates the pixel art
-  scenes/HubScene.ts         VinUni campus: map, buildings, landmarks, player, doors (zoom 2x)
-  scenes/HudScene.ts         screen-space overlay: snowfall, prompts, toasts, minimap
-  scenes/BenchPressScene.ts  bench press minigame (gym, lifter, timing bar, KitKats, results)
-  story/jimmy.ts             Jimmy's dialogue and reactions (placeholder, edit for the story)
-  audio/sfx.ts               synthesized Christmas sound effects (Web Audio, no files)
-  objects/Player.ts          4-direction movement, keyboard + tap-to-walk, Shift to run
-  gfx/campusTiles.ts         ground tiles (snow lawn, paving, roads, plaza, ice, track) + trees
-  gfx/buildings.ts           every VinUni building drawn in code (I tower, E, C, D, F, A, G, B, H, K, J, M, P, U, T, Q/R/S)
-  gfx/campusProps.ts         gate arch, Apollo fountain, colonnades, Christmas tree, snowmen, signs
-  gfx/sprites.ts             player, snowflake
-  gfx/jimmy.ts               Jimmy NPC sprite (idle + flex) and dialogue portrait
-public/assets/fonts/              Pixelify Sans (body) + Press Start 2P (titles), SIL OFL, loaded before the game starts
-public/assets/maps/campus.json    Tiled map (ground, decor, blocked, objects layers)
-scripts/gen-campus-map.mjs        generates campus.json from the real campus layout
-scripts/data/vinuni-osm.json      OpenStreetMap extract of the campus (roads, paths, buildings, lakes)
+  main.ts            game config (960x540, pixel art, arcade physics) and the scene list
+  scenes/            HubScene (campus), HudScene (overlay: dialogue, minimap, quest log), one scene per minigame,
+                     MemoryBoard/PackOpen (polaroids), TutorQuiz, LastClass, Dinner, Finale; keys.ts = save keys
+  story/             every character's lines, one file per character (zeref.ts = main story)
+  game/              game logic without rendering: levels, deliveries (zerefLore), polaroids, quests, puzzles
+  gfx/               all pixel art drawn in code: chibi characters, buildings, tiles, props
+  objects/Player.ts  movement: keyboard + tap-to-walk, Shift to run
+  audio/sfx.ts       synthesized sound effects (Web Audio)
+public/assets/fonts/            Pixelify Sans + Press Start 2P (SIL OFL)
+public/assets/maps/campus.json  generated Tiled map
+scripts/                        map generators and level solvers
 ```
 
 ### The campus map
