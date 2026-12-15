@@ -6,8 +6,9 @@
  *   id       unique, never change it once players have collected the card (progress is saved by id)
  *   title    big handwritten line under the photo
  *   caption  the story shown when the card is opened
- *   image    a photo in public/, e.g. 'assets/polaroids/bench-press.jpg' (any size, it is cropped to fit).
- *            Leave it '' to use the placeholder art (the NPC's face on snow).
+ *   image    the REAL version: a full polaroid page in public/ (portrait, about 4:5), e.g. 'assets/polaroids/bench-press.jpg'.
+ *            The board never shows it: cards sit there as pixel-art examples (gfx/polaroidCard.ts), and the real page is
+ *            revealed when the card comes out of a pack or is opened on the board. Most cards get it from REAL_PAGES below.
  *   npc      whose face goes on the placeholder art (optional, only used while image is '')
  * Minigame cards (common) come in pairs per person, see snap() and memory() below: clearing level 1 of their game
  * (game/levels.ts, which also gives the character's item for Zeref to deliver) unlocks a simple SNAPSHOT card, and
@@ -63,37 +64,37 @@ export interface Polaroid {
 
 export const POLAROIDS: Polaroid[] = [
   // level 1 snapshots: Jimmy, Huy, Chinh, Duy, Chi Anh, Duy (D), Nam (top row of their page)
-  snap('bench-press', 'jimmy', 'Jimmy', 'Placeholder snapshot of Jimmy. One short line goes here.'),
-  snap('six-seven', 'huy', 'Huy', 'Placeholder snapshot of Huy. One short line goes here.'),
-  snap('bird-photo', 'chinh', 'Chinh', 'Placeholder snapshot of Chinh. One short line goes here.'),
-  snap('snowman-dash', 'duy', 'Duy', 'Placeholder snapshot of Duy. One short line goes here.'),
-  snap('gift-drop', 'chianh', 'Chi Anh', 'Placeholder snapshot of Chi Anh. One short line goes here.'),
-  snap('doodle-noel', 'duyd', 'Duy (D)', 'Placeholder snapshot of Duy (D). One short line goes here.'),
-  snap('aura-farm', 'nam', 'Nam', 'Placeholder snapshot of Nam. One short line goes here.'),
+  snap('bench-press', 'jimmy', 'Jimmy', 'Placeholder memory for Jimmy.'),
+  snap('six-seven', 'huy', 'Huy', 'Placeholder memory for Huy.'),
+  snap('bird-photo', 'chinh', 'Chinh', 'Placeholder memory for Chinh.'),
+  snap('snowman-dash', 'duy', 'Duy', 'Placeholder memory for Duy.'),
+  snap('gift-drop', 'chianh', 'Chi Anh', 'Placeholder memory for Chi Anh.'),
+  snap('doodle-noel', 'duyd', 'Duy (D)', 'Placeholder memory for Duy (D).'),
+  snap('aura-farm', 'nam', 'Nam', 'Placeholder memory for Nam.'),
   // level 2 memories: the same people, right below their snapshot
-  memory('bench-press', 'jimmy', 'Gym Day', 'Placeholder memory for Jimmy. Write the real story here.'),
-  memory('six-seven', 'huy', 'Six Seven', 'Placeholder memory for Huy. Write the real story here.'),
-  memory('bird-photo', 'chinh', 'Say Cheese', 'Placeholder memory for Chinh. Write the real story here.'),
-  memory('snowman-dash', 'duy', 'Track Day', 'Placeholder memory for Duy. Write the real story here.'),
-  memory('gift-drop', 'chianh', 'Gift Wrapped', 'Placeholder memory for Chi Anh. Write the real story here.'),
-  memory('doodle-noel', 'duyd', 'Doodles', 'Placeholder memory for Duy (D). Write the real story here.'),
-  memory('aura-farm', 'nam', 'Main Character', 'Placeholder memory for Nam. Write the real story here.'),
+  memory('bench-press', 'jimmy', 'Gym Day', 'Placeholder memory for Jimmy.'),
+  memory('six-seven', 'huy', 'Six Seven', 'Placeholder memory for Huy.'),
+  memory('bird-photo', 'chinh', 'Say Cheese', 'Placeholder memory for Chinh.'),
+  memory('snowman-dash', 'duy', 'Track Day', 'Placeholder memory for Duy.'),
+  memory('gift-drop', 'chianh', 'Gift Wrapped', 'Placeholder memory for Chi Anh.'),
+  memory('doodle-noel', 'duyd', 'Doodles', 'Placeholder memory for Duy (D).'),
+  memory('aura-farm', 'nam', 'Main Character', 'Placeholder memory for Nam.'),
   // level 1 snapshots: Long, Kiet, Bach, Chau, Quan, Khoi, Hieu (top row of their page)
-  snap('hype-night', 'long', 'Long', 'Placeholder snapshot of Long. One short line goes here.'),
-  snap('kiet-hunt', 'kiet', 'Kiet', 'Placeholder snapshot of Kiet. One short line goes here.'),
-  snap('block-exam', 'bach', 'Bach', 'Placeholder snapshot of Bach. One short line goes here.'),
-  snap('postcards', 'chau', 'Chau', 'Placeholder snapshot of Chau. One short line goes here.'),
-  snap('snow-forecast', 'quan', 'Quan', 'Placeholder snapshot of Quan. One short line goes here.'),
-  snap('feast-fall', 'khoi', 'Khoi', 'Placeholder snapshot of Khoi. One short line goes here.'),
-  snap('mirror-check', 'hieu', 'Hieu', 'Placeholder snapshot of Hieu. One short line goes here.'),
+  snap('hype-night', 'long', 'Long', 'Placeholder memory for Long.'),
+  snap('kiet-hunt', 'kiet', 'Kiet', 'Placeholder memory for Kiet.'),
+  snap('block-exam', 'bach', 'Bach', 'Placeholder memory for Bach.'),
+  snap('postcards', 'chau', 'Chau', 'Placeholder memory for Chau.'),
+  snap('snow-forecast', 'quan', 'Quan', 'Placeholder memory for Quan.'),
+  snap('feast-fall', 'khoi', 'Khoi', 'Placeholder memory for Khoi.'),
+  snap('mirror-check', 'hieu', 'Hieu', 'Placeholder memory for Hieu.'),
   // level 2 memories: the same people, right below their snapshot
-  memory('hype-night', 'long', 'Hype Night', 'Placeholder memory for Long. Write the real story here.'),
-  memory('kiet-hunt', 'kiet', 'Lost & Found', 'Placeholder memory for Kiet. Write the real story here.'),
-  memory('block-exam', 'bach', 'Exam Season', 'Placeholder memory for Bach. Write the real story here.'),
-  memory('postcards', 'chau', 'Postcards', 'Placeholder memory for Chau. Write the real story here.'),
-  memory('snow-forecast', 'quan', 'Lab Night', 'Placeholder memory for Quan. Write the real story here.'),
-  memory('feast-fall', 'khoi', 'Feast', 'Placeholder memory for Khoi. Write the real story here.'),
-  memory('mirror-check', 'hieu', 'Pump Check', 'Placeholder memory for Hieu. Write the real story here.'),
+  memory('hype-night', 'long', 'Hype Night', 'Placeholder memory for Long.'),
+  memory('kiet-hunt', 'kiet', 'Lost & Found', 'Placeholder memory for Kiet.'),
+  memory('block-exam', 'bach', 'Exam Season', 'Placeholder memory for Bach.'),
+  memory('postcards', 'chau', 'Postcards', 'Placeholder memory for Chau.'),
+  memory('snow-forecast', 'quan', 'Lab Night', 'Placeholder memory for Quan.'),
+  memory('feast-fall', 'khoi', 'Feast', 'Placeholder memory for Khoi.'),
+  memory('mirror-check', 'hieu', 'Pump Check', 'Placeholder memory for Hieu.'),
 
   // ---- rare: "Zeref's facts", hidden spots on the map (HubScene.SECRETS sets rare-N) ----
   rare(1, 'The Gate', 'Move-In Day started here. The main gate is a triumphal arch.'),
@@ -119,6 +120,28 @@ export const POLAROIDS: Polaroid[] = [
   { id: 'legendary-1', title: 'Last Class', caption: "Zeref's last class, then a Christmas party under the giant tree. Everyone came. [PLACEHOLDER: real memory]", image: '', rarity: 'legendary', unlock: { type: 'flag', flag: 'legendary-1' }, hint: 'Side quest: talk to everyone once, then see Khoi' },
   { id: 'legendary-2', title: 'Dinner Together', caption: 'Everyone at one table at the E Building canteen. Zeref paid, like always. [PLACEHOLDER: real team photo]', image: '', rarity: 'legendary', unlock: { type: 'flag', flag: 'legendary-2' }, hint: 'Side quest: reach 50 friendship with everyone' },
 ];
+
+/**
+ * Real pages from Khoi's Canva PDF (2026-12-15), page number in brackets, exported as public/assets/polaroids/<id>.jpg.
+ * NPC cards: the plain photo + signature is the level 1 snapshot, the decorated page with the letter is the level 2 memory.
+ * The group photos (pages 27-42) go to the rare, epic and legendary cards. To swap a picture, replace its .jpg.
+ */
+const REAL_PAGES: Record<string, number> = {
+  'snowman-dash-snap': 2, 'snowman-dash': 1, // Duy
+  'postcards-snap': 4, postcards: 3, // Chau
+  'mirror-check-snap': 6, 'mirror-check': 5, // Hieu
+  'bird-photo-snap': 10, 'bird-photo': 9, // Chinh
+  'block-exam-snap': 14, 'block-exam': 13, // Bach
+  'gift-drop-snap': 16, 'gift-drop': 15, // Chi Anh
+  'six-seven-snap': 17, 'six-seven': 18, // Huy
+  'hype-night': 19, // Long (no plain page yet)
+  'feast-fall-snap': 21, 'feast-fall': 20, // Khoi
+  'kiet-hunt-snap': 23, 'kiet-hunt': 22, // Kiet
+  'doodle-noel-snap': 25, 'doodle-noel': 26, // Duy (D)
+  'rare-1': 27, 'rare-10': 28, 'epic-1': 29, 'rare-3': 30, 'rare-6': 31, 'rare-5': 32, 'legendary-2': 33, 'rare-9': 34,
+  'epic-6': 35, 'epic-3': 36, 'rare-4': 37, 'rare-2': 38, 'epic-2': 39, 'epic-5': 40, 'epic-7': 41, 'legendary-1': 42,
+};
+for (const p of POLAROIDS) if (!p.image && REAL_PAGES[p.id]) p.image = `assets/polaroids/${p.id}.jpg`;
 
 /**
  * The two cards per NPC (Khoi, 2026-12-15). Clearing level 1 of their game gives the SNAPSHOT, a simple card (their

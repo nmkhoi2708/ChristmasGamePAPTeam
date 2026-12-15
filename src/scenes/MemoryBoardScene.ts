@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { HubScene } from './HubScene';
 import { FONT, SCENES, TITLE_FONT } from './keys';
 import { CARD_H, CARD_W } from '../gfx/polaroids';
-import { polaroidCard, polaroidImageKey as imgKey } from '../gfx/polaroidCard';
+import { loadReal, polaroidCard, polaroidReal, realKey } from '../gfx/polaroidCard';
 import {
   POLAROIDS, RARITIES, RARITY_ORDER, type BoardState, type Polaroid, cardLevel, collectedCount, memoryOf, isCollected, loadBoard, lockedHint, refreshBoard, saveBoard,
 } from '../game/polaroids';
@@ -14,6 +14,9 @@ const ROWS = 2;
 const PER_PAGE = COLS * ROWS;
 const GAP_X = 22;
 const GAP_Y = 26;
+/** Height of a real photo page in the close-up at zoom 1; the mouse wheel zooms it up to MAX_ZOOM times that. */
+const FIT_H = 470;
+const MAX_ZOOM = 5;
 /**
  * The Memory Board view: a cork board of polaroids, opened from the board beside the giant tree.
  * Arrow keys / mouse to pick a card, E or click to look closer, Esc to close.
@@ -31,6 +34,8 @@ export class MemoryBoardScene extends Phaser.Scene {
   private pageText!: Phaser.GameObjects.Text;
   private arrows: Phaser.GameObjects.Text[] = [];
   private zoom: Phaser.GameObjects.Container | null = null;
+  /** The real photo page in the close-up (null while it loads, or for a card without one). */
+  private real: { p: Polaroid; page: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image; z: number; home: { x: number; y: number }; drag: { x: number; y: number } | null } | null = null;
   private openedAt = 0;
 
   constructor() {
@@ -43,11 +48,11 @@ export class MemoryBoardScene extends Phaser.Scene {
     this.sel = 0;
     this.cards = [];
     this.zoom = null;
+    this.real = null;
   }
 
   preload(): void {
-    // Real photos (once Khoi adds them): a missing file just falls back to the placeholder art.
-    for (const p of POLAROIDS) if (p.image && !this.textures.exists(imgKey(p))) this.load.image(imgKey(p), p.image);
+    // (real photo pages load one at a time when a card is opened: see openZoom)
     this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (f: Phaser.Loader.File) => console.warn(`Memory Board: could not load ${f.src}`));
   }
 
@@ -127,6 +132,16 @@ export class MemoryBoardScene extends Phaser.Scene {
     kb.on('keydown-S', () => this.move(0, 1));
     for (const k of ['E', 'SPACE', 'ENTER']) kb.on(`keydown-${k}`, () => this.activate());
     kb.on('keydown-ESC', () => (this.zoom ? this.closeZoom() : this.close()));
+    // zooming a real photo page: mouse wheel (towards the pointer), + / - / 0 keys, drag to move it around
+    this.input.on('wheel', (ptr: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => this.zoomReal(dy < 0 ? 1.2 : 1 / 1.2, ptr.x, ptr.y));
+    kb.on('keydown', (e: KeyboardEvent) => {
+      const { width, height } = this.scale;
+      if (e.key === '+' || e.key === '=') this.zoomReal(1.25, width / 2, height / 2);
+      else if (e.key === '-' || e.key === '_') this.zoomReal(1 / 1.25, width / 2, height / 2);
+      else if (e.key === '0') this.zoomReal(0, width / 2, height / 2);
+    });
+    this.input.on('pointermove', (ptr: Phaser.Input.Pointer) => this.dragReal(ptr));
+    this.input.on('pointerup', () => { if (this.real) this.real.drag = null; });
 
     // start on the first new card, if there is one
     const firstNew = POLAROIDS.findIndex((p) => this.fresh.has(p.id));
@@ -241,30 +256,104 @@ export class MemoryBoardScene extends Phaser.Scene {
     card.setPosition(cardX, height / 2 - 6);
     const parts: Phaser.GameObjects.GameObject[] = [dim, card];
     if (got) {
+      // no caption box (Khoi, 2026-12-15): just the name and the short line beside the photo
       const tx = width / 2 + 10;
       parts.push(
-        this.add.rectangle(tx - 18, height / 2 - 144, 372, 290, 0x1e3a66, 0.97).setOrigin(0).setStrokeStyle(2, 0xf2c14e),
-        this.add.text(tx, height / 2 - 132, tierLabel(p).toUpperCase(), { fontFamily: TITLE_FONT, fontSize: '8px', color: '#ffffff', backgroundColor: RARITIES[p.rarity].back, padding: { x: 4, y: 3 } }),
-        this.add.text(tx, height / 2 - 112, p.title, { fontFamily: TITLE_FONT, fontSize: '16px', color: '#f2c14e', wordWrap: { width: 330 } }),
-        this.add.text(tx, height / 2 - 76, p.caption, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', wordWrap: { width: 330 }, lineSpacing: 6 }),
+        this.add.text(tx, height / 2 - 60, tierLabel(p).toUpperCase(), { fontFamily: TITLE_FONT, fontSize: '8px', color: '#ffffff', backgroundColor: RARITIES[p.rarity].back, padding: { x: 4, y: 3 } }),
+        this.add.text(tx, height / 2 - 38, p.title, { fontFamily: TITLE_FONT, fontSize: '16px', color: '#f2c14e', wordWrap: { width: 330 } }),
+        this.add.text(tx, height / 2 - 6, p.caption, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', wordWrap: { width: 330 }, lineSpacing: 6 }),
       );
       // a snapshot says how to earn the full memory below it
       const memory = memoryOf(p);
       if (memory && !isCollected(this.state, memory.id)) {
-        parts.push(this.add.text(tx, height / 2 + 92, `${lockedHint(memory)} for the full memory.`, { fontFamily: FONT, fontSize: '16px', color: '#f2c14e', wordWrap: { width: 330 } }));
+        parts.push(this.add.text(tx, height / 2 + 60, `${lockedHint(memory)} for the full memory.`, { fontFamily: FONT, fontSize: '16px', color: '#f2c14e', wordWrap: { width: 330 } }));
       }
     } else {
       parts.push(this.add.text(width / 2, height - 40, `${tierLabel(p)}, locked: ${lockedHint(p)}`, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: '#0b1626cc', padding: { x: 10, y: 4 } }).setOrigin(0.5));
     }
-    this.zoom = this.add.container(0, 0, parts).setDepth(10);
+    const zoom = this.add.container(0, 0, parts).setDepth(10);
+    this.zoom = zoom;
     card.setScale(scale * 0.6).setAlpha(0);
     this.tweens.add({ targets: card, scale, alpha: 1, duration: 180, ease: 'Back.easeOut' });
     sfx.talk();
+    // the board shows the pixel example; opening a collected card reveals the real photo page
+    if (got && p.image) {
+      const loading = this.add.text(cardX, height / 2 + 190, 'developing...', { fontFamily: FONT, fontSize: '16px', color: '#dbe9f7' }).setOrigin(0.5);
+      zoom.add(loading);
+      loadReal(this, [p], () => {
+        if (this.zoom !== zoom) return; // closed while it loaded
+        loading.destroy();
+        this.showReal(p, card, width / 2 - 205, height / 2 - 4);
+      });
+    }
+  }
+
+  /** Swaps the example card in the close-up for the real photo page, with a camera-flash reveal. */
+  private showReal(p: Polaroid, card: Phaser.GameObjects.Container, x: number, y: number): void {
+    const img = polaroidReal(this, p, FIT_H);
+    if (!img || !this.zoom) return;
+    const { width, height } = this.scale;
+    const shadow = this.add.rectangle(5, 7, img.displayWidth, img.displayHeight, 0x000000, 0.35);
+    const page = this.add.container(x, y, [shadow, img]).setAlpha(0);
+    img.setInteractive({ useHandCursor: true });
+    img.on('pointerdown', (ptr: Phaser.Input.Pointer) => { if (this.real) this.real.drag = { x: ptr.x - page.x, y: ptr.y - page.y }; });
+    const help = this.add.text(width / 2, height - 14, 'Scroll: zoom in / out   Drag: move   0: reset   E / Esc: close', {
+      fontFamily: FONT, fontSize: '16px', color: '#ffffff', backgroundColor: '#0b1626cc', padding: { x: 10, y: 3 },
+    }).setOrigin(0.5, 1).setDepth(1);
+    const flash = this.add.rectangle(0, 0, width, height, 0xffffff, 0).setOrigin(0);
+    this.zoom.add([page, help, flash]);
+    this.real = { p, page, img, z: 1, home: { x, y }, drag: null };
+    this.tweens.add({ targets: card, alpha: 0, scale: card.scale * 1.08, duration: 220, onComplete: () => card.setVisible(false) });
+    this.tweens.add({ targets: page, alpha: 1, duration: 260 });
+    this.tweens.add({ targets: flash, fillAlpha: { from: 0.55, to: 0 }, duration: 380, ease: 'Quad.easeOut', onComplete: () => flash.destroy() });
+    sfx.flip();
+  }
+
+  /** Zooms the real page by `factor` keeping the point (ax, ay) still; factor 0 resets to fit. */
+  private zoomReal(factor: number, ax: number, ay: number): void {
+    const r = this.real;
+    if (!r || !this.zoom) return;
+    const z = factor === 0 ? 1 : Phaser.Math.Clamp(r.z * factor, 1, MAX_ZOOM);
+    if (z === r.z && factor !== 0) return;
+    if (z === 1) {
+      r.page.setPosition(r.home.x, r.home.y);
+    } else {
+      const k = z / r.z;
+      r.page.setPosition(ax - (ax - r.page.x) * k, ay - (ay - r.page.y) * k);
+    }
+    r.z = z;
+    r.page.setScale(z);
+    // swap to a sharper copy of the photo as it grows (the full-size scan past 640 px)
+    const key = realKey(this, r.p, FIT_H * z);
+    if (r.img.texture.key !== key) {
+      r.img.setTexture(key);
+      r.img.setScale(FIT_H / r.img.height);
+    }
+    this.keepRealOnScreen();
+  }
+
+  private dragReal(ptr: Phaser.Input.Pointer): void {
+    const r = this.real;
+    if (!r?.drag || !ptr.isDown) return;
+    r.page.setPosition(ptr.x - r.drag.x, ptr.y - r.drag.y);
+    this.keepRealOnScreen();
+  }
+
+  /** Never lets the page slide fully off screen: a big page has to cover the middle, a small one stays inside. */
+  private keepRealOnScreen(): void {
+    const r = this.real;
+    if (!r) return;
+    const { width, height } = this.scale;
+    const w = r.img.displayWidth * r.z, h = FIT_H * r.z;
+    const clamp = (v: number, size: number, screen: number) =>
+      size > screen ? Phaser.Math.Clamp(v, screen - size / 2, size / 2) : Phaser.Math.Clamp(v, size / 2, screen - size / 2);
+    r.page.setPosition(clamp(r.page.x, w, width), clamp(r.page.y, h, height));
   }
 
   private closeZoom(): void {
     this.zoom?.destroy();
     this.zoom = null;
+    this.real = null;
   }
 
   // ---- reset progress ----------------------------------------------------------------------

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { FONT, SCENES, TITLE_FONT } from './keys';
 import { CARD_H, CARD_W, PACK_BODY_KEY, PACK_H, PACK_TEAR_Y, PACK_TOP_KEY, PACK_W } from '../gfx/polaroids';
-import { polaroidBack, polaroidFace } from '../gfx/polaroidCard';
+import { polaroidBack, polaroidFace, polaroidReal, preloadReal, prepareReal } from '../gfx/polaroidCard';
 import { POLAROIDS, RARITIES, RARITY_ORDER, type Polaroid, cardLevel, loadBoard, lockedHint, memoryOf, refreshBoard } from '../game/polaroids';
 import { sfx } from '../audio/sfx';
 
@@ -61,12 +61,18 @@ export class PackOpenScene extends Phaser.Scene {
     this.dragStartX = null;
   }
 
+  /** The real photo pages of the cards inside (revealed when each card flips over). */
+  preload(): void {
+    preloadReal(this, this.cards);
+  }
+
   /** The rarest card in the pack decides the glow. */
   private get bestRarity() {
     return RARITY_ORDER[Math.max(...this.cards.map((c) => RARITY_ORDER.indexOf(c.rarity)))];
   }
 
   create(): void {
+    for (const p of this.cards) prepareReal(this, p);
     const { width, height } = this.scale;
     const dim = this.add.rectangle(0, 0, width, height, 0x0b1626, 0).setOrigin(0).setInteractive();
     this.tweens.add({ targets: dim, fillAlpha: 0.82, duration: 300 });
@@ -229,8 +235,11 @@ export class PackOpenScene extends Phaser.Scene {
       onStart: () => sfx.flip(),
       onComplete: () => {
         card.removeAll(true);
-        card.add(this.add.rectangle(3, 4, CARD_W, CARD_H, 0x2b1b3d, 0.35));
-        card.add(polaroidFace(this, p, n, true));
+        // the real photo page if there is one (the board only ever shows the pixel example)
+        const real = polaroidReal(this, p, CARD_H, CARD_SCALE);
+        const w = real ? real.displayWidth : CARD_W;
+        card.add(this.add.rectangle(3, 4, w, CARD_H, 0x2b1b3d, 0.35));
+        card.add(real ?? polaroidFace(this, p, n, true));
         this.tweens.add({ targets: card, scaleX: CARD_SCALE, duration: 170, ease: 'Quad.easeOut', onComplete: () => this.celebrate(card, p) });
       },
     });
@@ -264,7 +273,8 @@ export class PackOpenScene extends Phaser.Scene {
     // a level 1 snapshot points at its level 2 memory (the hint for that card is "Clear level 2 of ...")
     const memory = memoryOf(p);
     const tip = memory && !loadBoard().collected.includes(memory.id) ? `${lockedHint(memory)} for the full memory  ·  ` : '';
-    this.hint.setText(more ? `${tip}E / click: next card` : `${tip}E / click: continue`).setAlpha(1);
+    const look = !more && !tip && p.image ? 'read it up close on the Memory Board  ·  ' : '';
+    this.hint.setText(more ? `${tip}E / click: next card` : `${tip}${look}E / click: continue`).setAlpha(1);
     this.phase = 'shown';
     this.readyAt = this.time.now + 500;
   }

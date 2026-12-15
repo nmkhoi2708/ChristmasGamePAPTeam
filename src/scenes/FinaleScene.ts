@@ -15,7 +15,8 @@ import { CHAU_KEY } from '../gfx/chau';
 import { QUAN_KEY } from '../gfx/quan';
 import { KHOI_KEY, KHOI_PORTRAIT } from '../gfx/khoi';
 import { HIEU_KEY } from '../gfx/hieu';
-import { polaroidFace } from '../gfx/polaroidCard';
+import { polaroidFace, polaroidReal, preloadReal, prepareReal } from '../gfx/polaroidCard';
+import { CARD_H } from '../gfx/polaroids';
 import { POLAROIDS, loadBoard, setLoreFlag } from '../game/polaroids';
 import { loadZeref, saveZeref } from '../game/zerefLore';
 import { ZEREF_STORY } from '../story/zeref';
@@ -39,6 +40,12 @@ export class FinaleScene extends Phaser.Scene {
 
   constructor() {
     super(SCENES.finale);
+  }
+
+  /** The real photo pages of every collected card, for the guidebook at the end. */
+  preload(): void {
+    const board = loadBoard();
+    preloadReal(this, POLAROIDS.filter((p) => board.collected.includes(p.id)));
   }
 
   create(): void {
@@ -175,7 +182,10 @@ export class FinaleScene extends Phaser.Scene {
       card?.destroy();
       if (i >= pages.length) { done(); return; }
       const { p, n } = pages[i];
-      card = polaroidFace(this, p, n, true).setPosition(W / 2, H / 2).setScale(2.6).setDepth(61).setAngle(Phaser.Math.Between(-4, 4)).setAlpha(0);
+      // the real photo page when there is one, else the pixel example
+      prepareReal(this, p);
+      const real = polaroidReal(this, p, CARD_H, 2.6);
+      card = (real ? this.add.container(0, 0, [real]) : polaroidFace(this, p, n, true)).setPosition(W / 2, H / 2).setScale(2.6).setDepth(61).setAngle(Phaser.Math.Between(-4, 4)).setAlpha(0);
       this.tweens.add({ targets: card, alpha: 1, duration: 250 });
       count.setText(`Page ${i + 1} of ${pages.length}   [E] next`);
       sfx.tick();
