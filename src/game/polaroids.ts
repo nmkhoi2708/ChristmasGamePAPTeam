@@ -134,7 +134,10 @@ const REAL_PAGES: Record<string, number> = {
   'block-exam-snap': 14, 'block-exam': 13, // Bach
   'gift-drop-snap': 16, 'gift-drop': 15, // Chi Anh
   'six-seven-snap': 17, 'six-seven': 18, // Huy
-  'hype-night': 19, // Long (no plain page yet)
+  'hype-night-snap': 19, 'hype-night': 19, // Long (only one page: the "BLong" one is both)
+  'snow-forecast-snap': 7, 'snow-forecast': 8, // Quan
+  'aura-farm-snap': 12, 'aura-farm': 11, // Nam
+  'bench-press-snap': 2, 'bench-press': 1, // Jimmy (his own 2-page PDF, sent separately)
   'feast-fall-snap': 21, 'feast-fall': 20, // Khoi
   'kiet-hunt-snap': 23, 'kiet-hunt': 22, // Kiet
   'doodle-noel-snap': 25, 'doodle-noel': 26, // Duy (D)
