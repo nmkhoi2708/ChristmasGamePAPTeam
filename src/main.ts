@@ -22,6 +22,7 @@ import { DinnerScene } from './scenes/DinnerScene';
 import { LastClassScene } from './scenes/LastClassScene';
 import { FinaleScene } from './scenes/FinaleScene';
 import { BackpackScene } from './scenes/BackpackScene';
+import { GuideScene } from './scenes/GuideScene';
 
 export const GAME_W = 960;
 export const GAME_H = 540;
@@ -43,7 +44,7 @@ const game = new Phaser.Game({
   pixelArt: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { debug: false } },
-  scene: [BootScene, HubScene, HudScene, BenchPressScene, SixSevenScene, BirdPhotoScene, SnowmanDashScene, GiftDropScene, DoodleNoelScene, AuraFarmScene, HypeNightScene, BlockExamScene, PostcardsScene, SnowForecastScene, FeastFallScene, MirrorCheckScene, MemoryBoardScene, PackOpenScene, TutorQuizScene, FinaleScene, BackpackScene, LastClassScene, DinnerScene],
+  scene: [BootScene, HubScene, HudScene, BenchPressScene, SixSevenScene, BirdPhotoScene, SnowmanDashScene, GiftDropScene, DoodleNoelScene, AuraFarmScene, HypeNightScene, BlockExamScene, PostcardsScene, SnowForecastScene, FeastFallScene, MirrorCheckScene, MemoryBoardScene, PackOpenScene, TutorQuizScene, FinaleScene, BackpackScene, LastClassScene, DinnerScene, GuideScene],
 });
 
 // Handy for poking at scenes from the browser console during development

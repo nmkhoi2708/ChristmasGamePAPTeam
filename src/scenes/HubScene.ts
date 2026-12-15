@@ -26,6 +26,7 @@ import {
   HUNT_ITEMS, type HuntState, allFound, foundCount, itemDef, loadHunt, newHunt, pickSpots, saveHunt,
 } from '../game/kietHunt';
 import { BOARD_KEY } from '../gfx/polaroids';
+import { type GuideScreen, openGuide, takeItemGuide } from './GuideScene';
 import { type Polaroid, loadBoard, refreshBoard, setLoreFlag, unseenCount } from '../game/polaroids';
 import { epicQuests } from '../game/epicQuests';
 import { PARTY_PEOPLE, invitedCount, partyReady } from '../game/partyQuest';
@@ -33,7 +34,6 @@ import { PARTY_STORY } from '../story/party';
 import { FRIEND_GAME, FRIEND_GIFT, FRIEND_ITEM, PRESENT_COUNT, addFriend, dinnerReady, loadFriends, saveFriends } from '../game/friendship';
 import { FRIEND_STORY } from '../story/friends';
 import { PRESENT_KEY } from '../gfx/present';
-import { ICECREAM_CART_KEY, TRIPOD_KEY } from '../gfx/zeref';
 import { ZEREF_STORY } from '../story/zeref';
 import {
   CREWS, NPC_NAMES, QUIZ_NEEDS_RARES, TOKENS, type TokenDef, crewDone, finaleReady, isEarned, loadZeref, saveZeref,
@@ -51,12 +51,10 @@ const SECRETS: { n: number; at: [number, number]; prop?: string }[] = [
   { n: 4, at: [536, 1086] }, // foot of the I tower, left of the door
   { n: 5, at: [684, 1000] }, // I Building east side: the cafe
   { n: 6, at: [904, 700] }, // B Building (Auditorium), east side
-  { n: 7, at: [1448, 690], prop: ICECREAM_CART_KEY }, // T dorm: Ice-Cream Night cart
-  { n: 8, at: [760, 1134], prop: TRIPOD_KEY }, // the team's Club Fair booth
-  { n: 9, at: [1494, 300] }, // J dorm, by the round hall
-  { n: 10, at: [542, 1150] }, // behind the Memory Board
+  { n: 7, at: [1494, 300] }, // J dorm, by the round hall
+  { n: 8, at: [542, 1150] }, // behind the Memory Board
 ];
-/** The Auditorium steps, where Zeref's last tutor session (the quiz, epic 5) happens. */
+/** The Auditorium steps, where Zeref's last tutor session (the quiz, epic 4) happens. */
 const QUIZ_AT: [number, number] = [792, 812];
 
 const NPC_KEYS: Record<string, string> = {
@@ -142,7 +140,7 @@ export class HubScene extends Phaser.Scene {
   private namedBuildings: { title: string; rect: Phaser.Geom.Rectangle }[] = [];
   private blockedLayer!: Phaser.Tilemaps.TilemapLayer;
   private boardBubble: Phaser.GameObjects.Text | null = null;
-  /** Campus Tour check areas (epic 7), in world pixels; only the spots not visited yet. */
+  /** Campus Tour check areas (epic 6), in world pixels; only the spots not visited yet. */
   private tourZones: { id: string; rect: Phaser.Geom.Rectangle }[] = [];
   /** Where the party side quest starts: in front of the A Building (set from the map). */
   private partyAt = { x: 600, y: 904 };
@@ -835,7 +833,7 @@ export class HubScene extends Phaser.Scene {
         },
       });
     }
-    if (!board.collected.includes('epic-5')) {
+    if (!board.collected.includes('epic-4')) {
       const q = this.snapToWalkable(QUIZ_AT[0], QUIZ_AT[1]);
       this.portals.push({ zone: this.add.zone(q.x, q.y, 30, 24), kind: 'quiz', title: ZEREF_STORY.quizPrompt, info: '', ready: true, priority: -2 });
     }
@@ -866,20 +864,20 @@ export class HubScene extends Phaser.Scene {
     this.scene.bringToTop(SCENES.quiz);
   }
 
-  /** Called by the quiz when it closes; `passed` unlocks epic 5. */
+  /** Called by the quiz when it closes; `passed` unlocks epic 4. */
   closeQuiz(passed: boolean): void {
     if (passed) {
-      const fresh = setLoreFlag('epic-5');
+      const fresh = setLoreFlag('epic-4');
       this.portals = this.portals.filter((p) => { if (p.kind !== 'quiz') return true; p.zone.destroy(); return false; });
       if (fresh.length) { this.openPackHere(fresh, 300); return; }
     }
     this.endTalk(undefined);
   }
 
-  /** Tears open a pack of freshly unlocked cards right on campus (no-op if empty). */
-  openPackHere(fresh: Polaroid[], delay = 900): void {
+  /** Tears open a pack of freshly unlocked cards right on campus, then any guide screens (no-op if both empty). */
+  openPackHere(fresh: Polaroid[], delay = 900, guide: GuideScreen[] = []): void {
     this.refreshBoardBubble();
-    if (!fresh.length) return;
+    if (!fresh.length && !guide.length) return;
     this.talking = true;
     this.player.setVelocity(0, 0);
     this.player.anims.stop();
@@ -889,7 +887,10 @@ export class HubScene extends Phaser.Scene {
       this.player.setVelocity(0, 0);
       this.player.anims.stop();
       this.events.emit('prompt', null);
-      this.scene.launch(SCENES.pack, { cards: fresh, onDone: () => { this.refreshBoardBubble(); this.endTalk(undefined); } });
+      const done = () => { this.refreshBoardBubble(); this.endTalk(undefined); this.events.emit('story', {}); };
+      const then = () => openGuide(this, guide, done);
+      if (!fresh.length) { then(); return; }
+      this.scene.launch(SCENES.pack, { cards: fresh, onDone: then });
       this.scene.bringToTop(SCENES.pack);
     });
   }
@@ -913,10 +914,12 @@ export class HubScene extends Phaser.Scene {
         const toast = t.to
           ? ZEREF_STORY.gotToken.replace('{from}', NPC_NAMES[t.from]).replace('{token}', t.name).replace('{to}', NPC_NAMES[t.to])
           : ZEREF_STORY.gotGuidebook;
-        // the giver hands it over in their own words (Kiet's notebook is part of his hunt talk)
+        // the giver hands it over in their own words (Kiet's notebook is part of his hunt talk); no toast when the
+        // guide screen after the game already said what it is and where it goes
+        const guided = s.guided.includes(t.id);
         const lines = ZEREF_STORY.handoff[t.id];
-        if (lines && i === 0 && !this.talking) this.events.emit('handoff', { npc: t.from, lines, after: toast });
-        else this.events.emit('toast', toast);
+        if (lines && i === 0 && !this.talking) this.events.emit('handoff', { npc: t.from, lines, after: guided ? undefined : toast });
+        else if (!guided) this.events.emit('toast', toast);
         this.events.emit('story', {});
       }));
     }
@@ -931,7 +934,7 @@ export class HubScene extends Phaser.Scene {
     return fresh;
   }
 
-  /** Campus Tour (epic 7): an area around each of the five spots. */
+  /** Campus Tour (epic 6): an area around each of the five spots. */
   private addTourZones(objects: TiledObj[]): void {
     const at = (id: string, x: number, y: number, w: number, h: number) => {
       if (!this.lore.toured.includes(id)) this.tourZones.push({ id, rect: new Phaser.Geom.Rectangle(x - w / 2, y - h / 2, w, h) });
@@ -1189,9 +1192,11 @@ export class HubScene extends Phaser.Scene {
     sfx.fanfare();
     this.events.emit('toast', KIET_STORY.thanks);
     this.events.emit('hunt', {});
-    // (a pack only opens here if the hunt completes a card combo)
-    this.openPackHere(refreshBoard(loadBoard()), 2000);
-    this.storyOnArrival(); // Kiet's notebook token
+    // his polaroid pack, then the guide for his notebook (marked announced here, so storyOnArrival skips it)
+    const guide = takeItemGuide(this.lore);
+    saveZeref(this.lore);
+    this.openPackHere(refreshBoard(loadBoard()), 2000, guide);
+    this.storyOnArrival();
   }
 
   /**

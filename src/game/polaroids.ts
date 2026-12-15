@@ -21,8 +21,8 @@
  *
  * Rarity plan (Khoi, 2026-12-02):
  *   common     blue    minigame cards: one per person, first version at level 1, upgraded at level 2
- *   rare       green   interacting with hidden features on the map (10)
- *   epic       purple  side quests (7), listed only in the quest log's Epic quests tab (game/epicQuests.ts)
+ *   rare       green   interacting with hidden features on the map (8)
+ *   epic       purple  side quests (6), listed only in the quest log's Epic quests tab (game/epicQuests.ts)
  *   legendary  yellow  earned by collecting a certain combo of other cards
  * Rare and epic cards are earned through the story layer (game/zerefLore.ts, HubScene secrets).
  */
@@ -82,25 +82,22 @@ export const POLAROIDS: Polaroid[] = [
   npcCard('mirror-check', 'hieu', 'Hieu', 'Pump Check'),
 
   // ---- rare: "Zeref's facts", hidden spots on the map (HubScene.SECRETS sets rare-N) ----
-  rare(1, 'The Gate', 'Move-In Day started here. The main gate is a triumphal arch.'),
-  rare(2, 'Library Window', 'Through the A Building window: the whole team, hunched over one book. Everyone ducked. The library has a roof garden up top.'),
-  rare(3, 'Apollo', 'The fountain in front of the gate has an Apollo statue in the middle.'),
-  rare(4, 'The Tower', 'The I Building tower is 108 m tall. You can see it from almost anywhere on campus.'),
-  rare(5, 'Usual Order', "There's a Highlands cafe inside the I Building. The team's usual order: [PLACEHOLDER]."),
-  rare(6, 'Auditorium', 'The Wow Week 26 auditorium sessions happened here, in the B Building. It seats about 1,500.'),
-  rare(7, 'Ice-Cream Night', 'Ice-Cream Night, Wow Week 26. [PLACEHOLDER: a real moment from that night]'),
-  rare(8, 'Club Fair', "The team's own Club Fair booth. [PLACEHOLDER: what the booth was like]"),
-  rare(9, 'The Round Hall', 'JC, the round hall of the J dorm.'),
-  rare(10, 'Pinned Note', "A note pinned to the back of the Memory Board: [PLACEHOLDER: Zeref's favourite fact about VinUni]"),
+  rare(1, 'The Gate', 'Placeholder memory.'),
+  rare(2, 'Library Window', 'Placeholder memory.'),
+  rare(3, 'Apollo', 'Placeholder memory.'),
+  rare(4, 'The Tower', 'Placeholder memory.'),
+  rare(5, 'Usual Order', 'Placeholder memory.'),
+  rare(6, 'Auditorium', 'Placeholder memory.'),
+  rare(7, 'The Round Hall', 'Placeholder memory.'),
+  rare(8, 'Pinned Note', 'Placeholder memory.'),
 
   // ---- epic: hidden quests and achievements (game/zerefLore.ts) ----
-  epic(1, 'First Delivery', 'The first thing Zeref passed along. [PLACEHOLDER: real memory]', 'Hand any item to the person it is meant for'),
-  epic(2, 'Say Hi to Everyone', 'Zeref stopped to chat with every single person on campus. [PLACEHOLDER: real memory]', 'Talk to all 14 people on campus'),
-  epic(3, 'Warm-Up', 'Three tutor sessions down, the night is young. [PLACEHOLDER: real memory]', 'Clear level 1 in any 3 games'),
-  epic(4, 'Treasure Hunter', 'Zeref knows every corner of this campus. [PLACEHOLDER: real memory]', 'Find 3 hidden spots'),
-  epic(5, 'Top of the Class', "Zeref's last tutor session, on the Auditorium steps. The freshmen asked the questions this time.", 'Find 3 hidden spots, then visit the Auditorium steps'),
-  epic(6, 'All-Nighter', 'Top rank in a game. Nobody slept.', 'Reach the top rank in any game'),
-  epic(7, 'Campus Tour', 'Tree, stage, gate, stadium, library: one last lap. [PLACEHOLDER: real memory]', 'Visit 5 landmarks around campus'),
+  epic(1, 'First Delivery', 'Placeholder memory.', 'Hand any item to the person it is meant for'),
+  epic(2, 'Say Hi to Everyone', 'Placeholder memory.', 'Talk to all 14 people on campus'),
+  epic(3, 'Warm-Up', 'Placeholder memory.', 'Clear level 1 in any 3 games'),
+  epic(4, 'Top of the Class', 'Placeholder memory.', 'Find 3 hidden spots, then visit the Auditorium steps'),
+  epic(5, 'All-Nighter', 'Placeholder memory.', 'Reach the top rank in any game'),
+  epic(6, 'Campus Tour', 'Placeholder memory.', 'Visit 5 landmarks around campus'),
 
   { id: 'legendary-1', title: 'Last Class', caption: "Zeref's last class, then a Christmas party under the giant tree. Everyone came. [PLACEHOLDER: real memory]", image: '', rarity: 'legendary', unlock: { type: 'flag', flag: 'legendary-1' }, hint: 'Side quest: talk to everyone once, then see Khoi' },
   { id: 'legendary-2', title: 'Dinner Together', caption: 'Everyone at one table at the E Building canteen. Zeref paid, like always. [PLACEHOLDER: real team photo]', image: '', rarity: 'legendary', unlock: { type: 'flag', flag: 'legendary-2' }, hint: 'Side quest: reach 50 friendship with everyone' },
@@ -128,9 +125,8 @@ const REAL_PAGES: Record<string, number> = {
   'kiet-hunt-snap': 23, 'kiet-hunt': 22, // Kiet
   'doodle-noel-snap': 25, 'doodle-noel': 26, // Duy (D)
   // group photos, sorted by frame colour (Khoi, 2026-12-15): green = rare, red and green = epic, yellow = legendary.
-  // (rare-7, rare-8 and epic-4 have none: those are the cards the trim cuts)
-  'rare-1': 27, 'rare-2': 28, 'rare-3': 29, 'rare-4': 30, 'rare-5': 31, 'rare-6': 32, 'rare-9': 33, 'rare-10': 34,
-  'epic-1': 35, 'epic-2': 36, 'epic-3': 37, 'epic-5': 38, 'epic-6': 39, 'epic-7': 40,
+  'rare-1': 27, 'rare-2': 28, 'rare-3': 29, 'rare-4': 30, 'rare-5': 31, 'rare-6': 32, 'rare-7': 33, 'rare-8': 34,
+  'epic-1': 35, 'epic-2': 36, 'epic-3': 37, 'epic-4': 38, 'epic-5': 39, 'epic-6': 40,
   'legendary-1': 42, 'legendary-2': 41,
 };
 for (const p of POLAROIDS) {
@@ -183,7 +179,7 @@ function epic(n: number, title: string, caption: string, hint: string): Polaroid
 }
 
 /** Names used for the automatic "Play ..." hint on locked game cards. */
-const GAME_NAMES: Record<string, string> = {
+export const GAME_NAMES: Record<string, string> = {
   'bench-press': "Jimmy's Bench Press",
   'six-seven': "Huy's Six Seven",
   'bird-photo': "Chinh's Bird Photo",
@@ -233,6 +229,22 @@ export type FreshCard = Polaroid & { before?: Polaroid };
 
 const KEY = 'lore:polaroids';
 
+/**
+ * Save format version. v2 (2026-12-15, Khoi): cut rare 7 (Ice-Cream Night), rare 8 (Club Fair) and epic 4
+ * (Treasure Hunter); the cards after them moved down. Older saves are renumbered so nobody loses a card.
+ */
+const BOARD_VERSION = 2;
+const V2_RENAME: Record<string, string | null> = {
+  'rare-7': null, 'rare-8': null, 'rare-9': 'rare-7', 'rare-10': 'rare-8',
+  'epic-4': null, 'epic-5': 'epic-4', 'epic-6': 'epic-5', 'epic-7': 'epic-6',
+};
+function migrateBoard(b: BoardState): BoardState {
+  const fix = (ids: string[]) => [...new Set(ids.flatMap((id) => (id in V2_RENAME ? (V2_RENAME[id] === null ? [] : [V2_RENAME[id] as string]) : [id])))];
+  const out = { collected: fix(b.collected), seen: fix(b.seen), flags: fix(b.flags), upgraded: b.upgraded };
+  saveBoard(out);
+  return out;
+}
+
 export function loadBoard(): BoardState {
   try {
     const raw = localStorage.getItem(KEY);
@@ -243,7 +255,8 @@ export function loadBoard(): BoardState {
         // saves from before upgrades: a minigame card they hold already had both levels cleared, so it starts upgraded
         const upgraded = Array.isArray(s.upgraded) ? s.upgraded
           : POLAROIDS.filter((p) => p.first && collected.includes(p.id) && levelDone(p, 2)).map((p) => p.id);
-        return { collected, seen: Array.isArray(s.seen) ? s.seen : [], flags: Array.isArray(s.flags) ? s.flags : [], upgraded };
+        const board = { collected, seen: Array.isArray(s.seen) ? s.seen : [], flags: Array.isArray(s.flags) ? s.flags : [], upgraded };
+        return (s as { v?: number }).v === BOARD_VERSION ? board : migrateBoard(board);
       }
     }
   } catch {
@@ -256,7 +269,7 @@ const levelDone = (p: Polaroid, level: number) => p.unlock.type === 'level' && c
 
 export function saveBoard(s: BoardState): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    localStorage.setItem(KEY, JSON.stringify({ ...s, v: BOARD_VERSION }));
   } catch {
     /* storage blocked: progress lasts for this session only */
   }

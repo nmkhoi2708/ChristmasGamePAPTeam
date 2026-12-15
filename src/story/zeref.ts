@@ -249,7 +249,7 @@ export const ZEREF_STORY = {
   },
 };
 
-/** Zeref's last tutor session (epic 5): the freshmen quiz him on the facts he finds at the hidden spots. */
+/** Zeref's last tutor session (epic 4): the freshmen quiz him on the facts he finds at the hidden spots. */
 export const QUIZ: { q: string; options: string[]; answer: number }[] = [
   { q: 'How tall is the I Building tower?', options: ['72 m', '108 m', '150 m'], answer: 1 },
   { q: 'What stands at the fountain?', options: ['An Apollo statue', 'A clock tower', 'A reindeer'], answer: 0 },

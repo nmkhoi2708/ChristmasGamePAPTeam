@@ -35,7 +35,7 @@ import { ZEREF_PORTRAIT } from '../gfx/sprites';
 import { ZEREF_STORY } from '../story/zeref';
 import {
   CHIANH_LEVEL2_DELIVERIES, CREWS, DELIVERIES, NPC_NAMES, type TokenDef, allCrewsDone, bag, crewDone, crewTokens, deliveredCount,
-  incomingFor, level2Open, tokenFor,
+  incomingFor, level2Open, tokenFor, NPC_SPOTS,
 } from '../game/zerefLore';
 import { loadBoard } from '../game/polaroids';
 import { epicQuests } from '../game/epicQuests';
@@ -72,11 +72,6 @@ const NPCS: Record<string, { story: Story; portrait: string; game: string }> = {
 };
 import { sfx } from '../audio/sfx';
 
-const NPC_SPOTS: Record<string, string> = {
-  jimmy: 'outside K (sports complex)', huy: 'on the frozen lake', chinh: 'A Building (library) door', duy: 'stadium entrance',
-  chianh: 'T dorm door', duyd: 'D Building door', nam: 'I Building door', long: 'Christmas stage', kiet: 'riverside walk behind J',
-  bach: 'F Building door', chau: 'main gate', quan: 'S block (Q/R/S)', khoi: 'P Building', hieu: 'J Building door',
-};
 const MAP_SCALE = 1; // minimap pixels per tile
 
 /** Screen-space overlay for the campus: title, snowfall, prompts, toasts and the minimap. Not zoomed. */
@@ -130,7 +125,7 @@ export class HudScene extends Phaser.Scene {
     onExtra: Record<number, () => void>;
   } | null = null;
   private questLog: Phaser.GameObjects.Container | null = null;
-  /** Which page of the quest log is showing: the story, or the 7 epic polaroid quests (never shown on the main screen). */
+  /** Which page of the quest log is showing: the story, or the 6 epic polaroid quests (never shown on the main screen). */
   private questTab: 'story' | 'epic' | 'side' = 'story';
   private tracker!: Phaser.GameObjects.Container;
   private trackerTitle!: Phaser.GameObjects.Text;
@@ -649,7 +644,7 @@ export class HudScene extends Phaser.Scene {
     }
     out.push('', `${tick(lore.finaleSeen)} Christmas Stage: ${this.hub.finaleReady() ? 'talk to Long, the stage is ready!' : 'not ready yet'}`);
     const rares = board.collected.filter((id) => id.startsWith('rare-')).length;
-    out.push('', `Hidden spots ${rares}/10`);
+    out.push('', `Hidden spots ${rares}/8`);
     return out;
   }
 

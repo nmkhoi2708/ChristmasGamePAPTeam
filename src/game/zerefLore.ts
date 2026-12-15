@@ -6,7 +6,7 @@ import { clearedLevel } from './levels';
  * You play as Zeref on his last Christmas Eve at VinUni. Every NPC asks him for one more tutor session (their
  * minigame). Clearing LEVEL 1 of a game (game/levels.ts) hands Zeref a token, and the NPC asks him to drop it off
  * with someone else. Level 1 also unlocks that person's polaroid, level 2 upgrades it. Without knowing it, Zeref is carrying the pieces of the team's
- * thank-you guidebook around campus. 13 deliveries in 4 crews (3 each, Messages has 4 since Hieu joined). (The 7 epic polaroids are side quests: game/epicQuests.ts.)
+ * thank-you guidebook around campus. 13 deliveries in 4 crews (3 each, Messages has 4 since Hieu joined). (The 6 epic polaroids are side quests: game/epicQuests.ts.)
  * When every crew is done and Chi Anh has wrapped the guidebook, Long calls Zeref onto the Christmas stage.
  *
  * Nothing here is strict: every game can be played at any time, deliveries can happen in any order, and the
@@ -52,6 +52,13 @@ export const CREWS: { id: Crew; name: string }[] = [
   { id: 'messages', name: 'Messages crew' },
 ];
 
+/** Where each person stands on campus (quest log, guide screens). */
+export const NPC_SPOTS: Record<string, string> = {
+  jimmy: 'outside K (sports complex)', huy: 'on the frozen lake', chinh: 'A Building (library) door', duy: 'stadium entrance',
+  chianh: 'T dorm door', duyd: 'D Building door', nam: 'I Building door', long: 'Christmas stage', kiet: 'riverside walk behind J',
+  bach: 'F Building door', chau: 'main gate', quan: 'S block (Q/R/S)', khoi: 'P Building', hieu: 'J Building door',
+};
+
 export const NPC_NAMES: Record<string, string> = {
   jimmy: 'Jimmy', huy: 'Huy', chinh: 'Chinh', duy: 'Duy', chianh: 'Chi Anh', duyd: 'Duy (D)', nam: 'Nam',
   long: 'Long', kiet: 'Kiet', bach: 'Bach', chau: 'Chau', quan: 'Quan', khoi: 'Khoi', hieu: 'Hieu',
@@ -77,6 +84,8 @@ export interface ZerefState {
   metKhoi: boolean;
   /** Token ids already announced with a toast (so each new token is announced once). */
   announced: string[];
+  /** Token ids already shown on the guide screen after the game (scenes/GuideScene.ts), so the campus skips the toast. */
+  guided: string[];
   /** Token ids delivered to their NPC. */
   delivered: string[];
   /** Kiet agreed to come to the show (he joins the finale crowd). */
@@ -85,7 +94,7 @@ export interface ZerefState {
   finaleSeen: boolean;
   /** NPC ids Zeref has talked to at least once ("Say Hi to Everyone", epic 2). */
   talkedTo: string[];
-  /** Campus Tour spots visited (epic 7, ids from epicQuests TOUR_SPOTS). */
+  /** Campus Tour spots visited (epic 6, ids from epicQuests TOUR_SPOTS). */
   toured: string[];
   /** Side quest "Last Class & Christmas Party" (legendary 1, game/partyQuest.ts): Khoi is in on the plan. */
   partyPlanned: boolean;
@@ -98,7 +107,7 @@ export interface ZerefState {
 const KEY = 'quest:zeref';
 
 export function loadZeref(): ZerefState {
-  const base: ZerefState = { introSeen: false, metChau: false, metKhoi: false, announced: [], delivered: [], kietComing: false, finaleSeen: false, talkedTo: [], toured: [], partyPlanned: false, invited: [], partyDone: false };
+  const base: ZerefState = { introSeen: false, metChau: false, metKhoi: false, announced: [], guided: [], delivered: [], kietComing: false, finaleSeen: false, talkedTo: [], toured: [], partyPlanned: false, invited: [], partyDone: false };
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return { ...base, ...(JSON.parse(raw) as Partial<ZerefState>) };

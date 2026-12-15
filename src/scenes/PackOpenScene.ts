@@ -4,6 +4,8 @@ import { CARD_H, CARD_W, PACK_BODY_KEY, PACK_H, PACK_TEAR_Y, PACK_TOP_KEY, PACK_
 import { polaroidBack, polaroidFace, polaroidReal, preloadReal, prepareReal } from '../gfx/polaroidCard';
 import { type FreshCard, POLAROIDS, RARITIES, RARITY_ORDER, type Polaroid, loadBoard, refreshBoard, upgradeHint } from '../game/polaroids';
 import { sfx } from '../audio/sfx';
+import { loadZeref, saveZeref } from '../game/zerefLore';
+import { openGuide, takeItemGuide } from './GuideScene';
 
 const PACK_SCALE = 2;
 const CARD_SCALE = 2.4;
@@ -16,12 +18,17 @@ const hex = (c: string) => Phaser.Display.Color.HexStringToColor(c).color;
  */
 export function openPackIfEarned(scene: Phaser.Scene, onDone: () => void, delay = 700): void {
   const fresh = refreshBoard(loadBoard());
+  // a level 1 clear also hands Zeref an item: the guide screens follow the pack (scenes/GuideScene.ts)
+  const lore = loadZeref();
+  const guide = takeItemGuide(lore);
+  if (guide.length) saveZeref(lore);
+  const then = () => openGuide(scene, guide, onDone);
   if (!fresh.length) {
-    scene.time.delayedCall(delay, onDone);
+    scene.time.delayedCall(guide.length ? Math.max(delay, 1100) : delay, then);
     return;
   }
   scene.time.delayedCall(Math.max(delay, 1100), () => {
-    scene.scene.launch(SCENES.pack, { cards: fresh, onDone });
+    scene.scene.launch(SCENES.pack, { cards: fresh, onDone: then });
     scene.scene.bringToTop(SCENES.pack);
   });
 }

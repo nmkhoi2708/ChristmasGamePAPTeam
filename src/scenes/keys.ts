@@ -24,6 +24,7 @@ export const SCENES = {
   lastClass: 'LastClass',
   dinner: 'Dinner',
   backpack: 'Backpack',
+  guide: 'Guide',
 } as const;
 
 /** Best scores live in localStorage for now; swap for a real leaderboard later. */

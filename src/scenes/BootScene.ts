@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { generateCampusTiles } from '../gfx/campusTiles';
 import { generateCampusProps } from '../gfx/campusProps';
 import { generatePackArt, generatePolaroidArt } from '../gfx/polaroids';
+import { generateItemArt } from '../gfx/items';
 import { generatePlayer, generateProps } from '../gfx/sprites';
 import { generateJimmy } from '../gfx/jimmy';
 import { generateHuy } from '../gfx/huy';
@@ -19,7 +20,6 @@ import { generateQuan } from '../gfx/quan';
 import { generateChau } from '../gfx/chau';
 import { generateKhoi } from '../gfx/khoi';
 import { generateHieu } from '../gfx/hieu';
-import { generateZerefProps } from '../gfx/zeref';
 import { SCENES } from './keys';
 
 export class BootScene extends Phaser.Scene {
@@ -36,6 +36,7 @@ export class BootScene extends Phaser.Scene {
     generateCampusTiles(this);
     generateCampusProps(this);
     generatePolaroidArt(this);
+    generateItemArt(this);
     generatePackArt(this);
     generatePlayer(this);
     generateProps(this);
@@ -56,7 +57,6 @@ export class BootScene extends Phaser.Scene {
     generateChau(this);
     generateKhoi(this);
     generateHieu(this);
-    generateZerefProps(this);
     this.scene.start(SCENES.hub);
   }
 }
