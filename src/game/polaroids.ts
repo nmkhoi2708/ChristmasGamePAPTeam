@@ -18,8 +18,8 @@
  *
  * Rarity plan (Khoi, 2026-12-02):
  *   common     blue    basic cards from finishing minigames
- *   rare       green   interacting with hidden features on the map (10)
- *   epic       purple  side quests (7), listed only in the quest log's Epic quests tab (game/epicQuests.ts)
+ *   rare       green   interacting with hidden features on the map (8)
+ *   epic       purple  side quests (6), listed only in the quest log's Epic quests tab (game/epicQuests.ts)
  *   legendary  yellow  earned by collecting a certain combo of other cards
  * Rare and epic cards are earned through the story layer (game/zerefLore.ts, HubScene secrets).
  */
@@ -83,19 +83,16 @@ export const POLAROIDS: Polaroid[] = [
   rare(4, 'The Tower', 'The I Building tower is 108 m tall. You can see it from almost anywhere on campus.'),
   rare(5, 'Usual Order', "There's a Highlands cafe inside the I Building. The team's usual order: [PLACEHOLDER]."),
   rare(6, 'Auditorium', 'The Wow Week 26 auditorium sessions happened here, in the B Building. It seats about 1,500.'),
-  rare(7, 'Ice-Cream Night', 'Ice-Cream Night, Wow Week 26. [PLACEHOLDER: a real moment from that night]'),
-  rare(8, 'Club Fair', "The team's own Club Fair booth. [PLACEHOLDER: what the booth was like]"),
-  rare(9, 'The Round Hall', 'JC, the round hall of the J dorm.'),
-  rare(10, 'Pinned Note', "A note pinned to the back of the Memory Board: [PLACEHOLDER: Zeref's favourite fact about VinUni]"),
+  rare(7, 'The Round Hall', 'JC, the round hall of the J dorm.'),
+  rare(8, 'Pinned Note', "A note pinned to the back of the Memory Board: [PLACEHOLDER: Zeref's favourite fact about VinUni]"),
 
   // ---- epic: hidden quests and achievements (game/zerefLore.ts) ----
   epic(1, 'First Delivery', 'The first thing Zeref passed along. [PLACEHOLDER: real memory]', 'Hand any item to the person it is meant for'),
   epic(2, 'Say Hi to Everyone', 'Zeref stopped to chat with every single person on campus. [PLACEHOLDER: real memory]', 'Talk to all 14 people on campus'),
   epic(3, 'Warm-Up', 'Three tutor sessions down, the night is young. [PLACEHOLDER: real memory]', 'Clear level 1 in any 3 games'),
-  epic(4, 'Treasure Hunter', 'Zeref knows every corner of this campus. [PLACEHOLDER: real memory]', 'Find 3 hidden spots'),
-  epic(5, 'Top of the Class', "Zeref's last tutor session, on the Auditorium steps. The freshmen asked the questions this time.", 'Find 3 hidden spots, then visit the Auditorium steps'),
-  epic(6, 'All-Nighter', 'Top rank in a game. Nobody slept.', 'Reach the top rank in any game'),
-  epic(7, 'Campus Tour', 'Tree, stage, gate, stadium, library: one last lap. [PLACEHOLDER: real memory]', 'Visit 5 landmarks around campus'),
+  epic(4, 'Top of the Class', "Zeref's last tutor session, on the Auditorium steps. The freshmen asked the questions this time.", 'Find 3 hidden spots, then visit the Auditorium steps'),
+  epic(5, 'All-Nighter', 'Top rank in a game. Nobody slept.', 'Reach the top rank in any game'),
+  epic(6, 'Campus Tour', 'Tree, stage, gate, stadium, library: one last lap. [PLACEHOLDER: real memory]', 'Visit 5 landmarks around campus'),
 
   { id: 'legendary-1', title: 'Last Class', caption: "Zeref's last class, then a Christmas party under the giant tree. Everyone came. [PLACEHOLDER: real memory]", image: '', rarity: 'legendary', unlock: { type: 'flag', flag: 'legendary-1' }, hint: 'Side quest: talk to everyone once, then see Khoi' },
   { id: 'legendary-2', title: 'Dinner Together', caption: 'Everyone at one table at the E Building canteen. Zeref paid, like always. [PLACEHOLDER: real team photo]', image: '', rarity: 'legendary', unlock: { type: 'flag', flag: 'legendary-2' }, hint: 'Side quest: reach 50 friendship with everyone' },
@@ -155,13 +152,30 @@ export interface BoardState {
 
 const KEY = 'lore:polaroids';
 
+/**
+ * Save format version. v2 (2026-12-15, Khoi): cut rare 7 (Ice-Cream Night), rare 8 (Club Fair) and epic 4
+ * (Treasure Hunter); the cards after them moved down. Older saves are renumbered so nobody loses a card.
+ */
+const BOARD_VERSION = 2;
+const V2_RENAME: Record<string, string | null> = {
+  'rare-7': null, 'rare-8': null, 'rare-9': 'rare-7', 'rare-10': 'rare-8',
+  'epic-4': null, 'epic-5': 'epic-4', 'epic-6': 'epic-5', 'epic-7': 'epic-6',
+};
+function migrateBoard(b: BoardState): BoardState {
+  const fix = (ids: string[]) => [...new Set(ids.flatMap((id) => (id in V2_RENAME ? (V2_RENAME[id] === null ? [] : [V2_RENAME[id] as string]) : [id])))];
+  const out = { collected: fix(b.collected), seen: fix(b.seen), flags: fix(b.flags) };
+  saveBoard(out);
+  return out;
+}
+
 export function loadBoard(): BoardState {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw) as Partial<BoardState>;
       if (s && Array.isArray(s.collected)) {
-        return { collected: s.collected, seen: Array.isArray(s.seen) ? s.seen : [], flags: Array.isArray(s.flags) ? s.flags : [] };
+        const board = { collected: s.collected, seen: Array.isArray(s.seen) ? s.seen : [], flags: Array.isArray(s.flags) ? s.flags : [] };
+        return (s as { v?: number }).v === BOARD_VERSION ? board : migrateBoard(board);
       }
     }
   } catch {
@@ -172,7 +186,7 @@ export function loadBoard(): BoardState {
 
 export function saveBoard(s: BoardState): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    localStorage.setItem(KEY, JSON.stringify({ ...s, v: BOARD_VERSION }));
   } catch {
     /* storage blocked: progress lasts for this session only */
   }

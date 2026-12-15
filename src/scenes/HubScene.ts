@@ -33,7 +33,6 @@ import { PARTY_STORY } from '../story/party';
 import { FRIEND_GAME, FRIEND_GIFT, FRIEND_ITEM, PRESENT_COUNT, addFriend, dinnerReady, loadFriends, saveFriends } from '../game/friendship';
 import { FRIEND_STORY } from '../story/friends';
 import { PRESENT_KEY } from '../gfx/present';
-import { ICECREAM_CART_KEY, TRIPOD_KEY } from '../gfx/zeref';
 import { ZEREF_STORY } from '../story/zeref';
 import {
   CREWS, NPC_NAMES, QUIZ_NEEDS_RARES, TOKENS, type TokenDef, crewDone, finaleReady, isEarned, loadZeref, saveZeref,
@@ -51,12 +50,10 @@ const SECRETS: { n: number; at: [number, number]; prop?: string }[] = [
   { n: 4, at: [536, 1086] }, // foot of the I tower, left of the door
   { n: 5, at: [684, 1000] }, // I Building east side: the cafe
   { n: 6, at: [904, 700] }, // B Building (Auditorium), east side
-  { n: 7, at: [1448, 690], prop: ICECREAM_CART_KEY }, // T dorm: Ice-Cream Night cart
-  { n: 8, at: [760, 1134], prop: TRIPOD_KEY }, // the team's Club Fair booth
-  { n: 9, at: [1494, 300] }, // J dorm, by the round hall
-  { n: 10, at: [542, 1150] }, // behind the Memory Board
+  { n: 7, at: [1494, 300] }, // J dorm, by the round hall
+  { n: 8, at: [542, 1150] }, // behind the Memory Board
 ];
-/** The Auditorium steps, where Zeref's last tutor session (the quiz, epic 5) happens. */
+/** The Auditorium steps, where Zeref's last tutor session (the quiz, epic 4) happens. */
 const QUIZ_AT: [number, number] = [792, 812];
 
 const NPC_KEYS: Record<string, string> = {
@@ -142,7 +139,7 @@ export class HubScene extends Phaser.Scene {
   private namedBuildings: { title: string; rect: Phaser.Geom.Rectangle }[] = [];
   private blockedLayer!: Phaser.Tilemaps.TilemapLayer;
   private boardBubble: Phaser.GameObjects.Text | null = null;
-  /** Campus Tour check areas (epic 7), in world pixels; only the spots not visited yet. */
+  /** Campus Tour check areas (epic 6), in world pixels; only the spots not visited yet. */
   private tourZones: { id: string; rect: Phaser.Geom.Rectangle }[] = [];
   /** Where the party side quest starts: in front of the A Building (set from the map). */
   private partyAt = { x: 600, y: 904 };
@@ -835,7 +832,7 @@ export class HubScene extends Phaser.Scene {
         },
       });
     }
-    if (!board.collected.includes('epic-5')) {
+    if (!board.collected.includes('epic-4')) {
       const q = this.snapToWalkable(QUIZ_AT[0], QUIZ_AT[1]);
       this.portals.push({ zone: this.add.zone(q.x, q.y, 30, 24), kind: 'quiz', title: ZEREF_STORY.quizPrompt, info: '', ready: true, priority: -2 });
     }
@@ -866,10 +863,10 @@ export class HubScene extends Phaser.Scene {
     this.scene.bringToTop(SCENES.quiz);
   }
 
-  /** Called by the quiz when it closes; `passed` unlocks epic 5. */
+  /** Called by the quiz when it closes; `passed` unlocks epic 4. */
   closeQuiz(passed: boolean): void {
     if (passed) {
-      const fresh = setLoreFlag('epic-5');
+      const fresh = setLoreFlag('epic-4');
       this.portals = this.portals.filter((p) => { if (p.kind !== 'quiz') return true; p.zone.destroy(); return false; });
       if (fresh.length) { this.openPackHere(fresh, 300); return; }
     }
@@ -931,7 +928,7 @@ export class HubScene extends Phaser.Scene {
     return fresh;
   }
 
-  /** Campus Tour (epic 7): an area around each of the five spots. */
+  /** Campus Tour (epic 6): an area around each of the five spots. */
   private addTourZones(objects: TiledObj[]): void {
     const at = (id: string, x: number, y: number, w: number, h: number) => {
       if (!this.lore.toured.includes(id)) this.tourZones.push({ id, rect: new Phaser.Geom.Rectangle(x - w / 2, y - h / 2, w, h) });

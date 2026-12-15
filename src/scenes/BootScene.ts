@@ -19,7 +19,6 @@ import { generateQuan } from '../gfx/quan';
 import { generateChau } from '../gfx/chau';
 import { generateKhoi } from '../gfx/khoi';
 import { generateHieu } from '../gfx/hieu';
-import { generateZerefProps } from '../gfx/zeref';
 import { SCENES } from './keys';
 
 export class BootScene extends Phaser.Scene {
@@ -56,7 +55,6 @@ export class BootScene extends Phaser.Scene {
     generateChau(this);
     generateKhoi(this);
     generateHieu(this);
-    generateZerefProps(this);
     this.scene.start(SCENES.hub);
   }
 }

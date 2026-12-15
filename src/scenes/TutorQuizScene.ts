@@ -5,7 +5,7 @@ import { QUIZ, QUIZ_PASS } from '../story/zeref';
 import { sfx } from '../audio/sfx';
 
 /**
- * Zeref's last tutor session (epic 5), on the Auditorium steps: the freshmen turn the tables and quiz him on
+ * Zeref's last tutor session (epic 4), on the Auditorium steps: the freshmen turn the tables and quiz him on
  * the campus facts from the hidden spots. Overlay over the campus; 1/2/3 or click to answer, Esc to leave.
  */
 export class TutorQuizScene extends Phaser.Scene {

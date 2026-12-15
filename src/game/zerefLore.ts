@@ -6,7 +6,7 @@ import { clearedLevel } from './levels';
  * You play as Zeref on his last Christmas Eve at VinUni. Every NPC asks him for one more tutor session (their
  * minigame). Clearing LEVEL 1 of a game (game/levels.ts) hands Zeref a token, and the NPC asks him to drop it off
  * with someone else. Clearing level 2 as well unlocks that person's polaroid. Without knowing it, Zeref is carrying the pieces of the team's
- * thank-you guidebook around campus. 13 deliveries in 4 crews (3 each, Messages has 4 since Hieu joined). (The 7 epic polaroids are side quests: game/epicQuests.ts.)
+ * thank-you guidebook around campus. 13 deliveries in 4 crews (3 each, Messages has 4 since Hieu joined). (The 6 epic polaroids are side quests: game/epicQuests.ts.)
  * When every crew is done and Chi Anh has wrapped the guidebook, Long calls Zeref onto the Christmas stage.
  *
  * Nothing here is strict: every game can be played at any time, deliveries can happen in any order, and the
@@ -85,7 +85,7 @@ export interface ZerefState {
   finaleSeen: boolean;
   /** NPC ids Zeref has talked to at least once ("Say Hi to Everyone", epic 2). */
   talkedTo: string[];
-  /** Campus Tour spots visited (epic 7, ids from epicQuests TOUR_SPOTS). */
+  /** Campus Tour spots visited (epic 6, ids from epicQuests TOUR_SPOTS). */
   toured: string[];
   /** Side quest "Last Class & Christmas Party" (legendary 1, game/partyQuest.ts): Khoi is in on the plan. */
   partyPlanned: boolean;

@@ -130,7 +130,7 @@ export class HudScene extends Phaser.Scene {
     onExtra: Record<number, () => void>;
   } | null = null;
   private questLog: Phaser.GameObjects.Container | null = null;
-  /** Which page of the quest log is showing: the story, or the 7 epic polaroid quests (never shown on the main screen). */
+  /** Which page of the quest log is showing: the story, or the 6 epic polaroid quests (never shown on the main screen). */
   private questTab: 'story' | 'epic' | 'side' = 'story';
   private tracker!: Phaser.GameObjects.Container;
   private trackerTitle!: Phaser.GameObjects.Text;
@@ -649,7 +649,7 @@ export class HudScene extends Phaser.Scene {
     }
     out.push('', `${tick(lore.finaleSeen)} Christmas Stage: ${this.hub.finaleReady() ? 'talk to Long, the stage is ready!' : 'not ready yet'}`);
     const rares = board.collected.filter((id) => id.startsWith('rare-')).length;
-    out.push('', `Hidden spots ${rares}/10`);
+    out.push('', `Hidden spots ${rares}/8`);
     return out;
   }
 
