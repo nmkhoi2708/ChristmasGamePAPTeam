@@ -373,7 +373,7 @@ export class HudScene extends Phaser.Scene {
     } else {
       const best = loadBest(npc.game);
       if (best > 0 && story.introWithBest) lines.push(story.introWithBest.replace('{best}', String(best)));
-      // two levels per game (game/levels.ts): level 1 earns their item, both levels earn their polaroid
+      // two levels per game (game/levels.ts): level 1 earns their item + snapshot polaroid, level 2 their memory polaroid
       const cleared = clearedLevel(npc.game);
       if (cleared === 0 || !level2Open(lore, evt.npc)) {
         // level 2 waits until Zeref has brought this person their item (zerefLore.level2Open)
@@ -383,7 +383,7 @@ export class HudScene extends Phaser.Scene {
       } else {
         lines.push(cleared >= 2
           ? `(Both levels cleared. Level 2: ${LEVEL2_TWIST[npc.game]}.)`
-          : `(Level 2 is open: ${LEVEL2_TWIST[npc.game]}. Clear it for ${story.name}'s polaroid.)`);
+          : `(Level 2 is open: ${LEVEL2_TWIST[npc.game]}. Clear it for ${story.name}'s memory polaroid.)`);
         choiceLabels = { yes: 'Level 2', no: story.choices.no };
         levels = { game: npc.game, level: 2, alt: true };
       }
@@ -639,7 +639,7 @@ export class HudScene extends Phaser.Scene {
     }
     const games = Object.keys(CLEAR_SCORE);
     const lv1 = games.filter((g) => clearedLevel(g) >= 1).length, lv2 = games.filter((g) => clearedLevel(g) >= 2).length;
-    out.push('', `Games: level 1 cleared ${lv1}/${games.length} (items) · level 2 cleared ${lv2}/${games.length} (polaroids)`);
+    out.push('', `Games: level 1 cleared ${lv1}/${games.length} (items, snapshots) · level 2 cleared ${lv2}/${games.length} (memories)`);
     const carrying = bag(lore);
     if (carrying.length) {
       out.push('', 'Carrying:');

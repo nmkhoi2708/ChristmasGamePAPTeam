@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { FONT, TITLE_FONT } from '../scenes/keys';
 import { cardBackKey, CARD_H, CARD_W } from './polaroids';
-import { RARITIES, type Polaroid } from '../game/polaroids';
+import { RARITIES, cardLevel, type Polaroid } from '../game/polaroids';
 
 /* One polaroid drawn with Phaser objects (shared by the Memory Board and the pack opening). */
 
@@ -34,6 +34,12 @@ export function polaroidFace(scene: Phaser.Scene, p: Polaroid, n: number, big = 
   // rarity gem in the corner of the white strip
   const gem = Phaser.Display.Color.HexStringToColor(RARITIES[p.rarity].stripe).color;
   c.add(scene.add.rectangle(CARD_W / 2 - 7, CARD_H / 2 - 7, 6, 6, gem).setAngle(45).setStrokeStyle(1, 0x2b1b3d));
+  // a minigame's level 2 memory gets a gold star sticker on the photo's corner (the level 1 snapshot stays plain)
+  if (cardLevel(p) === 2) {
+    const sx = -CARD_W / 2 + PHOTO.x + 9, sy = -CARD_H / 2 + PHOTO.y + 9;
+    const star = scene.add.star(sx, sy, 5, 3, 7, 0xf2c14e).setStrokeStyle(1, 0x2b1b3d).setAngle(-12);
+    c.add(star);
+  }
   return c;
 }
 
@@ -59,7 +65,9 @@ function photo(scene: Phaser.Scene, p: Polaroid, n: number, x: number, y: number
   const flakes = scene.add.graphics({ fillStyle: { color: 0xffffff, alpha: 0.9 } });
   const r = new Phaser.Math.RandomDataGenerator([p.id]);
   const dot = Math.max(1, Math.round(w / 42));
-  for (let i = 0; i < 14; i++) flakes.fillRect(r.between(-w / 2, w / 2 - dot), r.between(-h / 2, h / 4), dot, dot);
+  // a level 1 snapshot is the plain version: no falling snow
+  const count = cardLevel(p) === 1 ? 0 : 14;
+  for (let i = 0; i < count; i++) flakes.fillRect(r.between(-w / 2, w / 2 - dot), r.between(-h / 2, h / 4), dot, dot);
   g.add(flakes);
   const face = p.npc ? `${p.npc}-portrait` : '';
   if (face && scene.textures.exists(face)) {

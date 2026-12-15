@@ -5,7 +5,7 @@ import { clearedLevel } from './levels';
  *
  * You play as Zeref on his last Christmas Eve at VinUni. Every NPC asks him for one more tutor session (their
  * minigame). Clearing LEVEL 1 of a game (game/levels.ts) hands Zeref a token, and the NPC asks him to drop it off
- * with someone else. Clearing level 2 as well unlocks that person's polaroid. Without knowing it, Zeref is carrying the pieces of the team's
+ * with someone else. Level 1 also unlocks that person's snapshot polaroid, level 2 their memory polaroid. Without knowing it, Zeref is carrying the pieces of the team's
  * thank-you guidebook around campus. 13 deliveries in 4 crews (3 each, Messages has 4 since Hieu joined). (The 7 epic polaroids are side quests: game/epicQuests.ts.)
  * When every crew is done and Chi Anh has wrapped the guidebook, Long calls Zeref onto the Christmas stage.
  *

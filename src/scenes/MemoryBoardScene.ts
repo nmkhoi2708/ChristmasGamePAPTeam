@@ -4,7 +4,7 @@ import { FONT, SCENES, TITLE_FONT } from './keys';
 import { CARD_H, CARD_W } from '../gfx/polaroids';
 import { polaroidCard, polaroidImageKey as imgKey } from '../gfx/polaroidCard';
 import {
-  POLAROIDS, RARITIES, RARITY_ORDER, type BoardState, type Polaroid, collectedCount, isCollected, loadBoard, lockedHint, refreshBoard, saveBoard,
+  POLAROIDS, RARITIES, RARITY_ORDER, type BoardState, type Polaroid, cardLevel, collectedCount, memoryOf, isCollected, loadBoard, lockedHint, refreshBoard, saveBoard,
 } from '../game/polaroids';
 import { sfx } from '../audio/sfx';
 import { resetPolaroids, resetQuests } from '../game/reset';
@@ -194,8 +194,7 @@ export class MemoryBoardScene extends Phaser.Scene {
     this.pageLayer.sort('depth');
     const p = POLAROIDS[n];
     if (!p) return;
-    const tier = RARITIES[p.rarity].label;
-    this.hintText.setText(isCollected(this.state, p.id) ? `${p.title} (${tier})  E to look closer` : `${tier}, locked: ${lockedHint(p)}`);
+    this.hintText.setText(isCollected(this.state, p.id) ? `${p.title} (${tierLabel(p)})  E to look closer` : `${tierLabel(p)}, locked: ${lockedHint(p)}`);
   }
 
   private move(dx: number, dy: number): void {
@@ -245,12 +244,17 @@ export class MemoryBoardScene extends Phaser.Scene {
       const tx = width / 2 + 10;
       parts.push(
         this.add.rectangle(tx - 18, height / 2 - 144, 372, 290, 0x1e3a66, 0.97).setOrigin(0).setStrokeStyle(2, 0xf2c14e),
-        this.add.text(tx, height / 2 - 132, RARITIES[p.rarity].label.toUpperCase(), { fontFamily: TITLE_FONT, fontSize: '8px', color: '#ffffff', backgroundColor: RARITIES[p.rarity].back, padding: { x: 4, y: 3 } }),
+        this.add.text(tx, height / 2 - 132, tierLabel(p).toUpperCase(), { fontFamily: TITLE_FONT, fontSize: '8px', color: '#ffffff', backgroundColor: RARITIES[p.rarity].back, padding: { x: 4, y: 3 } }),
         this.add.text(tx, height / 2 - 112, p.title, { fontFamily: TITLE_FONT, fontSize: '16px', color: '#f2c14e', wordWrap: { width: 330 } }),
         this.add.text(tx, height / 2 - 76, p.caption, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', wordWrap: { width: 330 }, lineSpacing: 6 }),
       );
+      // a snapshot says how to earn the full memory below it
+      const memory = memoryOf(p);
+      if (memory && !isCollected(this.state, memory.id)) {
+        parts.push(this.add.text(tx, height / 2 + 92, `${lockedHint(memory)} for the full memory.`, { fontFamily: FONT, fontSize: '16px', color: '#f2c14e', wordWrap: { width: 330 } }));
+      }
     } else {
-      parts.push(this.add.text(width / 2, height - 40, `${RARITIES[p.rarity].label}, locked: ${lockedHint(p)}`, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: '#0b1626cc', padding: { x: 10, y: 4 } }).setOrigin(0.5));
+      parts.push(this.add.text(width / 2, height - 40, `${tierLabel(p)}, locked: ${lockedHint(p)}`, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: '#0b1626cc', padding: { x: 10, y: 4 } }).setOrigin(0.5));
     }
     this.zoom = this.add.container(0, 0, parts).setDepth(10);
     card.setScale(scale * 0.6).setAlpha(0);
@@ -319,4 +323,11 @@ export class MemoryBoardScene extends Phaser.Scene {
     this.hub.closeBoard();
     this.scene.stop();
   }
+}
+
+/** "Common", or for a minigame card "Common snapshot (Lv 1)" / "Common memory (Lv 2)". */
+function tierLabel(p: Polaroid): string {
+  const lv = cardLevel(p);
+  const r = RARITIES[p.rarity].label;
+  return lv === 1 ? `${r} snapshot (Lv 1)` : lv === 2 ? `${r} memory (Lv 2)` : r;
 }

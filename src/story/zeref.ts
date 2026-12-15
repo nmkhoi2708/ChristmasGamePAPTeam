@@ -16,7 +16,7 @@ export const ZEREF_STORY = {
     'Back in Wow Week 26 he was the one who knew every building, every fact and every shortcut.',
     'Tonight the snow is falling, and everyone he tutored seems to need him one more time...',
   ],
-  openingHint: 'Talk to people. Level 1 of their game gets you something to deliver, level 2 their polaroid. Q: quest log.',
+  openingHint: 'Talk to people. Level 1 of their game gets you something to deliver and a snapshot, level 2 their memory polaroid. Q: quest log.',
 
   /** Act 1: the first talk with Chau at the gate (prepended to her usual lines). */
   // Chau (Khoi, 2026-12-02): quiet, gentle. Moved to another team during Wow Week, but Zeref still helped her a lot.

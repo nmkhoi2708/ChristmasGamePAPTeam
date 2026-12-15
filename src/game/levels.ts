@@ -2,7 +2,8 @@
  * Two levels per minigame (Khoi, 2026-12-03: "makes the lore tighter").
  *
  *   Level 1  the normal game. Clearing it makes that character hand Zeref their item to deliver.
- *   Level 2  a harder version, open once level 1 is cleared. Clearing both unlocks their polaroid.
+ *            It also unlocks their snapshot polaroid (game/polaroids.ts).
+ *   Level 2  a harder version, open once level 1 is cleared. Clearing it unlocks their memory polaroid.
  *
  * A level is cleared by finishing a run at or above CLEAR_SCORE (the game's medium rank, the same bar the
  * polaroids used before). Kiet's Lost & Found has no score: level 1 = the first hunt, level 2 = his own game,

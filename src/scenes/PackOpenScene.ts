@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { FONT, SCENES, TITLE_FONT } from './keys';
 import { CARD_H, CARD_W, PACK_BODY_KEY, PACK_H, PACK_TEAR_Y, PACK_TOP_KEY, PACK_W } from '../gfx/polaroids';
 import { polaroidBack, polaroidFace } from '../gfx/polaroidCard';
-import { POLAROIDS, RARITIES, RARITY_ORDER, type Polaroid, loadBoard, refreshBoard } from '../game/polaroids';
+import { POLAROIDS, RARITIES, RARITY_ORDER, type Polaroid, cardLevel, loadBoard, lockedHint, memoryOf, refreshBoard } from '../game/polaroids';
 import { sfx } from '../audio/sfx';
 
 const PACK_SCALE = 2;
@@ -250,7 +250,8 @@ export class PackOpenScene extends Phaser.Scene {
     this.tweens.add({ targets: card, angle: { from: -3, to: 2 }, duration: 260, yoyo: true, ease: 'Sine.easeInOut' });
 
     const top = card.y - (CARD_H * CARD_SCALE) / 2;
-    const banner = this.add.text(width / 2, top - 30, 'NEW POLAROID!', { fontFamily: TITLE_FONT, fontSize: '16px', color: '#ffffff' })
+    const lv = cardLevel(p);
+    const banner = this.add.text(width / 2, top - 30, lv === 1 ? 'NEW SNAPSHOT!' : lv === 2 ? 'NEW MEMORY!' : 'NEW POLAROID!', { fontFamily: TITLE_FONT, fontSize: '16px', color: '#ffffff' })
       .setOrigin(0.5).setDepth(8).setShadow(2, 2, '#2b1b3d', 0, true, true).setScale(0.4).setAlpha(0);
     const pill = this.add.text(width / 2 + 200, height / 2 - 40, r.label.toUpperCase(), {
       fontFamily: TITLE_FONT, fontSize: '16px', color: '#ffffff', backgroundColor: r.back, padding: { x: 10, y: 8 },
@@ -260,7 +261,10 @@ export class PackOpenScene extends Phaser.Scene {
     this.shown.push(banner, pill);
 
     const more = this.idx < this.cards.length - 1;
-    this.hint.setText(more ? 'E / click: next card' : 'E / click: continue  ·  it is on the Memory Board by the tree now').setAlpha(1);
+    // a level 1 snapshot points at its level 2 memory (the hint for that card is "Clear level 2 of ...")
+    const memory = memoryOf(p);
+    const tip = memory && !loadBoard().collected.includes(memory.id) ? `${lockedHint(memory)} for the full memory  ·  ` : '';
+    this.hint.setText(more ? `${tip}E / click: next card` : `${tip}E / click: continue`).setAlpha(1);
     this.phase = 'shown';
     this.readyAt = this.time.now + 500;
   }

@@ -9,15 +9,16 @@
  *   image    a photo in public/, e.g. 'assets/polaroids/bench-press.jpg' (any size, it is cropped to fit).
  *            Leave it '' to use the placeholder art (the NPC's face on snow).
  *   npc      whose face goes on the placeholder art (optional, only used while image is '')
- * Minigame cards (common) unlock when BOTH levels of that game are cleared (game/levels.ts: level 1 gives the
- * character's item for Zeref to deliver, level 2 is the harder version). The score that clears a level is CLEAR_SCORE there.
+ * Minigame cards (common) come in pairs per person, see snap() and memory() below: clearing level 1 of their game
+ * (game/levels.ts, which also gives the character's item for Zeref to deliver) unlocks a simple SNAPSHOT card, and
+ * clearing level 2 (the harder version) unlocks the full MEMORY card. The score that clears a level is CLEAR_SCORE there.
  *   rarity   common | rare | epic | legendary: sets the colour of the card back (see RARITIES)
  *   unlock   how the card is earned, see Unlock
  *   hint     what a locked card says (optional: game cards get "Play Jimmy's Bench Press" automatically)
  * The board lays itself out for any number of cards (pages of 14), so just keep adding entries.
  *
  * Rarity plan (Khoi, 2026-12-02):
- *   common     blue    basic cards from finishing minigames
+ *   common     blue    minigame cards: a snapshot (level 1) and a memory (level 2) per person
  *   rare       green   interacting with hidden features on the map (10)
  *   epic       purple  side quests (7), listed only in the quest log's Epic quests tab (game/epicQuests.ts)
  *   legendary  yellow  earned by collecting a certain combo of other cards
@@ -40,8 +41,8 @@ export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
 export type Unlock =
   /** A best score for a game (the `best:<game>` key) of at least `min` (default 1 = finished a run). */
   | { type: 'best'; game: string; min?: number }
-  /** Both levels of a game cleared (game/levels.ts): the minigame cards. */
-  | { type: 'level'; game: string }
+  /** A game's level cleared (game/levels.ts): the minigame cards. `level` 1 = the snapshot, 2 (default) = the memory. */
+  | { type: 'level'; game: string; level?: 1 | 2 }
   /** A named lore flag, set from code with setLoreFlag(). For later: tokens given to NPCs, easter eggs. */
   | { type: 'flag'; flag: string }
   /** Owning every one of these card ids (legendary combos), plus a lore flag if `flag` is set. */
@@ -61,20 +62,38 @@ export interface Polaroid {
 }
 
 export const POLAROIDS: Polaroid[] = [
-  { id: 'bench-press', title: 'Gym Day', caption: 'Placeholder memory for Jimmy. Write the real story here.', image: '', rarity: 'common', npc: 'jimmy', unlock: { type: 'level', game: 'bench-press' } },
-  { id: 'six-seven', title: 'Six Seven', caption: 'Placeholder memory for Huy. Write the real story here.', image: '', rarity: 'common', npc: 'huy', unlock: { type: 'level', game: 'six-seven' } },
-  { id: 'bird-photo', title: 'Say Cheese', caption: 'Placeholder memory for Chinh. Write the real story here.', image: '', rarity: 'common', npc: 'chinh', unlock: { type: 'level', game: 'bird-photo' } },
-  { id: 'snowman-dash', title: 'Track Day', caption: 'Placeholder memory for Duy. Write the real story here.', image: '', rarity: 'common', npc: 'duy', unlock: { type: 'level', game: 'snowman-dash' } },
-  { id: 'gift-drop', title: 'Gift Wrapped', caption: 'Placeholder memory for Chi Anh. Write the real story here.', image: '', rarity: 'common', npc: 'chianh', unlock: { type: 'level', game: 'gift-drop' } },
-  { id: 'doodle-noel', title: 'Doodles', caption: 'Placeholder memory for Duy (D). Write the real story here.', image: '', rarity: 'common', npc: 'duyd', unlock: { type: 'level', game: 'doodle-noel' } },
-  { id: 'aura-farm', title: 'Main Character', caption: 'Placeholder memory for Nam. Write the real story here.', image: '', rarity: 'common', npc: 'nam', unlock: { type: 'level', game: 'aura-farm' } },
-  { id: 'hype-night', title: 'Hype Night', caption: 'Placeholder memory for Long. Write the real story here.', image: '', rarity: 'common', npc: 'long', unlock: { type: 'level', game: 'hype-night' } },
-  { id: 'kiet-hunt', title: 'Lost & Found', caption: 'Placeholder memory for Kiet. Write the real story here.', image: '', rarity: 'common', npc: 'kiet', unlock: { type: 'level', game: 'kiet-hunt' } },
-  { id: 'block-exam', title: 'Exam Season', caption: 'Placeholder memory for Bach. Write the real story here.', image: '', rarity: 'common', npc: 'bach', unlock: { type: 'level', game: 'block-exam' } },
-  { id: 'postcards', title: 'Postcards', caption: 'Placeholder memory for Chau. Write the real story here.', image: '', rarity: 'common', npc: 'chau', unlock: { type: 'level', game: 'postcards' } },
-  { id: 'snow-forecast', title: 'Lab Night', caption: 'Placeholder memory for Quan. Write the real story here.', image: '', rarity: 'common', npc: 'quan', unlock: { type: 'level', game: 'snow-forecast' } },
-  { id: 'feast-fall', title: 'Feast', caption: 'Placeholder memory for Khoi. Write the real story here.', image: '', rarity: 'common', npc: 'khoi', unlock: { type: 'level', game: 'feast-fall' } },
-  { id: 'mirror-check', title: 'Pump Check', caption: 'Placeholder memory for Hieu. Write the real story here.', image: '', rarity: 'common', npc: 'hieu', unlock: { type: 'level', game: 'mirror-check' } },
+  // level 1 snapshots: Jimmy, Huy, Chinh, Duy, Chi Anh, Duy (D), Nam (top row of their page)
+  snap('bench-press', 'jimmy', 'Jimmy', 'Placeholder snapshot of Jimmy. One short line goes here.'),
+  snap('six-seven', 'huy', 'Huy', 'Placeholder snapshot of Huy. One short line goes here.'),
+  snap('bird-photo', 'chinh', 'Chinh', 'Placeholder snapshot of Chinh. One short line goes here.'),
+  snap('snowman-dash', 'duy', 'Duy', 'Placeholder snapshot of Duy. One short line goes here.'),
+  snap('gift-drop', 'chianh', 'Chi Anh', 'Placeholder snapshot of Chi Anh. One short line goes here.'),
+  snap('doodle-noel', 'duyd', 'Duy (D)', 'Placeholder snapshot of Duy (D). One short line goes here.'),
+  snap('aura-farm', 'nam', 'Nam', 'Placeholder snapshot of Nam. One short line goes here.'),
+  // level 2 memories: the same people, right below their snapshot
+  memory('bench-press', 'jimmy', 'Gym Day', 'Placeholder memory for Jimmy. Write the real story here.'),
+  memory('six-seven', 'huy', 'Six Seven', 'Placeholder memory for Huy. Write the real story here.'),
+  memory('bird-photo', 'chinh', 'Say Cheese', 'Placeholder memory for Chinh. Write the real story here.'),
+  memory('snowman-dash', 'duy', 'Track Day', 'Placeholder memory for Duy. Write the real story here.'),
+  memory('gift-drop', 'chianh', 'Gift Wrapped', 'Placeholder memory for Chi Anh. Write the real story here.'),
+  memory('doodle-noel', 'duyd', 'Doodles', 'Placeholder memory for Duy (D). Write the real story here.'),
+  memory('aura-farm', 'nam', 'Main Character', 'Placeholder memory for Nam. Write the real story here.'),
+  // level 1 snapshots: Long, Kiet, Bach, Chau, Quan, Khoi, Hieu (top row of their page)
+  snap('hype-night', 'long', 'Long', 'Placeholder snapshot of Long. One short line goes here.'),
+  snap('kiet-hunt', 'kiet', 'Kiet', 'Placeholder snapshot of Kiet. One short line goes here.'),
+  snap('block-exam', 'bach', 'Bach', 'Placeholder snapshot of Bach. One short line goes here.'),
+  snap('postcards', 'chau', 'Chau', 'Placeholder snapshot of Chau. One short line goes here.'),
+  snap('snow-forecast', 'quan', 'Quan', 'Placeholder snapshot of Quan. One short line goes here.'),
+  snap('feast-fall', 'khoi', 'Khoi', 'Placeholder snapshot of Khoi. One short line goes here.'),
+  snap('mirror-check', 'hieu', 'Hieu', 'Placeholder snapshot of Hieu. One short line goes here.'),
+  // level 2 memories: the same people, right below their snapshot
+  memory('hype-night', 'long', 'Hype Night', 'Placeholder memory for Long. Write the real story here.'),
+  memory('kiet-hunt', 'kiet', 'Lost & Found', 'Placeholder memory for Kiet. Write the real story here.'),
+  memory('block-exam', 'bach', 'Exam Season', 'Placeholder memory for Bach. Write the real story here.'),
+  memory('postcards', 'chau', 'Postcards', 'Placeholder memory for Chau. Write the real story here.'),
+  memory('snow-forecast', 'quan', 'Lab Night', 'Placeholder memory for Quan. Write the real story here.'),
+  memory('feast-fall', 'khoi', 'Feast', 'Placeholder memory for Khoi. Write the real story here.'),
+  memory('mirror-check', 'hieu', 'Pump Check', 'Placeholder memory for Hieu. Write the real story here.'),
 
   // ---- rare: "Zeref's facts", hidden spots on the map (HubScene.SECRETS sets rare-N) ----
   rare(1, 'The Gate', 'Move-In Day started here. The main gate is a triumphal arch.'),
@@ -100,6 +119,31 @@ export const POLAROIDS: Polaroid[] = [
   { id: 'legendary-1', title: 'Last Class', caption: "Zeref's last class, then a Christmas party under the giant tree. Everyone came. [PLACEHOLDER: real memory]", image: '', rarity: 'legendary', unlock: { type: 'flag', flag: 'legendary-1' }, hint: 'Side quest: talk to everyone once, then see Khoi' },
   { id: 'legendary-2', title: 'Dinner Together', caption: 'Everyone at one table at the E Building canteen. Zeref paid, like always. [PLACEHOLDER: real team photo]', image: '', rarity: 'legendary', unlock: { type: 'flag', flag: 'legendary-2' }, hint: 'Side quest: reach 50 friendship with everyone' },
 ];
+
+/**
+ * The two cards per NPC (Khoi, 2026-12-15). Clearing level 1 of their game gives the SNAPSHOT, a simple card (their
+ * name, one short line); clearing level 2 gives the MEMORY, the full story. Each page of the board puts seven people's
+ * snapshots on the top row and their memories right below. The memory keeps the game id as its card id (older saves
+ * already hold it); the snapshot is `<game>-snap`.
+ */
+function snap(game: string, npc: string, title: string, caption: string): Polaroid {
+  return { id: `${game}-snap`, title, caption, image: '', rarity: 'common', npc, unlock: { type: 'level', game, level: 1 } };
+}
+function memory(game: string, npc: string, title: string, caption: string): Polaroid {
+  return { id: game, title, caption, image: '', rarity: 'common', npc, unlock: { type: 'level', game, level: 2 } };
+}
+
+/** The level a minigame card needs (0 for any other card). The board marks snapshots and memories with it. */
+export function cardLevel(p: Polaroid): 0 | 1 | 2 {
+  return p.unlock.type === 'level' ? (p.unlock.level ?? 2) : 0;
+}
+
+/** A snapshot's level 2 memory card (undefined for any other card). */
+export function memoryOf(p: Polaroid): Polaroid | undefined {
+  const u = p.unlock;
+  if (u.type !== 'level' || (u.level ?? 2) !== 1) return undefined;
+  return POLAROIDS.find((q) => q.unlock.type === 'level' && q.unlock.game === u.game && cardLevel(q) === 2);
+}
 
 /** A rare card: a hidden spot on the map; unlocked by the lore flag `rare-N`. */
 function rare(n: number, title: string, caption: string): Polaroid {
@@ -137,6 +181,7 @@ export function lockedHint(p: Polaroid): string {
   }
   if (u.type === 'level') {
     const name = GAME_NAMES[u.game] ?? u.game;
+    if ((u.level ?? 2) === 1) return `Clear level 1 of ${name}`;
     return clearedLevel(u.game) >= 1 ? `Clear level 2 of ${name}` : `Clear both levels of ${name}`;
   }
   return 'Keep exploring campus...';
@@ -190,7 +235,7 @@ function isMet(u: Unlock, s: BoardState): boolean {
   switch (u.type) {
     case 'free': return true;
     case 'best': return bestScore(u.game) >= (u.min ?? 1);
-    case 'level': return clearedLevel(u.game) >= 2;
+    case 'level': return clearedLevel(u.game) >= (u.level ?? 2);
     case 'flag': return s.flags.includes(u.flag);
     case 'cards': return u.ids.every((id) => s.collected.includes(id)) && (!u.flag || s.flags.includes(u.flag));
   }
