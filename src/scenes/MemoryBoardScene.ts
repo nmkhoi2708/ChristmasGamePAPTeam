@@ -4,7 +4,7 @@ import { FONT, SCENES, TITLE_FONT } from './keys';
 import { CARD_H, CARD_W } from '../gfx/polaroids';
 import { loadReal, polaroidCard, polaroidReal, realKey } from '../gfx/polaroidCard';
 import {
-  POLAROIDS, RARITIES, RARITY_ORDER, type BoardState, type Polaroid, cardLevel, collectedCount, memoryOf, isCollected, loadBoard, lockedHint, refreshBoard, saveBoard,
+  POLAROIDS, RARITIES, RARITY_ORDER, type BoardState, type Polaroid, cardLevel, cardView, collectedCount, isCollected, upgradeHint, loadBoard, lockedHint, refreshBoard, saveBoard,
 } from '../game/polaroids';
 import { sfx } from '../audio/sfx';
 import { resetPolaroids, resetQuests } from '../game/reset';
@@ -183,7 +183,8 @@ export class MemoryBoardScene extends Phaser.Scene {
 
   /** One polaroid on the board: the shared card plus a pushpin and, for new ones, a NEW sticker. */
   private makeCard(p: Polaroid, n: number, big = false): Phaser.GameObjects.Container {
-    const c = polaroidCard(this, p, n, isCollected(this.state, p.id), big);
+    // drawn as the player has it: the first version of a minigame card until level 2 upgrades it
+    const c = polaroidCard(this, cardView(p, this.state), n, isCollected(this.state, p.id), big);
     if (!big) {
       c.add(this.add.circle(0, -CARD_H / 2 + 3, 5, 0xd23b3b).setStrokeStyle(1, 0x2b1b3d));
       c.add(this.add.circle(-1.5, -CARD_H / 2 + 1.5, 1.5, 0xffffff, 0.8));
@@ -209,7 +210,8 @@ export class MemoryBoardScene extends Phaser.Scene {
     this.pageLayer.sort('depth');
     const p = POLAROIDS[n];
     if (!p) return;
-    this.hintText.setText(isCollected(this.state, p.id) ? `${p.title} (${tierLabel(p)})  E to look closer` : `${tierLabel(p)}, locked: ${lockedHint(p)}`);
+    const v = cardView(p, this.state);
+    this.hintText.setText(isCollected(this.state, p.id) ? `${v.title} (${tierLabel(v)})  E to look closer` : `${tierLabel(v)}, locked: ${lockedHint(p)}`);
   }
 
   private move(dx: number, dy: number): void {
@@ -245,13 +247,14 @@ export class MemoryBoardScene extends Phaser.Scene {
   }
 
   /** A closer look at one card: the big polaroid with its caption, or the back with how to earn it. */
-  private openZoom(p: Polaroid): void {
+  private openZoom(card0: Polaroid): void {
     const { width, height } = this.scale;
+    const p = cardView(card0, this.state);
     const got = isCollected(this.state, p.id);
     const dim = this.add.rectangle(0, 0, width, height, 0x0b1626, 0.9).setOrigin(0).setInteractive();
     dim.on('pointerdown', () => this.closeZoom());
     const scale = 3;
-    const card = this.makeCard(p, this.sel, true).setScale(scale).setAngle(-2);
+    const card = this.makeCard(card0, this.sel, true).setScale(scale).setAngle(-2);
     const cardX = got ? width / 2 - 170 : width / 2;
     card.setPosition(cardX, height / 2 - 6);
     const parts: Phaser.GameObjects.GameObject[] = [dim, card];
@@ -263,13 +266,13 @@ export class MemoryBoardScene extends Phaser.Scene {
         this.add.text(tx, height / 2 - 38, p.title, { fontFamily: TITLE_FONT, fontSize: '16px', color: '#f2c14e', wordWrap: { width: 330 } }),
         this.add.text(tx, height / 2 - 6, p.caption, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', wordWrap: { width: 330 }, lineSpacing: 6 }),
       );
-      // a snapshot says how to earn the full memory below it
-      const memory = memoryOf(p);
-      if (memory && !isCollected(this.state, memory.id)) {
-        parts.push(this.add.text(tx, height / 2 + 60, `${lockedHint(memory)} for the full memory.`, { fontFamily: FONT, fontSize: '16px', color: '#f2c14e', wordWrap: { width: 330 } }));
+      // a first version says how to upgrade it
+      const up = upgradeHint(card0, this.state);
+      if (up) {
+        parts.push(this.add.text(tx, height / 2 + 60, `${up}.`, { fontFamily: FONT, fontSize: '16px', color: '#f2c14e', wordWrap: { width: 330 } }));
       }
     } else {
-      parts.push(this.add.text(width / 2, height - 40, `${tierLabel(p)}, locked: ${lockedHint(p)}`, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: '#0b1626cc', padding: { x: 10, y: 4 } }).setOrigin(0.5));
+      parts.push(this.add.text(width / 2, height - 40, `${tierLabel(p)}, locked: ${lockedHint(card0)}`, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: '#0b1626cc', padding: { x: 10, y: 4 } }).setOrigin(0.5));
     }
     const zoom = this.add.container(0, 0, parts).setDepth(10);
     this.zoom = zoom;
@@ -414,9 +417,9 @@ export class MemoryBoardScene extends Phaser.Scene {
   }
 }
 
-/** "Common", or for a minigame card "Common snapshot (Lv 1)" / "Common memory (Lv 2)". */
+/** "Common", or for a minigame card (a view) "Common (Lv 1)" / "Common, upgraded (Lv 2)". */
 function tierLabel(p: Polaroid): string {
   const lv = cardLevel(p);
   const r = RARITIES[p.rarity].label;
-  return lv === 1 ? `${r} snapshot (Lv 1)` : lv === 2 ? `${r} memory (Lv 2)` : r;
+  return lv === 1 ? `${r} (Lv 1)` : lv === 2 ? `${r}, upgraded (Lv 2)` : r;
 }

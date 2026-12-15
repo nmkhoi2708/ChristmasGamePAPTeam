@@ -538,7 +538,7 @@ export class HubScene extends Phaser.Scene {
     this.refreshBoardBubble();
     if (!fresh.length) return;
     const msg = fresh.length === 1
-      ? `New polaroid: "${fresh[0].title}"! See it on the Memory Board by the Christmas tree`
+      ? `${fresh[0].before ? 'Polaroid upgraded' : 'New polaroid'}: "${fresh[0].title}"! See it on the Memory Board by the Christmas tree`
       : `${fresh.length} new polaroids! See them on the Memory Board by the Christmas tree`;
     this.time.delayedCall(delay, () => { sfx.good(); this.events.emit('toast', msg); });
   }

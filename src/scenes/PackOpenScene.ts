@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { FONT, SCENES, TITLE_FONT } from './keys';
 import { CARD_H, CARD_W, PACK_BODY_KEY, PACK_H, PACK_TEAR_Y, PACK_TOP_KEY, PACK_W } from '../gfx/polaroids';
 import { polaroidBack, polaroidFace, polaroidReal, preloadReal, prepareReal } from '../gfx/polaroidCard';
-import { POLAROIDS, RARITIES, RARITY_ORDER, type Polaroid, cardLevel, loadBoard, lockedHint, memoryOf, refreshBoard } from '../game/polaroids';
+import { type FreshCard, POLAROIDS, RARITIES, RARITY_ORDER, type Polaroid, loadBoard, refreshBoard, upgradeHint } from '../game/polaroids';
 import { sfx } from '../audio/sfx';
 
 const PACK_SCALE = 2;
@@ -31,7 +31,7 @@ export function openPackIfEarned(scene: Phaser.Scene, onDone: () => void, delay 
  * the polaroid slides out, flips over, and shows its rarity. One card at a time if the pack holds several.
  */
 export class PackOpenScene extends Phaser.Scene {
-  private cards: Polaroid[] = [];
+  private cards: FreshCard[] = [];
   private onDone: () => void = () => undefined;
   private phase: 'drop' | 'tear' | 'reveal' | 'shown' | 'leaving' = 'drop';
   private progress = 0;
@@ -50,7 +50,7 @@ export class PackOpenScene extends Phaser.Scene {
     super(SCENES.pack);
   }
 
-  init(data: { cards: Polaroid[]; onDone?: () => void }): void {
+  init(data: { cards: FreshCard[]; onDone?: () => void }): void {
     this.cards = data.cards;
     this.onDone = data.onDone ?? (() => undefined);
     this.phase = 'drop';
@@ -64,6 +64,7 @@ export class PackOpenScene extends Phaser.Scene {
   /** The real photo pages of the cards inside (revealed when each card flips over). */
   preload(): void {
     preloadReal(this, this.cards);
+    preloadReal(this, this.cards.flatMap((c) => (c.before ? [c.before] : [])));
   }
 
   /** The rarest card in the pack decides the glow. */
@@ -72,7 +73,7 @@ export class PackOpenScene extends Phaser.Scene {
   }
 
   create(): void {
-    for (const p of this.cards) prepareReal(this, p);
+    for (const p of this.cards) { prepareReal(this, p); if (p.before) prepareReal(this, p.before); }
     const { width, height } = this.scale;
     const dim = this.add.rectangle(0, 0, width, height, 0x0b1626, 0).setOrigin(0).setInteractive();
     this.tweens.add({ targets: dim, fillAlpha: 0.82, duration: 300 });
@@ -211,8 +212,10 @@ export class PackOpenScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const p = this.cards[this.idx];
     const n = POLAROIDS.findIndex((q) => q.id === p.id);
-    // the card starts inside the pack (behind the body) and slides up out of the opening
-    const card = this.add.container(this.pack.x, this.pack.y + 20, [polaroidBack(this, p, true)]).setDepth(4).setScale(PACK_SCALE * 0.75);
+    // the card starts inside the pack (behind the body) and slides up out of the opening: face down, or for an upgrade
+    // showing the version it replaces
+    const start = p.before ? this.front(p.before, n) : [polaroidBack(this, p, true)];
+    const card = this.add.container(this.pack.x, this.pack.y + 20, start).setDepth(4).setScale(PACK_SCALE * 0.75);
     this.shown.push(card);
     sfx.flip();
     this.tweens.add({
@@ -229,23 +232,26 @@ export class PackOpenScene extends Phaser.Scene {
     });
   }
 
+  /** A card face up: the real photo page if there is one (the board only ever shows the pixel example), with its shadow. */
+  private front(p: Polaroid, n: number): Phaser.GameObjects.GameObject[] {
+    const real = polaroidReal(this, p, CARD_H, CARD_SCALE);
+    const w = real ? real.displayWidth : CARD_W;
+    return [this.add.rectangle(3, 4, w, CARD_H, 0x2b1b3d, 0.35), real ?? polaroidFace(this, p, n, true)];
+  }
+
   private flip(card: Phaser.GameObjects.Container, p: Polaroid, n: number): void {
     this.tweens.add({
       targets: card, scaleX: 0, duration: 170, ease: 'Quad.easeIn', delay: 250,
       onStart: () => sfx.flip(),
       onComplete: () => {
         card.removeAll(true);
-        // the real photo page if there is one (the board only ever shows the pixel example)
-        const real = polaroidReal(this, p, CARD_H, CARD_SCALE);
-        const w = real ? real.displayWidth : CARD_W;
-        card.add(this.add.rectangle(3, 4, w, CARD_H, 0x2b1b3d, 0.35));
-        card.add(real ?? polaroidFace(this, p, n, true));
+        card.add(this.front(p, n));
         this.tweens.add({ targets: card, scaleX: CARD_SCALE, duration: 170, ease: 'Quad.easeOut', onComplete: () => this.celebrate(card, p) });
       },
     });
   }
 
-  private celebrate(card: Phaser.GameObjects.Container, p: Polaroid): void {
+  private celebrate(card: Phaser.GameObjects.Container, p: FreshCard): void {
     const { width, height } = this.scale;
     const r = RARITIES[p.rarity];
     sfx.good();
@@ -259,8 +265,7 @@ export class PackOpenScene extends Phaser.Scene {
     this.tweens.add({ targets: card, angle: { from: -3, to: 2 }, duration: 260, yoyo: true, ease: 'Sine.easeInOut' });
 
     const top = card.y - (CARD_H * CARD_SCALE) / 2;
-    const lv = cardLevel(p);
-    const banner = this.add.text(width / 2, top - 30, lv === 1 ? 'NEW SNAPSHOT!' : lv === 2 ? 'NEW MEMORY!' : 'NEW POLAROID!', { fontFamily: TITLE_FONT, fontSize: '16px', color: '#ffffff' })
+    const banner = this.add.text(width / 2, top - 30, p.before ? 'POLAROID UPGRADED!' : 'NEW POLAROID!', { fontFamily: TITLE_FONT, fontSize: '16px', color: '#ffffff' })
       .setOrigin(0.5).setDepth(8).setShadow(2, 2, '#2b1b3d', 0, true, true).setScale(0.4).setAlpha(0);
     const pill = this.add.text(width / 2 + 200, height / 2 - 40, r.label.toUpperCase(), {
       fontFamily: TITLE_FONT, fontSize: '16px', color: '#ffffff', backgroundColor: r.back, padding: { x: 10, y: 8 },
@@ -271,8 +276,10 @@ export class PackOpenScene extends Phaser.Scene {
 
     const more = this.idx < this.cards.length - 1;
     // a level 1 snapshot points at its level 2 memory (the hint for that card is "Clear level 2 of ...")
-    const memory = memoryOf(p);
-    const tip = memory && !loadBoard().collected.includes(memory.id) ? `${lockedHint(memory)} for the full memory  ·  ` : '';
+    // a first version says how to upgrade it
+    const orig = POLAROIDS.find((q) => q.id === p.id);
+    const up = orig ? upgradeHint(orig, loadBoard()) : undefined;
+    const tip = up ? `${up}  ·  ` : '';
     const look = !more && !tip && p.image ? 'read it up close on the Memory Board  ·  ' : '';
     this.hint.setText(more ? `${tip}E / click: next card` : `${tip}${look}E / click: continue`).setAlpha(1);
     this.phase = 'shown';

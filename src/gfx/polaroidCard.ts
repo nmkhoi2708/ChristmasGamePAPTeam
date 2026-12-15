@@ -15,7 +15,8 @@ import { RARITIES, cardLevel, type Polaroid } from '../game/polaroids';
 
 /** Photo window inside a polaroid (the thick bottom strip holds the title). */
 const PHOTO = { x: 6, y: 6, w: CARD_W - 12, h: 80 };
-export const polaroidImageKey = (p: Polaroid) => `polaroid-img-${p.id}`;
+/** Texture key of a real page (by file: the first and upgraded versions of a card are different pages). */
+export const polaroidImageKey = (p: Polaroid) => `polaroid-img-${p.image}`;
 /** Everyone who can turn up in an example photo (sprite keys = NPC ids). */
 const CREW = ['jimmy', 'huy', 'chinh', 'duy', 'chianh', 'duyd', 'nam', 'long', 'kiet', 'bach', 'chau', 'quan', 'khoi', 'hieu'];
 
@@ -43,7 +44,7 @@ export function polaroidFace(scene: Phaser.Scene, p: Polaroid, n: number, big = 
   // rarity gem in the corner of the white strip
   const gem = Phaser.Display.Color.HexStringToColor(RARITIES[p.rarity].stripe).color;
   c.add(scene.add.rectangle(CARD_W / 2 - 7, CARD_H / 2 - 7, 6, 6, gem).setAngle(45).setStrokeStyle(1, 0x2b1b3d));
-  // a minigame's level 2 memory gets a gold star sticker on the photo's corner (the level 1 snapshot stays plain)
+  // a minigame card upgraded at level 2 gets a gold star sticker on the photo's corner (the first version stays plain)
   if (cardLevel(p) === 2) {
     const sx = -CARD_W / 2 + PHOTO.x + 9, sy = -CARD_H / 2 + PHOTO.y + 9;
     c.add(scene.add.star(sx, sy, 5, 3, 7, 0xf2c14e).setStrokeStyle(1, 0x2b1b3d).setAngle(-12));
@@ -62,8 +63,8 @@ export function polaroidBack(scene: Phaser.Scene, p: Polaroid, big = false): Pha
 
 /**
  * Pixel-art stand-in for the real photo, styled after the real pages:
- *   level 1 snapshot  Zeref and the NPC against the plain white studio wall
- *   level 2 memory    the same pair, scrapbooked: garland of lights, a heart, a little letter stuck on
+ *   first version     Zeref and the NPC against the plain white studio wall
+ *   upgraded (lv 2)   the same pair, scrapbooked: garland of lights, a heart, a little letter stuck on
  *   every other card  a group shot in a room inside a striped Christmas frame
  */
 function examplePhoto(scene: Phaser.Scene, p: Polaroid, n: number, x: number, y: number, w: number, h: number): Phaser.GameObjects.Container {

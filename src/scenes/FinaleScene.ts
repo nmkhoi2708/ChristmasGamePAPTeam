@@ -17,7 +17,7 @@ import { KHOI_KEY, KHOI_PORTRAIT } from '../gfx/khoi';
 import { HIEU_KEY } from '../gfx/hieu';
 import { polaroidFace, polaroidReal, preloadReal, prepareReal } from '../gfx/polaroidCard';
 import { CARD_H } from '../gfx/polaroids';
-import { POLAROIDS, loadBoard, setLoreFlag } from '../game/polaroids';
+import { POLAROIDS, cardView, loadBoard, setLoreFlag } from '../game/polaroids';
 import { loadZeref, saveZeref } from '../game/zerefLore';
 import { ZEREF_STORY } from '../story/zeref';
 import { openPackIfEarned } from './PackOpenScene';
@@ -45,7 +45,7 @@ export class FinaleScene extends Phaser.Scene {
   /** The real photo pages of every collected card, for the guidebook at the end. */
   preload(): void {
     const board = loadBoard();
-    preloadReal(this, POLAROIDS.filter((p) => board.collected.includes(p.id)));
+    preloadReal(this, POLAROIDS.filter((p) => board.collected.includes(p.id)).map((p) => cardView(p, board)));
   }
 
   create(): void {
@@ -164,7 +164,7 @@ export class FinaleScene extends Phaser.Scene {
   private guidebook(): void {
     const { width: W, height: H } = this.scale;
     const board = loadBoard();
-    const pages = POLAROIDS.map((p, n) => ({ p, n })).filter(({ p }) => board.collected.includes(p.id));
+    const pages = POLAROIDS.map((p, n) => ({ p: cardView(p, board), n })).filter(({ p }) => board.collected.includes(p.id));
     const dim = this.add.rectangle(0, 0, W, H, 0x0b1626, 0.85).setOrigin(0).setDepth(60);
     const head = this.add.text(W / 2, 40, 'THE GUIDEBOOK', { fontFamily: TITLE_FONT, fontSize: '16px', color: '#f2c14e' }).setOrigin(0.5).setDepth(61);
     const count = this.add.text(W / 2, H - 40, '', { fontFamily: FONT, fontSize: '16px', color: '#dbe9f7' }).setOrigin(0.5).setDepth(61);

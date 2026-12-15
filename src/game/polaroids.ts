@@ -10,16 +10,17 @@
  *            The board never shows it: cards sit there as pixel-art examples (gfx/polaroidCard.ts), and the real page is
  *            revealed when the card comes out of a pack or is opened on the board. Most cards get it from REAL_PAGES below.
  *   npc      whose face goes on the placeholder art (optional, only used while image is '')
- * Minigame cards (common) come in pairs per person, see snap() and memory() below: clearing level 1 of their game
- * (game/levels.ts, which also gives the character's item for Zeref to deliver) unlocks a simple SNAPSHOT card, and
- * clearing level 2 (the harder version) unlocks the full MEMORY card. The score that clears a level is CLEAR_SCORE there.
+ * Minigame cards (common), one per person, see npcCard() below: clearing level 1 of their game (game/levels.ts, which
+ * also gives the character's item for Zeref to deliver) unlocks the card in its FIRST version (`first`: the plain photo),
+ * and clearing level 2 (the harder version) upgrades the same card to the full one (the decorated page with the letter).
+ * The score that clears a level is CLEAR_SCORE there.
  *   rarity   common | rare | epic | legendary: sets the colour of the card back (see RARITIES)
  *   unlock   how the card is earned, see Unlock
  *   hint     what a locked card says (optional: game cards get "Play Jimmy's Bench Press" automatically)
  * The board lays itself out for any number of cards (pages of 14), so just keep adding entries.
  *
  * Rarity plan (Khoi, 2026-12-02):
- *   common     blue    minigame cards: a snapshot (level 1) and a memory (level 2) per person
+ *   common     blue    minigame cards: one per person, first version at level 1, upgraded at level 2
  *   rare       green   interacting with hidden features on the map (10)
  *   epic       purple  side quests (7), listed only in the quest log's Epic quests tab (game/epicQuests.ts)
  *   legendary  yellow  earned by collecting a certain combo of other cards
@@ -42,7 +43,7 @@ export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
 export type Unlock =
   /** A best score for a game (the `best:<game>` key) of at least `min` (default 1 = finished a run). */
   | { type: 'best'; game: string; min?: number }
-  /** A game's level cleared (game/levels.ts): the minigame cards. `level` 1 = the snapshot, 2 (default) = the memory. */
+  /** A game's level cleared (game/levels.ts): the minigame cards (`level` 1, then level 2 upgrades them, see npcCard). */
   | { type: 'level'; game: string; level?: 1 | 2 }
   /** A named lore flag, set from code with setLoreFlag(). For later: tokens given to NPCs, easter eggs. */
   | { type: 'flag'; flag: string }
@@ -60,41 +61,25 @@ export interface Polaroid {
   rarity: Rarity;
   unlock: Unlock;
   hint?: string;
+  /** Minigame cards: the first version, shown from level 1 until clearing level 2 upgrades the card to the one above. */
+  first?: { title: string; caption: string; image: string };
 }
 
 export const POLAROIDS: Polaroid[] = [
-  // level 1 snapshots: Jimmy, Huy, Chinh, Duy, Chi Anh, Duy (D), Nam (top row of their page)
-  snap('bench-press', 'jimmy', 'Jimmy', 'Placeholder memory for Jimmy.'),
-  snap('six-seven', 'huy', 'Huy', 'Placeholder memory for Huy.'),
-  snap('bird-photo', 'chinh', 'Chinh', 'Placeholder memory for Chinh.'),
-  snap('snowman-dash', 'duy', 'Duy', 'Placeholder memory for Duy.'),
-  snap('gift-drop', 'chianh', 'Chi Anh', 'Placeholder memory for Chi Anh.'),
-  snap('doodle-noel', 'duyd', 'Duy (D)', 'Placeholder memory for Duy (D).'),
-  snap('aura-farm', 'nam', 'Nam', 'Placeholder memory for Nam.'),
-  // level 2 memories: the same people, right below their snapshot
-  memory('bench-press', 'jimmy', 'Gym Day', 'Placeholder memory for Jimmy.'),
-  memory('six-seven', 'huy', 'Six Seven', 'Placeholder memory for Huy.'),
-  memory('bird-photo', 'chinh', 'Say Cheese', 'Placeholder memory for Chinh.'),
-  memory('snowman-dash', 'duy', 'Track Day', 'Placeholder memory for Duy.'),
-  memory('gift-drop', 'chianh', 'Gift Wrapped', 'Placeholder memory for Chi Anh.'),
-  memory('doodle-noel', 'duyd', 'Doodles', 'Placeholder memory for Duy (D).'),
-  memory('aura-farm', 'nam', 'Main Character', 'Placeholder memory for Nam.'),
-  // level 1 snapshots: Long, Kiet, Bach, Chau, Quan, Khoi, Hieu (top row of their page)
-  snap('hype-night', 'long', 'Long', 'Placeholder memory for Long.'),
-  snap('kiet-hunt', 'kiet', 'Kiet', 'Placeholder memory for Kiet.'),
-  snap('block-exam', 'bach', 'Bach', 'Placeholder memory for Bach.'),
-  snap('postcards', 'chau', 'Chau', 'Placeholder memory for Chau.'),
-  snap('snow-forecast', 'quan', 'Quan', 'Placeholder memory for Quan.'),
-  snap('feast-fall', 'khoi', 'Khoi', 'Placeholder memory for Khoi.'),
-  snap('mirror-check', 'hieu', 'Hieu', 'Placeholder memory for Hieu.'),
-  // level 2 memories: the same people, right below their snapshot
-  memory('hype-night', 'long', 'Hype Night', 'Placeholder memory for Long.'),
-  memory('kiet-hunt', 'kiet', 'Lost & Found', 'Placeholder memory for Kiet.'),
-  memory('block-exam', 'bach', 'Exam Season', 'Placeholder memory for Bach.'),
-  memory('postcards', 'chau', 'Postcards', 'Placeholder memory for Chau.'),
-  memory('snow-forecast', 'quan', 'Lab Night', 'Placeholder memory for Quan.'),
-  memory('feast-fall', 'khoi', 'Feast', 'Placeholder memory for Khoi.'),
-  memory('mirror-check', 'hieu', 'Pump Check', 'Placeholder memory for Hieu.'),
+  npcCard('bench-press', 'jimmy', 'Jimmy', 'Gym Day'),
+  npcCard('six-seven', 'huy', 'Huy', 'Six Seven'),
+  npcCard('bird-photo', 'chinh', 'Chinh', 'Say Cheese'),
+  npcCard('snowman-dash', 'duy', 'Duy', 'Track Day'),
+  npcCard('gift-drop', 'chianh', 'Chi Anh', 'Gift Wrapped'),
+  npcCard('doodle-noel', 'duyd', 'Duy (D)', 'Doodles'),
+  npcCard('aura-farm', 'nam', 'Nam', 'Main Character'),
+  npcCard('hype-night', 'long', 'Long', 'Hype Night'),
+  npcCard('kiet-hunt', 'kiet', 'Kiet', 'Lost & Found'),
+  npcCard('block-exam', 'bach', 'Bach', 'Exam Season'),
+  npcCard('postcards', 'chau', 'Chau', 'Postcards'),
+  npcCard('snow-forecast', 'quan', 'Quan', 'Lab Night'),
+  npcCard('feast-fall', 'khoi', 'Khoi', 'Feast'),
+  npcCard('mirror-check', 'hieu', 'Hieu', 'Pump Check'),
 
   // ---- rare: "Zeref's facts", hidden spots on the map (HubScene.SECRETS sets rare-N) ----
   rare(1, 'The Gate', 'Move-In Day started here. The main gate is a triumphal arch.'),
@@ -123,8 +108,9 @@ export const POLAROIDS: Polaroid[] = [
 
 /**
  * Real pages from Khoi's Canva PDF (2026-12-15), page number in brackets, exported as public/assets/polaroids/<id>.jpg.
- * NPC cards: the plain photo + signature is the level 1 snapshot, the decorated page with the letter is the level 2 memory.
- * The group photos (pages 27-42) go to the rare, epic and legendary cards. To swap a picture, replace its .jpg.
+ * NPC cards: the plain photo + signature is the first version (`<game>-snap.jpg`), the decorated page with the letter is
+ * the upgraded one (`<game>.jpg`).
+ * The group photos (pages 27-42) go to the rare, epic and legendary cards by frame colour. To swap a picture, replace its .jpg.
  */
 const REAL_PAGES: Record<string, number> = {
   'snowman-dash-snap': 2, 'snowman-dash': 1, // Duy
@@ -141,34 +127,50 @@ const REAL_PAGES: Record<string, number> = {
   'feast-fall-snap': 21, 'feast-fall': 20, // Khoi
   'kiet-hunt-snap': 23, 'kiet-hunt': 22, // Kiet
   'doodle-noel-snap': 25, 'doodle-noel': 26, // Duy (D)
-  'rare-1': 27, 'rare-10': 28, 'epic-1': 29, 'rare-3': 30, 'rare-6': 31, 'rare-5': 32, 'legendary-2': 33, 'rare-9': 34,
-  'epic-6': 35, 'epic-3': 36, 'rare-4': 37, 'rare-2': 38, 'epic-2': 39, 'epic-5': 40, 'epic-7': 41, 'legendary-1': 42,
+  // group photos, sorted by frame colour (Khoi, 2026-12-15): green = rare, red and green = epic, yellow = legendary.
+  // (rare-7, rare-8 and epic-4 have none: those are the cards the trim cuts)
+  'rare-1': 27, 'rare-2': 28, 'rare-3': 29, 'rare-4': 30, 'rare-5': 31, 'rare-6': 32, 'rare-9': 33, 'rare-10': 34,
+  'epic-1': 35, 'epic-2': 36, 'epic-3': 37, 'epic-5': 38, 'epic-6': 39, 'epic-7': 40,
+  'legendary-1': 42, 'legendary-2': 41,
 };
-for (const p of POLAROIDS) if (!p.image && REAL_PAGES[p.id]) p.image = `assets/polaroids/${p.id}.jpg`;
+for (const p of POLAROIDS) {
+  if (!p.image && REAL_PAGES[p.id]) p.image = `assets/polaroids/${p.id}.jpg`;
+  if (p.first && !p.first.image && REAL_PAGES[`${p.id}-snap`]) p.first.image = `assets/polaroids/${p.id}-snap.jpg`;
+}
 
 /**
- * The two cards per NPC (Khoi, 2026-12-15). Clearing level 1 of their game gives the SNAPSHOT, a simple card (their
- * name, one short line); clearing level 2 gives the MEMORY, the full story. Each page of the board puts seven people's
- * snapshots on the top row and their memories right below. The memory keeps the game id as its card id (older saves
- * already hold it); the snapshot is `<game>-snap`.
+ * One card per NPC that upgrades (Khoi, 2026-12-15): clearing level 1 of their game collects it in its first version
+ * (their name, the plain photo), clearing level 2 swaps it for the full version (`title`, the decorated page + letter).
+ * The card id is the game id, so saves from before keep their cards.
  */
-function snap(game: string, npc: string, title: string, caption: string): Polaroid {
-  return { id: `${game}-snap`, title, caption, image: '', rarity: 'common', npc, unlock: { type: 'level', game, level: 1 } };
-}
-function memory(game: string, npc: string, title: string, caption: string): Polaroid {
-  return { id: game, title, caption, image: '', rarity: 'common', npc, unlock: { type: 'level', game, level: 2 } };
+function npcCard(game: string, npc: string, name: string, title: string): Polaroid {
+  const caption = `Placeholder memory for ${name}.`;
+  return { id: game, title, caption, image: '', rarity: 'common', npc, unlock: { type: 'level', game, level: 1 }, first: { title: name, caption, image: '' } };
 }
 
-/** The level a minigame card needs (0 for any other card). The board marks snapshots and memories with it. */
+/** Whether an upgradable card is on its full version (level 2 cleared and seen by refreshBoard). */
+export const isUpgraded = (s: BoardState, p: Polaroid) => !p.first || s.upgraded.includes(p.id);
+
+/**
+ * The card as the player has it right now: the first version until it is upgraded. The view's `unlock.level` is 1 or 2
+ * for minigame cards (see cardLevel), so the drawing code can tell the two apart.
+ */
+export function cardView(p: Polaroid, s: BoardState): Polaroid {
+  if (!p.first || p.unlock.type !== 'level') return p;
+  return isUpgraded(s, p)
+    ? { ...p, unlock: { ...p.unlock, level: 2 } }
+    : { ...p, ...p.first, unlock: { ...p.unlock, level: 1 } };
+}
+
+/** For a view: 1 = a minigame card's first version, 2 = its upgraded version, 0 = any other card. */
 export function cardLevel(p: Polaroid): 0 | 1 | 2 {
   return p.unlock.type === 'level' ? (p.unlock.level ?? 2) : 0;
 }
 
-/** A snapshot's level 2 memory card (undefined for any other card). */
-export function memoryOf(p: Polaroid): Polaroid | undefined {
-  const u = p.unlock;
-  if (u.type !== 'level' || (u.level ?? 2) !== 1) return undefined;
-  return POLAROIDS.find((q) => q.unlock.type === 'level' && q.unlock.game === u.game && cardLevel(q) === 2);
+/** What a card on its first version needs to upgrade (undefined once it has, or for other cards). */
+export function upgradeHint(p: Polaroid, s: BoardState): string | undefined {
+  if (!p.first || p.unlock.type !== 'level' || isUpgraded(s, p)) return undefined;
+  return `Clear level 2 of ${GAME_NAMES[p.unlock.game] ?? p.unlock.game} to upgrade it`;
 }
 
 /** A rare card: a hidden spot on the map; unlocked by the lore flag `rare-N`. */
@@ -222,7 +224,12 @@ export interface BoardState {
   seen: string[];
   /** Lore flags for `flag` unlocks. */
   flags: string[];
+  /** Minigame cards upgraded to their full version (level 2 cleared). */
+  upgraded: string[];
 }
+
+/** A card refreshBoard just handed out; `before` is set when it was an upgrade (the version it replaces). */
+export type FreshCard = Polaroid & { before?: Polaroid };
 
 const KEY = 'lore:polaroids';
 
@@ -232,14 +239,20 @@ export function loadBoard(): BoardState {
     if (raw) {
       const s = JSON.parse(raw) as Partial<BoardState>;
       if (s && Array.isArray(s.collected)) {
-        return { collected: s.collected, seen: Array.isArray(s.seen) ? s.seen : [], flags: Array.isArray(s.flags) ? s.flags : [] };
+        const collected = s.collected;
+        // saves from before upgrades: a minigame card they hold already had both levels cleared, so it starts upgraded
+        const upgraded = Array.isArray(s.upgraded) ? s.upgraded
+          : POLAROIDS.filter((p) => p.first && collected.includes(p.id) && levelDone(p, 2)).map((p) => p.id);
+        return { collected, seen: Array.isArray(s.seen) ? s.seen : [], flags: Array.isArray(s.flags) ? s.flags : [], upgraded };
       }
     }
   } catch {
     /* storage blocked or corrupt: start fresh */
   }
-  return { collected: [], seen: [], flags: [] };
+  return { collected: [], seen: [], flags: [], upgraded: [] };
 }
+
+const levelDone = (p: Polaroid, level: number) => p.unlock.type === 'level' && clearedLevel(p.unlock.game) >= level;
 
 export function saveBoard(s: BoardState): void {
   try {
@@ -267,22 +280,36 @@ function isMet(u: Unlock, s: BoardState): boolean {
   }
 }
 
-/** Collects every card whose condition is now met. Returns the newly collected ones (and saves). */
-export function refreshBoard(s: BoardState): Polaroid[] {
-  const fresh: Polaroid[] = [];
+/**
+ * Collects every card whose condition is now met, and upgrades minigame cards whose level 2 is now cleared.
+ * Returns them as the player now has them (upgrades carry `before`), and saves.
+ */
+export function refreshBoard(s: BoardState): FreshCard[] {
+  const fresh: FreshCard[] = [];
   // repeat so a combo card unlocked by cards collected in this same pass is picked up too
   for (let more = true; more;) {
     const next = POLAROIDS.filter((p) => !s.collected.includes(p.id) && isMet(p.unlock, s));
-    s.collected.push(...next.map((p) => p.id));
-    fresh.push(...next);
+    for (const p of next) {
+      s.collected.push(p.id);
+      // both levels already cleared (e.g. an old save): it simply arrives upgraded
+      if (p.first && levelDone(p, 2) && !s.upgraded.includes(p.id)) s.upgraded.push(p.id);
+      fresh.push(cardView(p, s));
+    }
     more = next.length > 0;
+  }
+  for (const p of POLAROIDS) {
+    if (!p.first || !s.collected.includes(p.id) || s.upgraded.includes(p.id) || !levelDone(p, 2)) continue;
+    const before = cardView(p, s);
+    s.upgraded.push(p.id);
+    s.seen = s.seen.filter((id) => id !== p.id); // NEW sticker again on the board
+    fresh.push({ ...cardView(p, s), before });
   }
   if (fresh.length) saveBoard(s);
   return fresh;
 }
 
 /** For later unlock types (tokens, easter eggs): raise a flag and collect whatever it unlocks. */
-export function setLoreFlag(flag: string): Polaroid[] {
+export function setLoreFlag(flag: string): FreshCard[] {
   const s = loadBoard();
   if (!s.flags.includes(flag)) s.flags.push(flag);
   saveBoard(s);
