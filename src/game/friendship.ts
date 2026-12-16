@@ -76,6 +76,6 @@ export function friendLog(s: FriendState): { head: string[]; grid: { name: strin
       `Presents: ${s.held} in your bag · found ${s.found.length}/${PRESENT_COUNT} around campus`,
     ],
     grid: FRIENDS.map((n) => ({ name: NPC_NAMES[n], value: friendOf(s, n), ok: friendOf(s, n) >= DINNER_NEEDS })),
-    foot: `${tick(s.dinnerDone)} Dinner at the E Building: ${s.dinnerDone ? 'done' : at === all ? 'everyone is ready, go!' : `${at}/${all} friends at ${DINNER_NEEDS}`}`,
+    foot: `${tick(s.dinnerDone)} Dinner at the E Building: ${s.dinnerDone ? 'done (replay it any time at the E Building)' : at === all ? 'everyone is ready, go!' : `${at}/${all} friends at ${DINNER_NEEDS}`}`,
   };
 }

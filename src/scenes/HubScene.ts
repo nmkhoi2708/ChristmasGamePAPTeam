@@ -998,11 +998,18 @@ export class HubScene extends Phaser.Scene {
     return PARTY_STORY.invited.replace('{name}', NPC_NAMES[npc]).replace('{n}', String(invitedCount(s))).replace('{total}', String(PARTY_PEOPLE.length));
   }
 
-  /** Once everyone said yes: the last class (and party) starts at the A Building, in front of its middle. */
+  /**
+   * Once everyone said yes: the last class (and party) starts at the A Building, in front of its middle.
+   * After it is done the spot stays as a replay (Khoi 2026-12-16), at a lower priority so people nearby still win.
+   */
   private addPartyPortal(): void {
-    if (!partyReady(this.lore) || this.portals.some((p) => p.kind === 'party')) return;
+    const replay = this.lore.partyDone;
+    if ((!replay && !partyReady(this.lore)) || this.portals.some((p) => p.kind === 'party')) return;
     const at = this.snapToWalkable(this.partyAt.x, this.partyAt.y);
-    this.portals.push({ zone: this.add.zone(at.x, at.y, 30, 24), kind: 'party', title: PARTY_STORY.partyPrompt, info: '', ready: true, priority: -2 });
+    this.portals.push({
+      zone: this.add.zone(at.x, at.y, 30, 24), kind: 'party', title: replay ? PARTY_STORY.replayPrompt : PARTY_STORY.partyPrompt,
+      info: '', ready: true, priority: replay ? -0.5 : -2,
+    });
   }
 
   // ---- Friendship & the evening dinner (game/friendship.ts) ---------------------------
@@ -1055,11 +1062,16 @@ export class HubScene extends Phaser.Scene {
     this.addDinnerPortal();
   }
 
-  /** Everyone at 50+: dinner starts in front of the E Building canteen. */
+  /** Everyone at 50+: dinner starts in front of the E Building canteen. Once done it stays there as a replay. */
   private addDinnerPortal(): void {
-    if (!this.dinnerAt.x || !dinnerReady(loadFriends()) || this.portals.some((p) => p.kind === 'dinner')) return;
+    const f = loadFriends();
+    const replay = f.dinnerDone;
+    if (!this.dinnerAt.x || (!replay && !dinnerReady(f)) || this.portals.some((p) => p.kind === 'dinner')) return;
     const at = this.snapToWalkable(this.dinnerAt.x, this.dinnerAt.y);
-    this.portals.push({ zone: this.add.zone(at.x, at.y, 30, 24), kind: 'dinner', title: FRIEND_STORY.dinnerPrompt, info: '', ready: true, priority: -2 });
+    this.portals.push({
+      zone: this.add.zone(at.x, at.y, 30, 24), kind: 'dinner', title: replay ? FRIEND_STORY.replayPrompt : FRIEND_STORY.dinnerPrompt,
+      info: '', ready: true, priority: replay ? -0.5 : -2,
+    });
   }
 
   /** Kiet agrees to come to the show (he joins the finale crowd). */

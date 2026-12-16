@@ -58,6 +58,8 @@ export const PARTY_STORY = {
 
   /** Prompt at the A Building door once everyone said yes. */
   partyPrompt: 'Start the last class',
+  /** Same spot once the party is done: watch it again. */
+  replayPrompt: 'Replay the last class & party',
 
   /** LastClassScene. */
   classTitle: 'THE A BUILDING · ZEREF\'S LAST CLASS',

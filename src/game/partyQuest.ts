@@ -41,5 +41,6 @@ export function partyLog(s: ZerefState): string[] {
     out.push(`      Still to invite: ${left.join(', ')}`);
   }
   out.push(`${tick(s.partyDone)} Host the last class and the party at the A Building`);
+  if (s.partyDone) out.push('      Replay it any time at the A Building door.');
   return out;
 }

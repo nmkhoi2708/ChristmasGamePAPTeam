@@ -42,6 +42,8 @@ export const FRIEND_STORY = {
 
   /** At the E Building once everyone is at 50 friendship. */
   dinnerPrompt: 'Have dinner together',
+  /** Same spot once the dinner is done: have it again. */
+  replayPrompt: 'Replay the evening dinner',
   dinnerTitle: 'THE E BUILDING CANTEEN · EVENING DINNER',
   // Zeref: emotional, hyped, short sentences; took the team to dinner many times; "em có thương anh không", "em tệ"
   dinnerOpen: [
