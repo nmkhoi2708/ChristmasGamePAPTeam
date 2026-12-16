@@ -122,7 +122,7 @@ const REAL_PAGES: Record<string, number> = {
   'aura-farm-snap': 12, 'aura-farm': 11, // Nam
   'bench-press-snap': 2, 'bench-press': 1, // Jimmy (his own 2-page PDF, sent separately)
   'feast-fall-snap': 21, 'feast-fall': 22, // Khoi
-  'kiet-hunt-snap': 23, 'kiet-hunt': 24, // Kiet
+  'kiet-hunt-snap': 23, 'kiet-hunt': 1, // Kiet (level 2 page sent separately as a 1-page PDF)
   'doodle-noel-snap': 25, 'doodle-noel': 26, // Duy (D)
   // group photos, sorted by frame colour (Khoi, 2026-12-15): green = rare, red and green = epic, yellow = legendary.
   'rare-1': 27, 'rare-2': 28, 'rare-3': 29, 'rare-4': 30, 'rare-5': 31, 'rare-6': 32, 'rare-7': 33, 'rare-8': 34,

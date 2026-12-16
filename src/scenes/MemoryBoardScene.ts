@@ -215,7 +215,7 @@ export class MemoryBoardScene extends Phaser.Scene {
   }
 
   private move(dx: number, dy: number): void {
-    if (this.zoom) return;
+    if (this.zoom) { if (dx) this.stepZoom(dx); return; }
     const start = this.page * PER_PAGE;
     const i = this.sel - start;
     const col = i % COLS + dx;
@@ -274,6 +274,19 @@ export class MemoryBoardScene extends Phaser.Scene {
     } else {
       parts.push(this.add.text(width / 2, height - 40, `${tierLabel(p)}, locked: ${lockedHint(card0)}`, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: '#0b1626cc', padding: { x: 10, y: 4 } }).setOrigin(0.5));
     }
+    // < > on both sides: flip to the previous / next card without going back to the board (Khoi, 2026-12-16)
+    const side = (x: number, label: string, dir: number) => {
+      const t = this.add.text(x, height / 2, label, {
+        fontFamily: TITLE_FONT, fontSize: '28px', color: '#f2c14e', backgroundColor: '#0b1626cc', padding: { x: 10, y: 12 },
+      }).setOrigin(0.5).setShadow(2, 2, '#2b1b3d', 0, true, true).setInteractive({ useHandCursor: true });
+      t.on('pointerover', () => t.setColor('#ffffff'));
+      t.on('pointerout', () => t.setColor('#f2c14e'));
+      t.on('pointerdown', () => this.stepZoom(dir));
+      return t;
+    };
+    const arrows: Phaser.GameObjects.Text[] = [];
+    if (this.sel > 0) arrows.push(side(28, '<', -1));
+    if (this.sel < POLAROIDS.length - 1) arrows.push(side(width - 28, '>', 1));
     const zoom = this.add.container(0, 0, parts).setDepth(10);
     this.zoom = zoom;
     card.setScale(scale * 0.6).setAlpha(0);
@@ -287,8 +300,21 @@ export class MemoryBoardScene extends Phaser.Scene {
         if (this.zoom !== zoom) return; // closed while it loaded
         loading.destroy();
         this.showReal(p, card, width / 2 - 205, height / 2 - 4);
+        for (const a of arrows) zoom.bringToTop(a);
       });
     }
+    zoom.add(arrows);
+  }
+
+  /** In the close-up: show the previous (-1) or next (+1) card, turning the board page underneath if needed. */
+  private stepZoom(dir: number): void {
+    const n = this.sel + dir;
+    if (n < 0 || n >= POLAROIDS.length) return;
+    this.closeZoom();
+    const page = Math.floor(n / PER_PAGE);
+    this.sel = n;
+    if (page !== this.page) { this.page = page; this.drawPage(); } else this.select(n);
+    this.openZoom(POLAROIDS[n]);
   }
 
   /** Swaps the example card in the close-up for the real photo page, with a camera-flash reveal. */
@@ -300,7 +326,7 @@ export class MemoryBoardScene extends Phaser.Scene {
     const page = this.add.container(x, y, [shadow, img]).setAlpha(0);
     img.setInteractive({ useHandCursor: true });
     img.on('pointerdown', (ptr: Phaser.Input.Pointer) => { if (this.real) this.real.drag = { x: ptr.x - page.x, y: ptr.y - page.y }; });
-    const help = this.add.text(width / 2, height - 14, 'Scroll: zoom in / out   Drag: move   0: reset   E / Esc: close', {
+    const help = this.add.text(width / 2, height - 14, '< >: previous / next   Scroll: zoom   Drag: move   0: reset   Esc: close', {
       fontFamily: FONT, fontSize: '16px', color: '#ffffff', backgroundColor: '#0b1626cc', padding: { x: 10, y: 3 },
     }).setOrigin(0.5, 1).setDepth(1);
     const flash = this.add.rectangle(0, 0, width, height, 0xffffff, 0).setOrigin(0);
