@@ -30,7 +30,7 @@ const PORTRAITS: Record<string, [string, string]> = {
 
 /**
  * Side quest "Evening Dinner" (legendary 2, game/friendship.ts): once everyone is at 50 friendship, the whole team
- * sits down for dinner at the E Building canteen and Zeref pays, like always. Ends with the Legendary 2 pack.
+ * sits down for dinner at the T Building and Zeref pays, like always. Ends with the Legendary 2 pack.
  */
 export class DinnerScene extends Phaser.Scene {
   private steps: (() => void)[] = [];
@@ -82,7 +82,7 @@ export class DinnerScene extends Phaser.Scene {
     this.next();
   }
 
-  /** The canteen at night: warm lights, big windows, one long table, everyone around it, Zeref at the head. */
+  /** The T Building dining room at night: warm lights, big windows, one long table, everyone around it, Zeref at the head. */
   private canteen(): void {
     const { width: W, height: H } = this.scale;
     const g = this.add.graphics();

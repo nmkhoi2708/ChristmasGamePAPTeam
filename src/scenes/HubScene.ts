@@ -144,7 +144,7 @@ export class HubScene extends Phaser.Scene {
   private tourZones: { id: string; rect: Phaser.Geom.Rectangle }[] = [];
   /** Where the party side quest starts: in front of the A Building (set from the map). */
   private partyAt = { x: 600, y: 904 };
-  /** Where the evening dinner starts: in front of the E Building canteen (set from the map). */
+  /** Where the evening dinner starts: in front of the T Building, left of Chi Anh (set from the map). */
   private dinnerAt = { x: 0, y: 0 };
   /** Who Zeref is talking to (for the +30 friendship when he plays their game). */
   private talkNpc: string | null = null;
@@ -488,8 +488,9 @@ export class HubScene extends Phaser.Scene {
     const libA = objects.find((o) => o.type === 'building' && String(prop(o, 'key')) === 'A');
     if (libA) this.partyAt = { x: libA.x! + libA.width! / 2, y: libA.y! + libA.height! + 8 };
     this.addPartyPortal();
-    const canteen = objects.find((o) => o.type === 'building' && String(prop(o, 'key')) === 'E');
-    if (canteen) this.dinnerAt = { x: canteen.x! + canteen.width! / 2, y: canteen.y! + canteen.height! + 8 };
+    // Khoi 2026-12-16: dinner moved from the E canteen to the T Building; shifted left so it never covers Chi Anh at the door
+    const dorm = objects.find((o) => o.type === 'building' && String(prop(o, 'key')) === 'T');
+    if (dorm) this.dinnerAt = { x: dorm.x! + dorm.width! / 2 - 64, y: dorm.y! + dorm.height! + 8 };
     const played = this.registry.get('friendPlay') as string | undefined;
     if (played) { this.registry.remove('friendPlay'); addFriend(played, FRIEND_GAME); }
     this.talkNpc = null;
@@ -1062,7 +1063,7 @@ export class HubScene extends Phaser.Scene {
     this.addDinnerPortal();
   }
 
-  /** Everyone at 50+: dinner starts in front of the E Building canteen. Once done it stays there as a replay. */
+  /** Everyone at 50+: dinner starts in front of the T Building. Once done it stays there as a replay. */
   private addDinnerPortal(): void {
     const f = loadFriends();
     const replay = f.dinnerDone;

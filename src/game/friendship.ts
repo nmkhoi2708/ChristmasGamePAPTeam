@@ -5,7 +5,7 @@ import { NPC_NAMES } from './zerefLore';
  *   +30 each time Zeref plays their game (or finishes Kiet's hunt),
  *   +10 for each item delivered to them,
  *   +10 for each present given to them (presents are hidden around campus).
- * Once everyone is at DINNER_NEEDS or more, the Evening Dinner side quest opens at the E Building canteen
+ * Once everyone is at DINNER_NEEDS or more, the Evening Dinner side quest opens at the T Building
  * (scenes/DinnerScene.ts), which unlocks legendary 2. Shown in dialogue boxes and the quest log's Side quests
  * tab only. Saved in localStorage `quest:friends`, so the Memory Board's "reset quests" wipes it.
  */
@@ -71,11 +71,11 @@ export function friendLog(s: FriendState): { head: string[]; grid: { name: strin
   return {
     head: [
       'EVENING DINNER',
-      `Get everyone to ${DINNER_NEEDS} friendship, then have dinner together at the E Building canteen.`,
+      `Get everyone to ${DINNER_NEEDS} friendship, then have dinner together at the T Building.`,
       `Play their game +${FRIEND_GAME} · deliver to them +${FRIEND_ITEM} · give a present +${FRIEND_GIFT}`,
       `Presents: ${s.held} in your bag · found ${s.found.length}/${PRESENT_COUNT} around campus`,
     ],
     grid: FRIENDS.map((n) => ({ name: NPC_NAMES[n], value: friendOf(s, n), ok: friendOf(s, n) >= DINNER_NEEDS })),
-    foot: `${tick(s.dinnerDone)} Dinner at the E Building: ${s.dinnerDone ? 'done (replay it any time at the E Building)' : at === all ? 'everyone is ready, go!' : `${at}/${all} friends at ${DINNER_NEEDS}`}`,
+    foot: `${tick(s.dinnerDone)} Dinner at the T Building: ${s.dinnerDone ? 'done (replay it any time at the T Building)' : at === all ? 'everyone is ready, go!' : `${at}/${all} friends at ${DINNER_NEEDS}`}`,
   };
 }
