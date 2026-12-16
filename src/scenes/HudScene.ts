@@ -37,7 +37,7 @@ import {
   CHIANH_LEVEL2_DELIVERIES, CREWS, DELIVERIES, NPC_NAMES, type TokenDef, allCrewsDone, bag, crewDone, crewTokens, deliveredCount,
   incomingFor, level2Open, tokenFor, NPC_SPOTS,
 } from '../game/zerefLore';
-import { loadBoard } from '../game/polaroids';
+import { POLAROIDS, loadBoard } from '../game/polaroids';
 import { epicQuests } from '../game/epicQuests';
 import { partyLog, partyOffer, partyUnlocked } from '../game/partyQuest';
 import { PARTY_STORY } from '../story/party';
@@ -562,7 +562,7 @@ export class HudScene extends Phaser.Scene {
     const tabs: Phaser.GameObjects.Text[] = [];
     let tx = 20;
     if (!this.questTabs().includes(this.questTab)) this.questTab = 'story';
-    const labels = { story: 'Story', epic: `Epic quests ${epicsDone}/7`, side: 'Side quests' };
+    const labels = { story: 'Story', epic: `Epic quests ${epicsDone}/${POLAROIDS.filter((p) => p.rarity === 'epic').length}`, side: 'Side quests' };
     for (const id of this.questTabs()) {
       const label = labels[id];
       const on = this.questTab === id;
