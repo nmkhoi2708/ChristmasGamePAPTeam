@@ -204,6 +204,8 @@ export const ZEREF_STORY = {
     "I need a co-MC for the last act. Like the S.CECS welcome day. Final episode, you and me.",
   ],
   longFinaleChoices: { yes: 'Go on stage', no: 'Not yet' },
+  /** Tab on Long's talk once the finale has played: run the show again. */
+  longReplayLabel: 'Replay the show',
   /** Long, before the finale is ready but after the to-do list (a nudge). */
   longNotYet: "Stage isn't ready yet. Keep helping everyone. Trust me.",
 

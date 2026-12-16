@@ -220,6 +220,7 @@ export class HudScene extends Phaser.Scene {
     kb.on('keydown-ONE', () => this.pickLevelOne());
     kb.on('keydown-TWO', () => this.pickExtra(2));
     kb.on('keydown-THREE', () => this.pickExtra(3));
+    kb.on('keydown-FOUR', () => this.pickExtra(4));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.hub.events.off('talk', this.onTalk, this);
       this.hub.events.off('hunt', this.onHunt, this);
@@ -349,7 +350,9 @@ export class HudScene extends Phaser.Scene {
       });
       return;
     }
-    if (evt.npc === 'long' && this.hub.finaleReady()) {
+    // first time only: once the finale has played, Long's usual talk comes back (party invite, presents, level 2)
+    // and the show is a replay tab on it
+    if (evt.npc === 'long' && this.hub.finaleReady() && !lore.finaleSeen) {
       this.openDialogue({ ...base, quiet: true, lines: [...ZEREF_STORY.longFinale], choices: ZEREF_STORY.longFinaleChoices, onYes: () => { this.hub.startFinale(); return 'handled'; } });
       return;
     }
@@ -391,6 +394,7 @@ export class HudScene extends Phaser.Scene {
     if (offer) extras.push({ key: 2, label: offer === 'plan' ? PARTY_STORY.planLabel : PARTY_STORY.inviteLabel, run: () => this.partyTalk(evt.npc, offer) });
     const friends = loadFriends();
     if (friends.held > 0 && friendOf(friends, evt.npc) < FRIEND_MAX) extras.push({ key: 3, label: `${FRIEND_STORY.giftLabel} (${friends.held})`, run: () => this.giftTalk(evt.npc) });
+    if (evt.npc === 'long' && lore.finaleSeen && this.hub.finaleReady()) extras.push({ key: 4, label: ZEREF_STORY.longReplayLabel, run: () => { const t = this.talk; this.talk = null; t?.box.destroy(); this.hub.startFinale(); } });
     this.openDialogue({ ...base, lines, choices: choiceLabels, onYes, levels, alt, extras });
   }
 
@@ -476,7 +480,7 @@ export class HudScene extends Phaser.Scene {
     let right = bw;
     for (const ex of [...(o.extras ?? [])].reverse()) {
       const label = this.add.text(12, 7, `[${ex.key}] ${ex.label}`, { fontFamily: FONT, fontSize: '16px', color: '#ffffff', fontStyle: 'bold' });
-      const r = this.add.rectangle(0, 0, label.width + 24, 34, ex.key === 3 ? 0x2f7a5a : 0xb83a5a).setOrigin(0).setStrokeStyle(2, 0xf2c14e).setInteractive({ useHandCursor: true });
+      const r = this.add.rectangle(0, 0, label.width + 24, 34, ex.key === 3 ? 0x2f7a5a : ex.key === 4 ? 0x8a3a9e : 0xb83a5a).setOrigin(0).setStrokeStyle(2, 0xf2c14e).setInteractive({ useHandCursor: true });
       r.on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => { e.stopPropagation(); this.pickExtra(ex.key); });
       right -= r.width;
       extraBtns.push(this.add.container(right, -40, [r, label]));
